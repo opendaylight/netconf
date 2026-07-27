@@ -11,12 +11,12 @@ import static java.util.Objects.requireNonNull;
 import static org.opendaylight.netconf.transport.http.SseConsumerState.AWAITING_ERROR_MESSAGE;
 import static org.opendaylight.netconf.transport.http.SseConsumerState.AWAITING_EVENTS;
 import static org.opendaylight.netconf.transport.http.SseConsumerState.AWAITING_RESPONSE;
-import static org.opendaylight.netconf.transport.http.SseUtils.processChunks;
 
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.ByteBufUtil;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.ChannelInboundHandlerAdapter;
+import io.netty.handler.codec.TooLongFrameException;
 import io.netty.handler.codec.http.FullHttpResponse;
 import io.netty.handler.codec.http.HttpContent;
 import io.netty.handler.codec.http.HttpHeaderNames;
@@ -24,6 +24,7 @@ import io.netty.handler.codec.http.HttpHeaderValues;
 import io.netty.handler.codec.http.HttpResponse;
 import io.netty.handler.codec.http.HttpResponseStatus;
 import io.netty.handler.codec.http.LastHttpContent;
+import io.netty.util.ReferenceCountUtil;
 import java.nio.charset.StandardCharsets;
 import org.eclipse.jdt.annotation.NonNull;
 import org.opendaylight.netconf.transport.http.EventStreamService.StartCallback;
@@ -53,6 +54,7 @@ abstract sealed class ClientHttp1SseHandler extends ChannelInboundHandlerAdapter
     private final @NonNull String uri;
     private final @NonNull EventStreamListener listener;
     private final @NonNull StartCallback startCallback;
+    private final @NonNull SseLineBuffer lineBuffer;
 
     private @NonNull SseConsumerState state = AWAITING_RESPONSE;
 
@@ -61,6 +63,7 @@ abstract sealed class ClientHttp1SseHandler extends ChannelInboundHandlerAdapter
         this.uri = requireNonNull(uri);
         this.listener = requireNonNull(listener);
         this.startCallback = requireNonNull(startCallback);
+        lineBuffer = new SseLineBuffer(listener);
     }
 
     final String uri() {
@@ -69,13 +72,18 @@ abstract sealed class ClientHttp1SseHandler extends ChannelInboundHandlerAdapter
 
     @Override
     public final void channelRead(final ChannelHandlerContext ctx, final Object msg) throws Exception {
-        switch (msg) {
-            case HttpResponse response -> onResponse(ctx, response);
-            case HttpContent content -> onContent(ctx, content);
-            default -> {
-                LOG.error("Unexpected SSE message {}", msg);
-                ctx.channel().close();
+        // all messages are consumed here and none is retained, SseLineBuffer copies what it keeps
+        try {
+            switch (msg) {
+                case HttpResponse response -> onResponse(ctx, response);
+                case HttpContent content -> onContent(ctx, content);
+                default -> {
+                    LOG.error("Unexpected SSE message {}", msg);
+                    ctx.channel().close();
+                }
             }
+        } finally {
+            ReferenceCountUtil.release(msg);
         }
     }
 
@@ -119,7 +127,14 @@ abstract sealed class ClientHttp1SseHandler extends ChannelInboundHandlerAdapter
                 onRequestDeclineError(ctx, content.content(), content instanceof LastHttpContent);
             case AWAITING_EVENTS -> {
                 // event chunk
-                processChunks(content.content(), listener);
+                try {
+                    lineBuffer.process(content.content(), content instanceof LastHttpContent);
+                } catch (TooLongFrameException e) {
+                    LOG.warn("SSE stream for URI={} failed", uri, e);
+                    // channelInactive() ends the stream
+                    ctx.channel().close();
+                    return;
+                }
                 // if last one
                 if (content instanceof LastHttpContent) {
                     // end stream
@@ -157,5 +172,7 @@ abstract sealed class ClientHttp1SseHandler extends ChannelInboundHandlerAdapter
     }
 
     @Override
-    public abstract void handlerRemoved(ChannelHandlerContext ctx);
+    public void handlerRemoved(final ChannelHandlerContext ctx) {
+        lineBuffer.release();
+    }
 }
