@@ -42,6 +42,7 @@ final class ClientHttp1SseService implements EventStreamService {
 
         @Override
         public void handlerRemoved(final ChannelHandlerContext ctx) {
+            super.handlerRemoved(ctx);
             currentHandler = null;
         }
     }
