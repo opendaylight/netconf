@@ -10,6 +10,7 @@ from contextlib import contextmanager
 from collections.abc import Callable
 import logging
 import os
+import re
 import time
 from typing import Any, Generator, List, Tuple
 
@@ -103,13 +104,57 @@ def truncate_long_text(text: str, max_size: int) -> str:
     return text
 
 
+def known_bug_url(bug_id: str) -> str:
+    """Builds the URL of a known bug, from a Jira key or a Bugzilla id.
+
+    The suites carry both kinds of identifier: bare numbers inherited from the
+    Robot suites, which Jira holds only as an "External issue ID" and so can
+    be reached just by a search, and Jira keys, which have a page of their own.
+
+    Args:
+        bug_id (str): Jira key such as "NETCONF-1665", or a Bugzilla id such
+            as "5762".
+
+    Returns:
+        str: URL of the bug itself, or of the search that finds it.
+    """
+    if re.fullmatch(r"[A-Z]+-\d+", bug_id):
+        return f"https://lf-opendaylight.atlassian.net/browse/{bug_id}"
+    return (
+        "https://lf-opendaylight.atlassian.net/issues/"
+        f"?jql=%22External%20issue%20ID%22~%22{bug_id}%22"
+    )
+
+
+def report_masked_failure(bug_id: str, detail: str):
+    """Records that a known bug happened but was worked around, not hit.
+
+    A step that retries its way around a known bug stays green, so nothing in
+    the report says the bug occurred at all. This attaches the bug to the test
+    the way report_known_bug_on_failure does on a failure, so a passing run
+    still shows which bug it had to work around and how often.
+
+    Args:
+        bug_id (str): Known bug identifier, as for report_known_bug_on_failure.
+        detail (str): What was observed, and what the workaround did about it.
+
+    Returns:
+        None
+    """
+    url = known_bug_url(bug_id)
+    log.warning(f"Worked around a known bug: {bug_id} ({url})\n{detail}")
+    allure.dynamic.issue(url, name=f"This test worked around {bug_id}")
+
+
 @contextmanager
-def report_known_bug_on_failure(bug_id: str):
+def report_known_bug_on_failure(bug_id: str | None):
     """If the wrapped code fails, it enriches the failure report with the bug URL
     and fails the test normally. If it passes, it does nothing.
 
     Args:
-        bug_id (str): Known bug identifier from opendaylight jira or bugzilla
+        bug_id (str | None): Known bug identifier from opendaylight jira or
+            bugzilla, or None when the step has no bug to attribute a failure
+            to, in which case the failure is reported as-is.
 
     Yields:
         None
@@ -117,7 +162,9 @@ def report_known_bug_on_failure(bug_id: str):
     try:
         yield
     except AssertionError as e:
-        url = f"https://lf-opendaylight.atlassian.net/issues/?jql=%22External%20issue%20ID%22~%22{bug_id}%22"
+        if bug_id is None:
+            raise
+        url = known_bug_url(bug_id)
         allure.dynamic.issue(url, name=f"This test fails due to {bug_id}")
         error_msg = (
             f"\nThis test failed due to a previously reported bug: {url}\n"

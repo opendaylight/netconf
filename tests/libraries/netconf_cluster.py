@@ -12,6 +12,7 @@
 #
 
 from collections.abc import Callable
+import logging
 
 from libraries import cluster
 from libraries import netconf
@@ -30,6 +31,8 @@ RESTCONF_ROOT = variables.RESTCONF_ROOT
 # writes routed through any member are guaranteed to reach the device.
 DATA_OPERATION_RETRY_COUNT = 120
 DATA_OPERATION_RETRY_INTERVAL = 1
+
+log = logging.getLogger(__name__)
 
 
 # Entity type under which mdsal's cluster singleton service elects the owner of
@@ -150,7 +153,9 @@ def _wait_until_device_data_applied(
     sends the device's commit before the edit-config and the change is then
     discarded in the candidate datastore (NETCONF-1665). Reading the value
     back inside the retry covers both: the operation is reissued until the
-    device actually reflects it.
+    device actually reflects it. A reissue that followed an answered write is
+    reported through utils.report_masked_failure, so a run that passed only
+    because of NETCONF-1665 says so instead of looking clean.
 
     Args:
         device_name (str): Name of the mounted netconf device.
@@ -164,15 +169,33 @@ def _wait_until_device_data_applied(
         None
     """
 
+    lost_writes = 0
+
     def apply_and_verify():
         """Send the data operation, then assert the device reflects it."""
+        nonlocal lost_writes
         data_operation()
         data = netconf.get_device_config_data(device_name, host=host)
+        if data != expected:
+            # The operation raised nothing, so ODL answered it, and the device
+            # still does not hold the data: the NETCONF-1665 signature. Counted
+            # here rather than taken from the number of attempts, because an
+            # attempt that ODL rejected outright is the cluster settling and
+            # masks nothing.
+            lost_writes += 1
         assert (
             data == expected
         ), f"Device {device_name} data on {host} did not become {expected}: {data}"
 
     utils.wait_until_function_pass(retry_count, interval, apply_and_verify)
+    if lost_writes:
+        utils.report_masked_failure(
+            "NETCONF-1665",
+            f"{lost_writes} write(s) of {device_name} data were answered by "
+            f"{host} and never reached the device. The data is present only "
+            f"because the operation was reissued until the device showed it, "
+            f"so this step passed over a write that was lost.",
+        )
 
 
 def create_device_data(
@@ -247,4 +270,52 @@ def modify_device_data(
 
     _wait_until_device_data_applied(
         device_name, expected, host, put_data, retry_count, interval
+    )
+
+
+def delete_device_data(
+    device_name: str,
+    template_dir: str,
+    expected: str = netconf.EMPTY_DEVICE_DATA,
+    host: str = ODL_IP,
+    retry_count: int = DATA_OPERATION_RETRY_COUNT,
+    interval: int = DATA_OPERATION_RETRY_INTERVAL,
+):
+    """DELETEs data of a device via one member and confirms it is gone.
+
+    The retries are for the cluster, not for the request: the DELETE itself
+    answers immediately, but the data takes a moment to disappear from the
+    member being read back, so the operation is reissued until it does.
+
+    The DELETE is only sent while the device still reports something other
+    than ``expected``, because once the data is gone a second DELETE answers
+    409 and templated_requests raises on it, which would fail the retry for
+    the wrong reason.
+
+    Args:
+        device_name (str): Name of the mounted netconf device.
+        template_dir (str): Template folder whose location.uri points at the
+            data to delete.
+        expected (str): Config data ``host`` is expected to report once the
+            delete has landed. Defaults to the empty data document, which is
+            what a device holding no configuration data reports; pass a
+            narrower document when deleting only part of the data.
+        host (str): Cluster member to send the request to.
+        retry_count (int): Maximum number of attempts before failing.
+        interval (int): Seconds to wait between attempts.
+
+    Returns:
+        None
+    """
+    mapping = {"DEVICE_NAME": device_name, "RESTCONF_ROOT": RESTCONF_ROOT}
+
+    def delete_when_present():
+        """DELETE the data unless the device already reports it as gone."""
+        if netconf.get_device_config_data(device_name, host=host) != expected:
+            templated_requests.delete_templated_request(
+                template_dir, mapping, host=host
+            )
+
+    _wait_until_device_data_applied(
+        device_name, expected, host, delete_when_present, retry_count, interval
     )
