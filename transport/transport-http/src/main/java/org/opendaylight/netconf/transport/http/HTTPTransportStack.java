@@ -16,6 +16,7 @@ import org.opendaylight.netconf.transport.api.TransportChannelListener;
 public abstract sealed class HTTPTransportStack extends AbstractOverlayTransportStack<HTTPTransportChannel>
         permits HTTPClient, HTTPServer {
     public static final int MAX_HTTP_CONTENT_LENGTH = 16 * 1024;
+    static final long DEFAULT_MAX_IDLE_TIMEOUT_MILLIS = 120_000;
 
     private final @NonNull HTTPScheme scheme;
 
