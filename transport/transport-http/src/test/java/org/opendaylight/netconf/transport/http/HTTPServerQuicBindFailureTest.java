@@ -30,7 +30,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.opendaylight.netconf.transport.api.TransportChannelListener;
 import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.server.rev261103.http3.server.grouping.quic.under.http.QuicServerParameters;
 import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.server.rev261103.http3.server.grouping.quic.under.http.QuicServerParametersBuilder;
-import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.quic.common.rev260415.Varint;
+import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.quic.common.rev260901.Varint;
 import org.opendaylight.yangtools.yang.common.Uint32;
 import org.opendaylight.yangtools.yang.common.Uint64;
 
@@ -41,6 +41,7 @@ class HTTPServerQuicBindFailureTest {
         .setInitialMaxData(new Varint(Uint64.valueOf(65535)))
         .setInitialMaxStreamDataBidiRemote(new Varint(Uint64.valueOf(65535)))
         .setInitialMaxStreamsBidi(Uint32.valueOf(100))
+        .setMaxIdleTimeout(new Varint(Uint64.valueOf(30000)))
         .build();
 
     @Mock

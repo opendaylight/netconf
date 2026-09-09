@@ -8,10 +8,14 @@
 package org.opendaylight.restconf.it.subscription.http3;
 
 import static org.awaitility.Awaitility.await;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import io.netty.handler.codec.http.HttpMethod;
+import io.netty.handler.codec.http.HttpResponseStatus;
 import java.math.BigInteger;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.nio.charset.StandardCharsets;
 import java.security.KeyPairGenerator;
 import java.security.PrivateKey;
 import java.security.cert.X509Certificate;
@@ -22,9 +26,11 @@ import org.bouncycastle.asn1.x500.X500Name;
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter;
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder;
 import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder;
+import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.opendaylight.netconf.transport.http.HTTPServerOverQuic;
 import org.opendaylight.netconf.transport.http.HttpServerStackConfiguration;
+import org.opendaylight.restconf.api.MediaTypes;
 import org.opendaylight.restconf.api.query.PrettyPrintParam;
 import org.opendaylight.restconf.it.openapi.http3.Http3NettyTestClient;
 import org.opendaylight.restconf.it.server.TestEventStreamListener;
@@ -86,6 +92,25 @@ abstract class AbstractNotificationSubscriptionHttp3Test extends AbstractNotific
             WRITE_BUFFER_HIGH_WATER_MARK, ALT_SVC_HEADER, HTTP3_ALT_SVC_MAX_AGE_SECONDS,
             new HttpServerStackConfiguration(HTTPServerOverQuic.of(localAddress(), port(), certificate, privateKey,
                 quicServerParameters())));
+    }
+
+    protected String startSubscription() {
+        final var uri = "/rests/operations/ietf-subscribed-notifications:establish-subscription";
+        final var response = invokeRequestKeepClient(HttpMethod.POST, uri,
+            MediaTypes.APPLICATION_YANG_DATA_JSON, MediaTypes.APPLICATION_YANG_DATA_JSON,
+            """
+                {
+                  "input": {
+                    "stream": "NETCONF",
+                    "encoding": "encode-json"
+                  }
+                }""");
+        assertEquals(HttpResponseStatus.OK, response.status());
+
+        // Extract subscription ID from response
+        final var jsonContent = new JSONObject(response.content().toString(StandardCharsets.UTF_8),
+            jsonParserConfiguration());
+        return String.valueOf(jsonContent.getJSONObject("ietf-subscribed-notifications:output").getLong("id"));
     }
 
     @Override
