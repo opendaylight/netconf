@@ -7,7 +7,12 @@
  */
 package org.opendaylight.netconf.topology.impl;
 
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.nullable;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -35,6 +40,7 @@ import org.opendaylight.netconf.client.mdsal.api.SchemaResourceManager;
 import org.opendaylight.netconf.client.mdsal.impl.DefaultBaseNetconfSchemaProvider;
 import org.opendaylight.netconf.common.NetconfTimer;
 import org.opendaylight.netconf.topology.spi.AbstractNetconfTopology;
+import org.opendaylight.netconf.topology.spi.CallHomeSessionInitializer;
 import org.opendaylight.netconf.topology.spi.NetconfClientConfigurationBuilderFactory;
 import org.opendaylight.netconf.topology.spi.NetconfTopologySchemaAssembler;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.inet.types.rev130715.Host;
@@ -58,6 +64,7 @@ import org.opendaylight.yang.gen.v1.urn.tbd.params.xml.ns.yang.network.topology.
 import org.opendaylight.yang.gen.v1.urn.tbd.params.xml.ns.yang.network.topology.rev131021.network.topology.topology.NodeKey;
 import org.opendaylight.yang.gen.v1.urn.tbd.params.xml.ns.yang.network.topology.rev131021.network.topology.topology.TopologyTypesBuilder;
 import org.opendaylight.yangtools.binding.DataObjectIdentifier;
+import org.opendaylight.yangtools.concepts.Registration;
 import org.opendaylight.yangtools.dagger.yang.parser.DaggerDefaultYangParserComponent;
 import org.opendaylight.yangtools.yang.common.Uint16;
 import org.opendaylight.yangtools.yang.common.Uint32;
@@ -96,6 +103,12 @@ class NetconfTopologyImplTest {
     private DataTreeModification<Node> treeMod;
     @Mock
     private NegotiatedSshAlg sshAlg;
+    @Mock
+    private CallHomeSessionInitializer initializer;
+    @Mock
+    private Registration registration;
+    @Mock
+    private TestingNetconfTopologyImpl testingNetconfTopology;
 
     @Test
     void testOnDataTreeChange() throws Exception {
@@ -164,6 +177,22 @@ class NetconfTopologyImplTest {
         }
     }
 
+    /**
+     * Enabling a call-home node is handled as a call-home node, not as a configured node.
+     */
+    @Test
+    void testCallHomeNodeLifecycle() throws Exception {
+        final var node = new NodeBuilder().setNodeId(new NodeId("call-home-node")).build();
+
+        doCallRealMethod().when(testingNetconfTopology).enableCallHomeNode(node, sshAlg, initializer);
+        doReturn(registration).when(testingNetconfTopology).ensureCallHomeNode(node, sshAlg, initializer);
+
+        assertSame(registration, testingNetconfTopology.enableCallHomeNode(node, sshAlg, initializer));
+        verify(testingNetconfTopology).ensureCallHomeNode(node, sshAlg, initializer);
+        verify(testingNetconfTopology, never()).ensureNode(any(Node.class), nullable(NegotiatedSshAlg.class));
+        verify(testingNetconfTopology, never()).deleteNode(any(NodeId.class));
+    }
+
     private static class TestingNetconfTopologyImpl extends NetconfTopologyImpl {
         TestingNetconfTopologyImpl(final String topologyId, final NetconfClientFactory clientFactory,
                 final NetconfTimer timer, final NetconfTopologySchemaAssembler schemaAssembler,
@@ -183,6 +212,13 @@ class NetconfTopologyImplTest {
         @Override
         public void deleteNode(final NodeId nodeId) {
             // No-op
+        }
+
+        @Override
+        public Registration ensureCallHomeNode(final Node node, final NegotiatedSshAlg sshAlg,
+                final CallHomeSessionInitializer initializer) {
+            // No-op
+            return null;
         }
     }
 }

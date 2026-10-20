@@ -53,11 +53,11 @@ import org.slf4j.LoggerFactory;
  * keepalive and RPC timeout facades, and forwards device state to a delegate {@link RemoteDeviceHandler}.
  *
  * <p>How the NETCONF session is established is left to subclasses: {@link NetconfNodeHandler} connects to the device
- * and reconnects as needed.
+ * and reconnects as needed, {@link CallHomeNodeHandler} attaches to a transport accepted from a call-home device.
  */
 @NonNullByDefault
 abstract sealed class AbstractNodeHandler extends AbstractRegistration implements RemoteDeviceHandler
-        permits NetconfNodeHandler {
+        permits CallHomeNodeHandler, NetconfNodeHandler {
     private static final Logger LOG = LoggerFactory.getLogger(AbstractNodeHandler.class);
 
     private final List<Registration> yanglibRegistrations;
@@ -189,8 +189,9 @@ abstract sealed class AbstractNodeHandler extends AbstractRegistration implement
      * {@inheritDoc}
      *
      * <p>The {@code ignoredSshAlg} argument is disregarded: this handler tracks the algorithms negotiated for the
-     * current session itself (via the {@link SSHNegotiatedAlgListener} of {@link NetconfNodeHandler}, or seeded from
-     * a call-home baseline) and substitutes that value when forwarding to its delegate.
+     * current session itself (via the {@link SSHNegotiatedAlgListener} of {@link NetconfNodeHandler}, or as provided
+     * by the call-home transport to {@link CallHomeNodeHandler}) and substitutes that value when forwarding to its
+     * delegate.
      */
     @Override
     public void onDeviceConnected(final NetconfDeviceSchema deviceSchema,
