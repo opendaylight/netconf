@@ -9,7 +9,6 @@ package org.opendaylight.netconf.topology.impl;
 
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.never;
@@ -161,7 +160,7 @@ class NetconfTopologyImplTest {
 
             doReturn(objWritten).when(treeMod).getRootNode();
             spyTopology.onDataTreeChanged(changes);
-            verify(spyTopology).ensureNode(node, null);
+            verify(spyTopology).ensureNode(node);
 
             doReturn(TOPOLOGY_PATH.toBuilder().child(Node.class, key).build()).when(treeMod).path();
             doReturn(objDeleted).when(treeMod).getRootNode();
@@ -173,7 +172,7 @@ class NetconfTopologyImplTest {
             spyTopology.onDataTreeChanged(changes);
 
             // one in previous creating and deleting node and one in updating
-            verify(spyTopology, times(2)).ensureNode(node, null);
+            verify(spyTopology, times(2)).ensureNode(node);
         }
     }
 
@@ -189,7 +188,7 @@ class NetconfTopologyImplTest {
 
         assertSame(registration, testingNetconfTopology.enableCallHomeNode(node, sshAlg, initializer));
         verify(testingNetconfTopology).ensureCallHomeNode(node, sshAlg, initializer);
-        verify(testingNetconfTopology, never()).ensureNode(any(Node.class), nullable(NegotiatedSshAlg.class));
+        verify(testingNetconfTopology, never()).ensureNode(any(Node.class));
         verify(testingNetconfTopology, never()).deleteNode(any(NodeId.class));
     }
 
@@ -205,7 +204,7 @@ class NetconfTopologyImplTest {
         }
 
         @Override
-        public void ensureNode(final Node configNode, final NegotiatedSshAlg sshAlg) {
+        public void ensureNode(final Node configNode) {
             // No-op
         }
 

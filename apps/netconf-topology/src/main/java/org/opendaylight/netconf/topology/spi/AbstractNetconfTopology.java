@@ -220,15 +220,13 @@ public abstract class AbstractNetconfTopology {
      * reconnecting according to its configuration until it is deleted or replaced.
      *
      * @param node configured node
-     * @param sshAlg SSH algorithms already negotiated with the device, for example by a call-home server, or
-     *               {@code null} if not available
      */
     // Non-final for testing
-    protected void ensureNode(final Node node, final NegotiatedSshAlg sshAlg) {
-        lockedEnsureNode(node, sshAlg);
+    protected void ensureNode(final Node node) {
+        lockedEnsureNode(node);
     }
 
-    private synchronized void lockedEnsureNode(final Node node, final NegotiatedSshAlg sshAlg) {
+    private synchronized void lockedEnsureNode(final Node node) {
         final var nodeId = node.requireNodeId();
         final var prev = activeConnectors.remove(nodeId);
         if (prev != null) {
@@ -246,7 +244,7 @@ public abstract class AbstractNetconfTopology {
         }
 
         final var nodeOptional = node.augmentation(NetconfNodeAugmentedOptional.class);
-        connectNode(netconfNode, nodeId, nodeOptional, sshAlg);
+        connectNode(netconfNode, nodeId, nodeOptional);
     }
 
     /**
@@ -329,11 +327,11 @@ public abstract class AbstractNetconfTopology {
         oldHandler.close();
 
         // FIXME: NETCONF-925: preserve NetconfNodeAugmentedOptional of oldHandler
-        connectNode(netconfNode, nodeId, null, null);
+        connectNode(netconfNode, nodeId, null);
     }
 
     private synchronized void connectNode(final NetconfNode netconfNode, final NodeId nodeId,
-            final NetconfNodeAugmentedOptional nodeOptional, final NegotiatedSshAlg sshAlg) {
+            final NetconfNodeAugmentedOptional nodeOptional) {
         final var deviceId = remoteDeviceId(netconfNode, nodeId);
         if (deviceId == null) {
             return;
@@ -348,7 +346,7 @@ public abstract class AbstractNetconfTopology {
 
         final NetconfNodeHandler nodeHandler = new NetconfNodeHandler(clientFactory, timer, baseSchemaProvider,
             schemaManager, schemaAssembler, builderFactory, deviceActionFactory, deviceSalFacade, deviceId, nodeId,
-            netconfNode, nodeOptional, sshParams, sshAlg);
+            netconfNode, nodeOptional, sshParams);
 
         // ... record it ...
         activeConnectors.put(nodeId, nodeHandler);
