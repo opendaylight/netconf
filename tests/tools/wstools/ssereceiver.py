@@ -14,6 +14,9 @@ async def get_events():
     auth = aiohttp.BasicAuth(args.user, args.password)
     client = aiohttp.ClientSession(connector=conn, auth=auth)
     async with sse_client.EventSource(args.uri, session=client) as event_source:
+        # Log that the subscription is active, so the test knows when it can
+        # trigger an event. Events sent before this point are not received.
+        logger.info("Subscribed to the event stream")
         try:
             async for event in event_source:
                 logger.info(event)
