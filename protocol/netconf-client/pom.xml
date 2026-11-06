@@ -47,6 +47,10 @@
         </dependency>
         <dependency>
             <groupId>io.netty</groupId>
+            <artifactId>netty-codec-base</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.netty</groupId>
             <artifactId>netty-common</artifactId>
         </dependency>
         <dependency>
@@ -164,7 +168,7 @@
         <!-- Transitive dependencies used only in tests -->
         <dependency>
             <groupId>io.netty</groupId>
-            <artifactId>netty-codec-base</artifactId>
+            <artifactId>netty-buffer</artifactId>
             <scope>provided</scope>
         </dependency>
         <dependency>
