@@ -164,6 +164,11 @@
         <!-- Transitive dependencies used only in tests -->
         <dependency>
             <groupId>io.netty</groupId>
+            <artifactId>netty-buffer</artifactId>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.netty</groupId>
             <artifactId>netty-codec-base</artifactId>
             <scope>provided</scope>
         </dependency>
