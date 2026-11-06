@@ -9,6 +9,7 @@ package org.opendaylight.netconf.codec;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -17,11 +18,16 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.PooledByteBufAllocator;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.embedded.EmbeddedChannel;
+import io.netty.handler.codec.CorruptedFrameException;
 import io.netty.handler.codec.DecoderException;
+import io.netty.handler.codec.TooLongFrameException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 class ChunkedFrameDecoderTest {
     private static final String EXPECTED_MESSAGE = """
@@ -130,7 +136,7 @@ class ChunkedFrameDecoderTest {
 
     /**
      * Two-step write: first complete the DATA section (which allocates 'chunk'), then send a malformed footer byte that
-     * causes decode() to throw IllegalStateException.
+     * causes decode() to throw CorruptedFrameException.
      *
      * <p>We check the allocated buffers after the exception but BEFORE channel.close() to prove that the try-catch
      * releases 'chunk' immediately, not merely deferring to teardown.
@@ -144,13 +150,19 @@ class ChunkedFrameDecoderTest {
             assertEquals(1, activeBuffers(), "chunk must hold the DATA section before the malformed byte");
 
             // Step 2: '\n' advances FOOTER_ONE to FOOTER_TWO. 'X' fails checkHash and throws.
-            final var ex = assertThrows(DecoderException.class,
+            final var ex = assertThrows(CorruptedFrameException.class,
                 () -> channel.writeInbound(Unpooled.copiedBuffer("\nX".getBytes(StandardCharsets.UTF_8))));
-            assertInstanceOf(IllegalStateException.class, ex.getCause());
+            assertEquals("Malformed chunk footer encountered (byte 1)", ex.getMessage());
 
             // Assert BEFORE channel.close(). If we closed first, ChunkedFrameDecoder.handlerRemoved0() would release
             // chunk regardless of whether the try-catch is present, hiding the bug.
             assertEquals(0, activeBuffers(), "chunk must be released immediately when decode() throws");
+
+            // Step 3: a valid message after the error is dropped. Its input buffer is read completely and released,
+            // so it is not kept until the channel closes.
+            assertFalse(channel.writeInbound(alloc.heapBuffer().writeBytes(
+                CHUNKED_MESSAGE_ONE.getBytes(StandardCharsets.UTF_8))));
+            assertEquals(0, activeBuffers(), "input after a framing error must be dropped, not kept");
         } finally {
             channel.close();
         }
@@ -172,10 +184,9 @@ class ChunkedFrameDecoderTest {
             assertEquals(1, activeBuffers(), "chunk must hold the DATA section before the oversized chunk header");
 
             // Step 2: "\n#5" starts the next chunk. Each '0' grows the size, and at 5000 checkChunkSize() throws.
-            final var ex = assertThrows(DecoderException.class,
+            final var ex = assertThrows(TooLongFrameException.class,
                 () -> channel.writeInbound(Unpooled.copiedBuffer("\n#5000\n".getBytes(StandardCharsets.UTF_8))));
-            final var cause = assertInstanceOf(IllegalStateException.class, ex.getCause());
-            assertEquals("Chunk size 5000 exceeds maximum 4096", cause.getMessage());
+            assertEquals("Chunk size 5000 exceeds maximum 4096", ex.getMessage());
 
             // Assert BEFORE channel.close(). If we closed first, ChunkedFrameDecoder.handlerRemoved0() would release
             // chunk regardless of whether the try-catch is present, hiding the bug.
@@ -186,27 +197,61 @@ class ChunkedFrameDecoderTest {
     }
 
     /**
-     * After a framing error the decoder must start again from a clean state, so the next valid message decodes
-     * correctly instead of failing on the released chunk buffer.
+     * RFC 6242 section 4.2: if the chunk-size or its value is invalid, or an error occurs while decoding, the peer
+     * MUST terminate the NETCONF session by closing the SSH channel.
+     *
+     * <p>Each input fails at a different place in the chunked framing. The decoder reports a
+     * {@link CorruptedFrameException} or a {@link TooLongFrameException} and leaves the channel open, so that the
+     * handler of the error can send an error reply before it closes the channel. All further input is dropped, so no
+     * message is decoded after the error and the error is reported only once.
      */
-    @Test
-    void testMalformedFooterThenValidMessage() {
+    @ParameterizedTest
+    @MethodSource
+    void testMalformedFrameDropsFurtherInput(final String malformed,
+            final Class<? extends DecoderException> expectedException) {
         final var channel = new EmbeddedChannel(decoder);
         try {
-            // Step 1: header + complete data, state lands at FOOTER_ONE.
-            channel.writeInbound(Unpooled.copiedBuffer(INCOMPLETE_CHUNK.getBytes(StandardCharsets.UTF_8)));
+            assertThrows(expectedException, () -> channel.writeInbound(Unpooled.copiedBuffer(malformed.getBytes(
+                StandardCharsets.UTF_8))));
+            assertTrue(channel.isOpen(), "the handler of the error must close the channel, not the decoder");
 
-            // Step 2: 'X' is not a valid footer byte. decode() releases the chunk and resets its state.
-            final var ex = assertThrows(DecoderException.class,
-                () -> channel.writeInbound(Unpooled.copiedBuffer("\nX".getBytes(StandardCharsets.UTF_8))));
-            assertInstanceOf(IllegalStateException.class, ex.getCause());
+            // valid message after the error, dropped and not decoded
+            assertFalse(channel.writeInbound(Unpooled.copiedBuffer(
+                CHUNKED_MESSAGE_ONE.getBytes(StandardCharsets.UTF_8))));
+            assertEquals(0, channel.inboundMessages().size());
 
-            // Step 3: a complete valid message is decoded as a whole.
-            channel.writeInbound(Unpooled.copiedBuffer(CHUNKED_MESSAGE_ONE.getBytes(StandardCharsets.UTF_8)));
-            assertChunk(new ArrayList<>(channel.inboundMessages()));
+            // channel close, which decodes the bytes left in the input again, with no second error
+            channel.close();
+            assertDoesNotThrow(channel::checkException, "the framing error must be reported only once");
         } finally {
             channel.close();
         }
+    }
+
+    private static List<Arguments> testMalformedFrameDropsFurtherInput() {
+        return List.of(
+            // bad first header byte, '\n' expected
+            Arguments.of("X", CorruptedFrameException.class),
+            // bad second header byte, '#' expected
+            Arguments.of("\nX", CorruptedFrameException.class),
+            // bad first chunk-size digit, [1-9] expected
+            Arguments.of("\n#0", CorruptedFrameException.class),
+            // bad next chunk-size digit, [0-9] or '\n' expected
+            Arguments.of("\n#1X", CorruptedFrameException.class),
+            // chunk size over the maximum of 4096
+            Arguments.of("\n#5000\n", TooLongFrameException.class),
+            // bad first footer byte, '\n' expected
+            Arguments.of("\n#4\n<rpcX", CorruptedFrameException.class),
+            // bad second footer byte, '#' expected
+            Arguments.of("\n#4\n<rpc\nX", CorruptedFrameException.class),
+            // bad third footer byte, not a digit, '#' or [1-9] expected
+            Arguments.of("\n#4\n<rpc\n#X", CorruptedFrameException.class),
+            // bad third footer byte, zero digit, '#' or [1-9] expected
+            Arguments.of("\n#4\n<rpc\n#0", CorruptedFrameException.class),
+            // bad last footer byte, '\n' expected
+            Arguments.of("\n#4\n<rpc\n##X", CorruptedFrameException.class),
+            // bad first header byte followed by more bad bytes, which would fail again if decoded
+            Arguments.of("X\nX", CorruptedFrameException.class));
     }
 
     /**

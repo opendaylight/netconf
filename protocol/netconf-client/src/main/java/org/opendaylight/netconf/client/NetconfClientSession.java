@@ -10,6 +10,9 @@ package org.opendaylight.netconf.client;
 
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import io.netty.channel.Channel;
+import io.netty.channel.ChannelHandlerContext;
+import io.netty.handler.codec.CorruptedFrameException;
+import io.netty.handler.codec.TooLongFrameException;
 import java.util.Collection;
 import org.opendaylight.netconf.codec.MessageDecoder;
 import org.opendaylight.netconf.codec.MessageWriter;
@@ -49,6 +52,18 @@ public class NetconfClientSession
     @Override
     protected NetconfClientSession thisInstance() {
         return this;
+    }
+
+    @Override
+    public void exceptionCaught(final ChannelHandlerContext ctx, final Throwable cause) throws Exception {
+        // ChunkedFrameDecoder reports a framing error with one of these exceptions and leaves the channel open. RFC
+        // 6242 section 4.2 requires the session to be closed after a framing error.
+        if (cause instanceof CorruptedFrameException || cause instanceof TooLongFrameException) {
+            LOG.warn("Session {} closing after a framing error", this, cause);
+            ctx.channel().close();
+            return;
+        }
+        super.exceptionCaught(ctx, cause);
     }
 
     @Override
