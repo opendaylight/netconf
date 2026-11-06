@@ -13,6 +13,8 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.CompositeByteBuf;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.ChannelHandlerContext;
+import io.netty.handler.codec.CorruptedFrameException;
+import io.netty.handler.codec.TooLongFrameException;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,6 +36,7 @@ public final class ChunkedFrameDecoder extends FrameDecoder {
         FOOTER_TWO, // #
         FOOTER_THREE, // #
         FOOTER_FOUR, // \n
+        FAILED, // after a framing error, all further input is dropped
     }
 
     private final int maxChunkSize;
@@ -55,21 +58,21 @@ public final class ChunkedFrameDecoder extends FrameDecoder {
     private static void checkNewLine(final byte byteToCheck, final String errorMessage) {
         if (byteToCheck != '\n') {
             LOG.debug(GOT_PARAM_WHILE_WAITING_FOR_PARAM, byteToCheck, (byte)'\n');
-            throw new IllegalStateException(errorMessage);
+            throw new CorruptedFrameException(errorMessage);
         }
     }
 
     private static void checkHash(final byte byteToCheck, final String errorMessage) {
         if (byteToCheck != '#') {
             LOG.debug(GOT_PARAM_WHILE_WAITING_FOR_PARAM, byteToCheck, (byte)'#');
-            throw new IllegalStateException(errorMessage);
+            throw new CorruptedFrameException(errorMessage);
         }
     }
 
     private void checkChunkSize() {
         if (chunkSize > maxChunkSize) {
             LOG.debug("Parsed chunk size {}, maximum allowed is {}", chunkSize, maxChunkSize);
-            throw new IllegalStateException("Chunk size " + chunkSize + " exceeds maximum " + maxChunkSize);
+            throw new TooLongFrameException("Chunk size %s exceeds maximum %s".formatted(chunkSize, maxChunkSize));
         }
     }
 
@@ -80,15 +83,19 @@ public final class ChunkedFrameDecoder extends FrameDecoder {
 
     @Override
     protected void decode(final ChannelHandlerContext ctx, final ByteBuf in, final List<Object> out)
-            throws IllegalStateException {
+            throws CorruptedFrameException, TooLongFrameException {
+        if (state == State.FAILED) {
+            // A framing error was reported already. Drop all input until the channel is closed.
+            in.skipBytes(in.readableBytes());
+            return;
+        }
+
         try {
             tryDecode(in, out);
-        } catch (final IllegalStateException e) {
-            // FIXME: NETCONF-1694: https://www.rfc-editor.org/info/rfc6242/#section-4.2
-            //        If the chunk-size and the chunk-size value respectively are invalid
-            //        or if an error occurs during the decoding process, the peer MUST
-            //        terminate the NETCONF session by closing the corresponding SSH channel.
-            resetDecoder();
+        } catch (final CorruptedFrameException | TooLongFrameException e) {
+            state = State.FAILED;
+            releaseChunkBuffer();
+            // The handler of this exception closes the channel
             throw e;
         }
     }
@@ -96,12 +103,15 @@ public final class ChunkedFrameDecoder extends FrameDecoder {
     /**
      * Decode the chunked frames in the input and add each complete message to {@code out}.
      *
-     * @throws IllegalStateException if the input does not match RFC 6242 chunked framing.
+     * @throws CorruptedFrameException if the input does not match RFC 6242 chunked framing
+     * @throws TooLongFrameException if a chunk is larger than the maximum chunk size
      */
-    private void tryDecode(final ByteBuf in, final List<Object> out) throws IllegalStateException {
+    private void tryDecode(final ByteBuf in, final List<Object> out)
+            throws CorruptedFrameException, TooLongFrameException {
         while (in.isReadable()) {
             switch (state) {
                 case null -> throw new NullPointerException();
+                case FAILED -> throw new IllegalStateException();
                 case HEADER_ONE -> {
                     checkNewLine(in.readByte(), "Malformed chunk header encountered (byte 0)");
                     state = State.HEADER_TWO;
@@ -123,7 +133,7 @@ public final class ChunkedFrameDecoder extends FrameDecoder {
                     }
                     if (b < '0' || b > '9') {
                         LOG.debug(GOT_PARAM_WHILE_WAITING_FOR_PARAM_PARAM, b, (byte)'0', (byte)'9');
-                        throw new IllegalStateException("Invalid chunk size encountered");
+                        throw new CorruptedFrameException("Invalid chunk size encountered");
                     }
                     chunkSize = chunkSize * 10 + (b - '0');
                     checkChunkSize();
@@ -171,18 +181,6 @@ public final class ChunkedFrameDecoder extends FrameDecoder {
         in.discardReadBytes();
     }
 
-    /**
-     * After a framing error, start again from the header of a new message.
-     *
-     * <p>Without this reset the next input continues in the old state with no chunk buffer,
-     * which fails with a NullPointerException and leaks the buffer read in the DATA state.
-     */
-    private void resetDecoder() {
-        releaseChunkBuffer();
-        state = State.HEADER_ONE;
-        chunkSize = 0;
-    }
-
     private void releaseChunkBuffer() {
         if (chunk != null) {
             chunk.release();
@@ -200,7 +198,7 @@ public final class ChunkedFrameDecoder extends FrameDecoder {
             state = State.FOOTER_FOUR;
         } else {
             LOG.debug(GOT_PARAM_WHILE_WAITING_FOR_PARAM_PARAM_PARAM, byteToCheck, (byte) '#', (byte) '1', (byte) '9');
-            throw new IllegalStateException("Malformed chunk footer encountered (byte 2)");
+            throw new CorruptedFrameException("Malformed chunk footer encountered (byte 2)");
         }
     }
 
@@ -218,7 +216,7 @@ public final class ChunkedFrameDecoder extends FrameDecoder {
     private static int processHeaderLengthFirst(final byte byteToCheck) {
         if (!isHeaderLengthFirst(byteToCheck)) {
             LOG.debug(GOT_PARAM_WHILE_WAITING_FOR_PARAM_PARAM, byteToCheck, (byte)'1', (byte)'9');
-            throw new IllegalStateException("Invalid chunk size encountered (byte 0)");
+            throw new CorruptedFrameException("Invalid chunk size encountered (byte 0)");
         }
 
         return byteToCheck - '0';
