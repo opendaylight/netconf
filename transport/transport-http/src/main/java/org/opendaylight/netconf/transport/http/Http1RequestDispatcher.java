@@ -8,11 +8,13 @@
 package org.opendaylight.netconf.transport.http;
 
 import static com.google.common.base.Verify.verifyNotNull;
+import static io.netty.handler.codec.http.HttpHeaderValues.CHUNKED;
 
 import com.google.common.annotations.VisibleForTesting;
+import io.netty.channel.ChannelDuplexHandler;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
-import io.netty.channel.ChannelInboundHandlerAdapter;
+import io.netty.channel.ChannelPromise;
 import io.netty.handler.codec.http.DefaultFullHttpResponse;
 import io.netty.handler.codec.http.FullHttpRequest;
 import io.netty.handler.codec.http.HttpContent;
@@ -20,11 +22,16 @@ import io.netty.handler.codec.http.HttpHeaderNames;
 import io.netty.handler.codec.http.HttpHeaderValues;
 import io.netty.handler.codec.http.HttpObjectAggregator;
 import io.netty.handler.codec.http.HttpRequest;
+import io.netty.handler.codec.http.HttpResponse;
 import io.netty.handler.codec.http.HttpResponseStatus;
 import io.netty.handler.codec.http.HttpServerCodec;
 import io.netty.handler.codec.http.HttpServerUpgradeHandler;
 import io.netty.handler.codec.http.HttpUtil;
+import io.netty.handler.codec.http.HttpVersion;
 import io.netty.handler.codec.http.LastHttpContent;
+import io.netty.util.ReferenceCountUtil;
+import java.io.IOException;
+import java.nio.channels.ClosedChannelException;
 import org.eclipse.jdt.annotation.NonNull;
 import org.eclipse.jdt.annotation.Nullable;
 import org.slf4j.Logger;
@@ -36,32 +43,35 @@ import org.slf4j.LoggerFactory;
  * request, is going to be processed. The selected mode stays in effect until the request's {@link LastHttpContent} has
  * been forwarded, at which point the dispatcher resets and evaluates the next request arriving on the same connection.
  *
- * <p>When streaming is enabled, only a successfully-decoded request using {@code Transfer-Encoding: chunked} is
- * selected as {@link RequestMode#STREAMING} and routed past {@link HttpObjectAggregator}, so that it and its body
- * travel down the pipeline as they are decoded. This choice is based on message framing, as the body length is not
+ * <p>Only a successfully-decoded request using {@code Transfer-Encoding: chunked} is
+ * selected as {@link RequestMode#STREAMING} and routed past {@link HttpObjectAggregator}. Its headers reach the
+ * session immediately, and subsequent content is delivered to the associated input stream. The body length is not
  * known from the initial headers: a chunked request is streamed even if it eventually carries no body. A failed
  * request or one declaring {@code Content-Length}, including one exceeding the configured limit, is selected as
  * {@link RequestMode#AGGREGATED} and forwarded through the aggregator onto the existing {@link FullHttpRequest} path.
  *
- * <p>The streaming path skips {@link HttpObjectAggregator} only: the messages are re-injected from the aggregator's
- * own {@link ChannelHandlerContext}, hence every other handler downstream of it, most notably the {@link AuthHandler},
- * observes a streamed request. This does not yet allow {@link AbstractBasicAuthHandler} to reject the entire request:
- * it consumes the rejected {@link HttpRequest}, but the following {@link HttpContent} messages continue to the
- * session. An aggregated request does not have this gap because its body is part of the rejected
- * {@link FullHttpRequest}.
+ * <p>Streamed headers skip only the aggregator. Subsequent content is delivered to the request body stream,
+ * preserving downstream authentication and session preparation. Each streamed content buffer is checked against
+ * the same body limit as the aggregator before being appended. Overflow or malformed content terminates the
+ * connection and fails the body, releasing queued bytes and waking its reader. Overflow receives 413. Bad framing
+ * or malformed chunks receive 400. Unsupported transfer codings receive 501. If a response has already started,
+ * rejection closes the connection without sending a second response. Closing the body alone does not indicate
+ * that a response has been sent.
  *
- * <p>FIXME NETCONF-1668: implement streaming logic
- * Note streaming is disabled until {@link HTTPServerSession} can consume a streamed request body, as it accepts
- * only {@link FullHttpRequest}. While it is disabled, all requests are selected as {@link RequestMode#AGGREGATED}.
+ * <p>Framing is checked for every successfully decoded request, including transfer codings which would otherwise
+ * select aggregation. HTTP/1.0 transfer encoding is rejected as invalid framing.
+ *
+ * <p>Downstream HTTP/1.1 sessions must emit responses in request order. The dispatcher counts final response
+ * boundaries and waits for earlier responses to flush before sending a transport rejection. Later response writes
+ * are released immediately, but their promises fail only after the transport response finishes or the connection
+ * closes, so session failure listeners cannot prematurely discard a backpressured error response.
+ *
+ * <p>A rejection queued behind a response which never finishes (for example an SSE stream) cannot be sent without
+ * violating HTTP/1.1 response ordering. It remains pending until that response finishes or the connection closes.
+ * This dispatcher imposes no timeout. Incoming content continues to be discarded while the rejection is pending.
  */
-final class Http1RequestDispatcher extends ChannelInboundHandlerAdapter {
+final class Http1RequestDispatcher extends ChannelDuplexHandler {
     private static final Logger LOG = LoggerFactory.getLogger(Http1RequestDispatcher.class);
-
-    /**
-     * The name under which this handler is installed in the pipeline.
-     */
-    @VisibleForTesting
-    static final String HANDLER_NAME = "http1-dispatcher";
     /**
      * The name under which {@link HttpObjectAggregator} is installed in the pipeline.
      *
@@ -70,6 +80,14 @@ final class Http1RequestDispatcher extends ChannelInboundHandlerAdapter {
      * ahead of this handler, extends {@link HttpObjectAggregator}.
      */
     private static final String AGGREGATOR_NAME = "http1-aggregator";
+
+    /**
+     * The name under which this handler is installed in the pipeline.
+     */
+    @VisibleForTesting
+    static final String HANDLER_NAME = "http1-dispatcher";
+
+    private final int maxRequestBodySize;
 
     /**
      * The state of this dispatcher: either {@link Idle}, or the {@link RequestMode} of the request being received.
@@ -95,37 +113,50 @@ final class Http1RequestDispatcher extends ChannelInboundHandlerAdapter {
         AGGREGATED,
         /**
          * The request is eligible for being forwarded past {@link HttpObjectAggregator}, ending up as an
-         * {@link HttpRequest} followed by its {@link HttpContent}s.
+         * {@link StreamingHttpRequest} whose body receives subsequent content.
          */
         STREAMING
     }
 
-    // True if an eligible chunked request is actually routed past the aggregator
-    private final boolean streamingSupported;
-    private final int maxRequestBodySize;
+    /**
+     * Terminal connection state.
+     *
+     * <p>A non-null status is waiting for earlier responses. A null status means that the transport response has been
+     * submitted or the connection is closing without another response.
+     */
+    private record Rejection(long afterResponses, @Nullable HttpResponseStatus status, ChannelPromise completion) {
+        Rejection withoutResponse() {
+            return new Rejection(afterResponses, null, completion);
+        }
+
+        void discard(final Object msg, final ChannelPromise promise) {
+            ReferenceCountUtil.release(msg);
+            // Failure listeners may close the channel: wait until the transport response finishes.
+            completion.addListener(ignored -> promise.tryFailure(new ClosedChannelException()));
+        }
+    }
 
     // The aggregator's own context, i.e. where the messages of a streamed request are re-injected. Established by
     // handlerAdded(), as neither the aggregator nor its context changes while this handler is in the pipeline.
     private @Nullable ChannelHandlerContext aggregatorContext;
-
+    // Set when rejecting a request or marking the connection as closing, including on a pipeline exception.
+    private @Nullable Rejection rejection;
+    // Per-request state, reset when the next request head arrives.
+    private long receivedBodyBytes;
+    // Request and final-response sequence numbers. Informational responses do not advance these counters.
+    private long requestsReceived;
+    private long responsesStarted;
+    private long responsesEnded;
+    private long responsesFlushed;
+    private boolean finalResponseInProgress;
     // Becomes a RequestMode on HttpRequest and returns to IDLE after the corresponding LastHttpContent
     private @NonNull State state = Idle.IDLE;
 
-    // FIXME: streaming also needs a way to suppress the remaining HttpContent after AuthHandler rejects its request.
-    // FIXME: streaming must enforce the configured request-body size limit and provide backpressure before it is
-    //        enabled, as bypassing HttpObjectAggregator also bypasses its MAX_HTTP_CONTENT_LENGTH enforcement.
-    Http1RequestDispatcher(final int maxRequestBodySize) {
-        this(maxRequestBodySize, false);
-    }
+    // Present only while receiving a streamed request body
+    private @Nullable RequestBodyInputStream body;
 
-    // FIXME: remove the streamingSupported argument and stream unconditionally once HTTPServerSession consumes a
-    //        streamed request body. Until it does, routing a request past the aggregator leaves it unanswered, as the
-    //        session accepts only FullHttpRequest including the SSE GET issued by ClientHttp1SseService, which
-    //        carries Transfer-Encoding: chunked despite having no body.
-    @VisibleForTesting
-    Http1RequestDispatcher(final int maxRequestBodySize, final boolean streamingSupported) {
+    Http1RequestDispatcher(final int maxRequestBodySize) {
         this.maxRequestBodySize = maxRequestBodySize;
-        this.streamingSupported = streamingSupported;
     }
 
     @Override
@@ -137,12 +168,47 @@ final class Http1RequestDispatcher extends ChannelInboundHandlerAdapter {
 
     @Override
     public void channelRead(final ChannelHandlerContext ctx, final Object msg) {
+        if (rejection != null) {
+            ReferenceCountUtil.release(msg);
+            return;
+        }
+
         switch (msg) {
             // Someone upstream has already aggregated this request: there is nothing to dispatch and no body to follow
-            case FullHttpRequest request -> ctx.fireChannelRead(request);
+            case FullHttpRequest request -> {
+                ++requestsReceived;
+                ctx.fireChannelRead(request);
+            }
             case HttpRequest request when state == Idle.IDLE -> startRequest(ctx, request);
             case HttpContent content when state instanceof RequestMode mode -> {
-                forward(ctx, mode, content);
+                if (mode == RequestMode.STREAMING) {
+                    try {
+                        final var currentBody = verifyNotNull(body);
+                        if (content.decoderResult().isFailure()) {
+                            reject(ctx, HttpResponseStatus.BAD_REQUEST, content.decoderResult().cause());
+                        } else if (content.content().readableBytes() > maxRequestBodySize - receivedBodyBytes) {
+                            reject(ctx, HttpResponseStatus.REQUEST_ENTITY_TOO_LARGE,
+                                new IOException("Request body exceeds " + maxRequestBodySize + " bytes"));
+                        } else {
+                            receivedBodyBytes += content.content().readableBytes();
+                            // A closed consumer discards content, but these bytes still count toward the transport
+                            // limit.
+                            currentBody.append(content.content());
+                            if (content instanceof LastHttpContent) {
+                                currentBody.complete();
+                                body = null;
+                            }
+                        }
+                    } catch (IOException e) {
+                        // append() throws only when the stream already retains a failure or interruption.
+                        LOG.debug("{}: request body no longer accepts content", ctx.channel(), e);
+                        closeRejected(ctx);
+                    } finally {
+                        ReferenceCountUtil.release(content);
+                    }
+                } else {
+                    forward(ctx, mode, content);
+                }
                 if (content instanceof LastHttpContent) {
                     LOG.debug("{}: {} request complete, next request will be evaluated afresh", ctx.channel(), mode);
                     state = Idle.IDLE;
@@ -156,14 +222,50 @@ final class Http1RequestDispatcher extends ChannelInboundHandlerAdapter {
         }
     }
 
+    @Override
+    public void write(final ChannelHandlerContext ctx, final Object msg, final ChannelPromise promise) {
+        final var currentRejection = rejection;
+        if (currentRejection != null && responsesEnded >= currentRejection.afterResponses) {
+            currentRejection.discard(msg, promise);
+            return;
+        }
+        if (msg instanceof HttpResponse response && response.status().code() >= 200) {
+            ++responsesStarted;
+            finalResponseInProgress = true;
+        }
+        if (finalResponseInProgress && msg instanceof LastHttpContent) {
+            finalResponseInProgress = false;
+            final var sequence = ++responsesEnded;
+            final var observable = promise.unvoid();
+            observable.addListener(future -> {
+                if (future.isSuccess()) {
+                    responsesFlushed = sequence;
+                    sendRejection(ctx);
+                } else if (rejection != null) {
+                    closeRejected(ctx);
+                }
+            });
+            ctx.write(msg, observable);
+        } else {
+            ctx.write(msg, promise);
+        }
+    }
+
     private void startRequest(final ChannelHandlerContext ctx, final HttpRequest request) {
+        receivedBodyBytes = 0;
+        ++requestsReceived;
+        final var framingError = checkFraming(request);
+        if (framingError != null) {
+            reject(ctx, framingError, new IOException("Invalid or unsupported request framing"));
+            return;
+        }
         // note: an expectation other than 100-continue is left to HttpObjectAggregator, which answers 417 and discards
         //       the body, i.e. more than this handler should be reimplementing. HttpUtil.isUnsupportedExpectation() is
         //       not public, hence the explicit comparison.
         final var expect = request.headers().get(HttpHeaderNames.EXPECT);
         final var expectationSupported = expect == null || HttpHeaderValues.CONTINUE.contentEqualsIgnoreCase(expect);
 
-        final var mode = streamingSupported && request.decoderResult().isSuccess()
+        final var mode = request.decoderResult().isSuccess()
             && HttpUtil.isTransferEncodingChunked(request) && expectationSupported ? RequestMode.STREAMING
                 : RequestMode.AGGREGATED;
         LOG.debug("{}: {} {} dispatched as {}", ctx.channel(), request.method(), request.uri(), mode);
@@ -179,7 +281,124 @@ final class Http1RequestDispatcher extends ChannelInboundHandlerAdapter {
         // FullHttpRequest is the only HttpRequest which is also a LastHttpContent, and those have been dealt
         // with in channelRead() already, so there is always a body to follow here
         state = mode;
-        forward(ctx, mode, request);
+        if (mode == RequestMode.STREAMING) {
+            final var streaming = new StreamingHttpRequest(request);
+            body = streaming.body();
+            forward(ctx, mode, streaming);
+        } else {
+            forward(ctx, mode, request);
+        }
+    }
+
+    private static @Nullable HttpResponseStatus checkFraming(final HttpRequest request) {
+        if (!request.headers().contains(HttpHeaderNames.TRANSFER_ENCODING)) {
+            return null;
+        }
+        // Reject HTTP/1.0 before checking decoderResult: even a decoder-rejected request requires closure.
+        if (HttpVersion.HTTP_1_0.equals(request.protocolVersion())) {
+            return HttpResponseStatus.BAD_REQUEST;
+        }
+        if (!request.decoderResult().isSuccess()) {
+            // Preserve the decoder failure for the aggregated path and the session's error response.
+            return null;
+        }
+        final var encodings = String.join(",", request.headers().getAll(HttpHeaderNames.TRANSFER_ENCODING))
+            .split(",", -1);
+        // Guard requests supplied by upstream handlers too. With RFC9112 validation, Netty already rejects
+        // Content-Length combined with chunked encoding. Older decoder configurations may strip the length.
+        if (request.headers().contains(HttpHeaderNames.CONTENT_LENGTH)
+                || !CHUNKED.contentEqualsIgnoreCase(encodings[encodings.length - 1].trim())) {
+            return HttpResponseStatus.BAD_REQUEST;
+        }
+        for (var i = 0; i < encodings.length - 1; ++i) {
+            final var coding = encodings[i].trim();
+            if (coding.isEmpty() || CHUNKED.contentEqualsIgnoreCase(coding)) {
+                return HttpResponseStatus.BAD_REQUEST;
+            }
+        }
+        return encodings.length == 1 ? null : HttpResponseStatus.NOT_IMPLEMENTED;
+    }
+
+    private void closeRejected(final ChannelHandlerContext ctx) {
+        markClosing(ctx);
+        cancelBody();
+        ctx.close();
+    }
+
+    private void reject(final ChannelHandlerContext ctx, final HttpResponseStatus status, final Throwable cause) {
+        final var responseStarted = responsesStarted >= requestsReceived;
+        rejection = new Rejection(requestsReceived - 1, responseStarted ? null : status, ctx.newPromise());
+        final var currentBody = body;
+        body = null;
+        if (responseStarted) {
+            if (currentBody != null) {
+                currentBody.cancel();
+            }
+            ctx.close();
+            return;
+        }
+        sendRejection(ctx);
+        if (currentBody != null) {
+            currentBody.fail(cause);
+        }
+    }
+
+    private void sendRejection(final ChannelHandlerContext ctx) {
+        final var current = rejection;
+        if (current == null || current.status == null || responsesFlushed < current.afterResponses) {
+            return;
+        }
+        rejection = current.withoutResponse();
+        final var response = new DefaultFullHttpResponse(HttpVersion.HTTP_1_1, current.status);
+        HttpUtil.setContentLength(response, 0);
+        HttpUtil.setKeepAlive(response, false);
+        // Bypass our outbound rejection guard only for this terminal transport response.
+        ctx.writeAndFlush(response, current.completion).addListener(ChannelFutureListener.CLOSE);
+    }
+
+    private void markClosing(final ChannelHandlerContext ctx) {
+        final var current = rejection;
+        rejection = new Rejection(0, null, current == null ? ctx.newPromise() : current.completion);
+    }
+
+    private void failRejection() {
+        final var current = rejection;
+        if (current != null) {
+            rejection = current.withoutResponse();
+            current.completion.tryFailure(new ClosedChannelException());
+        }
+    }
+
+    @Override
+    public void channelInactive(final ChannelHandlerContext ctx) throws Exception {
+        failRejection();
+        cancelBody();
+        super.channelInactive(ctx);
+    }
+
+    @Override
+    public void handlerRemoved(final ChannelHandlerContext ctx) throws Exception {
+        failRejection();
+        cancelBody();
+        super.handlerRemoved(ctx);
+    }
+
+    @Override
+    public void exceptionCaught(final ChannelHandlerContext ctx, final Throwable cause) throws Exception {
+        markClosing(ctx);
+        if (body != null) {
+            body.fail(cause);
+            body = null;
+        }
+        ctx.close();
+        super.exceptionCaught(ctx, cause);
+    }
+
+    private void cancelBody() {
+        if (body != null) {
+            body.cancel();
+            body = null;
+        }
     }
 
     private void forward(final ChannelHandlerContext ctx, final RequestMode mode, final Object msg) {
