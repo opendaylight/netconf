@@ -22,6 +22,8 @@ import org.opendaylight.netconf.test.tool.config.ConfigurationBuilder;
 import org.opendaylight.netconf.topology.impl.NetconfTopologyImpl;
 
 class BenchmarkOpenApiHttp3IT extends AbstractOpenApiHttp3Test {
+    private static final Duration REQUEST_TIMEOUT = Duration.ofMinutes(5);
+
     private NetconfDeviceSimulator deviceSimulator;
     private NetconfTopologyImpl topologyService;
 
@@ -55,7 +57,7 @@ class BenchmarkOpenApiHttp3IT extends AbstractOpenApiHttp3Test {
         final var headers = client().send(HttpRequest.newBuilder()
             .GET()
             .uri(createApiUri("/mounts/1"))
-            .timeout(Duration.ofMinutes(5))
+            .timeout(REQUEST_TIMEOUT)
             .build(), true);
 
         assertEquals(HttpResponseStatus.OK, headers.status());
@@ -63,6 +65,7 @@ class BenchmarkOpenApiHttp3IT extends AbstractOpenApiHttp3Test {
         final var response = client().send(HttpRequest.newBuilder()
             .GET()
             .uri(createApiUri("/mounts/1?depth=1&width=1"))
+            .timeout(REQUEST_TIMEOUT)
             .build());
 
         assertEquals(HttpResponseStatus.OK, response.status());
