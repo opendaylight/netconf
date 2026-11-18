@@ -14,8 +14,8 @@ import com.google.common.base.MoreObjects.ToStringHelper;
 import java.time.Instant;
 import org.eclipse.jdt.annotation.NonNull;
 import org.eclipse.jdt.annotation.Nullable;
+import org.opendaylight.netconf.databind.SubscriptionFilter;
 import org.opendaylight.restconf.server.api.TransportSession;
-import org.opendaylight.restconf.server.spi.AbstractRestconfStreamRegistry.EventStreamFilter;
 import org.opendaylight.restconf.server.spi.RestconfStream.SubscriptionState;
 import org.opendaylight.yangtools.yang.common.QName;
 import org.opendaylight.yangtools.yang.common.Uint32;
@@ -94,7 +94,7 @@ public abstract class Rfc8639Subscription<S extends RestconfStream<?>> extends R
         state = newState;
     }
 
-    abstract @Nullable EventStreamFilter filter();
+    abstract SubscriptionFilter.@Nullable Definition filterSpec();
 
     @Override
     protected void stopTimeReached()  {
@@ -116,7 +116,7 @@ public abstract class Rfc8639Subscription<S extends RestconfStream<?>> extends R
             .add("encoding", encoding)
             .add("stream", streamName())
             .add("receiver", receiverName)
-            .add("filter", filter());
+            .add("filter", filterSpec());
         if (stopTime != null) {
             helper.add("stopTime", stopTime);
         }

@@ -4,7 +4,6 @@
     <repository>mvn:org.opendaylight.ietf/odl-ietf-model-rfc8072/{{versionAsInProject}}/xml/features</repository>
     <repository>mvn:org.opendaylight.netconf/odl-netconf-api/{{versionAsInProject}}/xml/features</repository>
     <repository>mvn:org.opendaylight.netconf/odl-netconf-databind/{{versionAsInProject}}/xml/features</repository>
-    <repository>mvn:org.opendaylight.netconf/odl-netconf-mdsal-common/{{versionAsInProject}}/xml/features</repository>
     <repository>mvn:org.opendaylight.netconf/odl-restconf-api/{{versionAsInProject}}/xml/features</repository>
     <repository>mvn:org.opendaylight.yangtools/odl-yangtools-export/{{versionAsInProject}}/xml/features</repository>
     <feature name="odl-restconf-server-api">
@@ -12,7 +11,6 @@
         <feature version="{{semVerRange}}">odl-ietf-model-rfc8072</feature>
         <feature version="{{semVerRange}}">odl-netconf-api</feature>
         <feature version="{{semVerRange}}">odl-netconf-databind</feature>
-        <feature version="{{semVerRange}}">odl-netconf-mdsal-common</feature>
         <feature version="{{semVerRange}}">odl-restconf-api</feature>
         <feature version="{{semVerRange}}">odl-yangtools-export</feature>
         <bundle>mvn:org.opendaylight.netconf/restconf-server-api/{{versionAsInProject}}</bundle>
