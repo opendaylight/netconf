@@ -22,7 +22,6 @@ import com.google.common.util.concurrent.FutureCallback;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.net.URI;
 import java.time.Instant;
 import java.util.HashMap;
@@ -479,28 +478,28 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
         return Futures.transform(future, unused -> null, MoreExecutors.directExecutor());
     }
 
-    @SuppressFBWarnings(value = "DLS_DEAD_LOCAL_STORE",
-        justification = "filterNode kept for future use until YANGTOOLS-1670 is fixed")
     @Override
     protected synchronized ListenableFuture<Void> modifySubscriptionParameters(final Uint32 subscriptionId,
             final SubscriptionFilter filter, final Instant stopTime) {
+        final var targetBuilder = ImmutableNodes.newChoiceBuilder().withNodeIdentifier(TARGET_NODEID);
+        // FIXME: unconditional YANGTOOLS-1670 has been resolved
+        if (!(filter instanceof SubscriptionFilter.SubtreeDefinition)) {
+            targetBuilder.withChild(filter.toStreamFilter());
+        }
+
         final var pathArg = subscriptionArg(subscriptionId);
-        final var tx = txChain.newWriteOnlyTransaction();
-        final var node = ImmutableNodes.newMapEntryBuilder()
+        final var nodeBuilder = ImmutableNodes.newMapEntryBuilder()
             .withNodeIdentifier(pathArg)
             .withChild(ImmutableNodes.leafNode(ID_NODEID, subscriptionId))
-            .withChild(ImmutableNodes.newChoiceBuilder()
-                .withNodeIdentifier(TARGET_NODEID)
-                // FIXME: Uncomment once YANGTOOLS-1670 has been resolved.
-                // .withChild(filter.toStreamFilter())
-                .build());
+            .withChild(targetBuilder.build());
 
         // Ignore stop-time if it is null
         if (stopTime != null) {
-            node.withChild(ImmutableNodes.leafNode(STOP_TIME_NODEID, stopTime.toString()));
+            nodeBuilder.withChild(ImmutableNodes.leafNode(STOP_TIME_NODEID, stopTime.toString()));
         }
 
-        tx.merge(LogicalDatastoreType.OPERATIONAL, subscriptionPath(pathArg), node.build());
+        final var tx = txChain.newWriteOnlyTransaction();
+        tx.merge(LogicalDatastoreType.OPERATIONAL, subscriptionPath(pathArg), nodeBuilder.build());
         return tx.commit().transform(info -> {
             LOG.debug("Modified subscription {} to operational datastore as of {}", subscriptionId, info);
             final var subscription = lookupSubscription(subscriptionId);
@@ -553,9 +552,9 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
 
     @Override
     protected EventStreamFilter parseSubtreeFilter(final AnydataNode<?> filter) throws RequestException {
-        final var expression = SubtreeFilterExpression.ofDefinition(databindProvider.currentDatabind(),
-            new SubtreeDefinition(filter));
-        return new SubtreeEventStreamFilter<>(expression.filter());
+        return new SubtreeEventStreamFilter<>(
+            SubtreeFilterExpression.ofDefinition(databindProvider.currentDatabind(), new SubtreeDefinition(filter))
+                .filter());
     }
 
     @NonNullByDefault
