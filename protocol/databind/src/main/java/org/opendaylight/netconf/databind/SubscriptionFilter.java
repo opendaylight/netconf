@@ -15,14 +15,18 @@ import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.stream.filter.elements.FilterSpec;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.stream.filter.elements.filter.spec.StreamSubtreeFilter;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.stream.filter.elements.filter.spec.StreamXpathFilter;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscription.policy.modifiable.target.stream.stream.filter.ByReference;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.yang.types.rev130715.Xpath10;
 import org.opendaylight.yangtools.databind.RequestException;
+import org.opendaylight.yangtools.yang.common.QName;
 import org.opendaylight.yangtools.yang.data.api.YangInstanceIdentifier;
 import org.opendaylight.yangtools.yang.data.api.YangInstanceIdentifier.NodeIdentifier;
 import org.opendaylight.yangtools.yang.data.api.schema.AnydataNode;
 import org.opendaylight.yangtools.yang.data.api.schema.ChoiceNode;
+import org.opendaylight.yangtools.yang.data.api.schema.DataContainerChild;
 import org.opendaylight.yangtools.yang.data.api.schema.LeafNode;
 import org.opendaylight.yangtools.yang.data.api.schema.MapNode;
+import org.opendaylight.yangtools.yang.data.spi.node.ImmutableNodes;
 
 /**
  * A subscription filter. It can be either one of
@@ -42,15 +46,31 @@ public sealed interface SubscriptionFilter {
      * @param filterName filter name
      */
     record Reference(String filterName) implements SubscriptionFilter {
+        /**
+         * The {@link NodeIdentifier} addressing {@link ByReference#getStreamFilterName()}.
+         */
+        public static final NodeIdentifier STREAM_FILTER_NAME =
+            NodeIdentifier.create(QName.create(ByReference.QNAME, "stream-filter-name").intern());
+
         public Reference {
             requireNonNull(filterName);
+        }
+
+        @Override
+        public ChoiceNode toStreamFilter() {
+            return streamFilterWith(ImmutableNodes.leafNode(STREAM_FILTER_NAME, filterName));
+        }
+
+        static ChoiceNode streamFilterWith(final DataContainerChild child) {
+            return ImmutableNodes.newChoiceBuilder()
+                .withNodeIdentifier(Definition.STREAM_FILTER)
+                .withChild(child)
+                .build();
         }
     }
 
     /**
      * A self-contained definition of a {@link SubscriptionFilter}, equivalent of {@link FilterSpec}.
-     *
-     * @since 12.0.3
      */
     sealed interface Definition extends SubscriptionFilter {
         /**
@@ -70,12 +90,25 @@ public sealed interface SubscriptionFilter {
          */
         YangInstanceIdentifier STREAM_FILTER_PATH = YangInstanceIdentifier.of(FILTERS, STREAM_FILTER);
 
+        @Override
+        default ChoiceNode toStreamFilter() {
+            return Reference.streamFilterWith(toFilterSpec());
+        }
+
+        /**
+         * {@return a {@link ChoiceNode} representation of {@link FilterSpec} represented by this definition}
+         *
+         * @see #ofFilterSpec(ChoiceNode)
+         * @see SubscriptionFilter#toStreamFilter()
+         */
+        ChoiceNode toFilterSpec();
+
         /**
          * {@return a {@link Definition} corresponding to a {@link FilterSpec}}
          *
          * @param filterSpec the {@link FilterSpec} as a {@link ChoiceNode}
          * @throws RequestException if {@code filterSpec} is not valid
-         * @since 12.0.3
+         * @see #toFilterSpec()
          */
         static Definition ofFilterSpec(final ChoiceNode filterSpec) throws RequestException {
             if (filterSpec.childByArg(SubtreeDefinition.STREAM_SUBTREE_FILTER) instanceof AnydataNode<?> subtree) {
@@ -104,6 +137,17 @@ public sealed interface SubscriptionFilter {
         public SubtreeDefinition {
             requireNonNull(document);
         }
+
+        @Override
+        public ChoiceNode toFilterSpec() {
+            return ImmutableNodes.newChoiceBuilder()
+                .withNodeIdentifier(FILTER_SPEC)
+                .withChild(ImmutableNodes.newAnydataBuilder(AnydataNode.class)
+                    .withNodeIdentifier(STREAM_SUBTREE_FILTER)
+                    .withValue(document)
+                    .build())
+                .build();
+        }
     }
 
     /**
@@ -122,5 +166,20 @@ public sealed interface SubscriptionFilter {
         public XPathDefinition {
             requireNonNull(xpath);
         }
+
+        @Override
+        public ChoiceNode toFilterSpec() {
+            return ImmutableNodes.newChoiceBuilder()
+                .withNodeIdentifier(FILTER_SPEC)
+                .withChild(ImmutableNodes.leafNode(STREAM_XPATH_FILTER, xpath))
+                .build();
+        }
     }
+
+    /**
+     * {@return this filter as a {@link StreamFilter} in {@link ChoiceNode} representation}
+     *
+     * @see Definition#toFilterSpec()
+     */
+    ChoiceNode toStreamFilter();
 }
