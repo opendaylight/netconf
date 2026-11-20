@@ -20,7 +20,10 @@ import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
 import com.google.errorprone.annotations.concurrent.GuardedBy;
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.io.UnsupportedEncodingException;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.VarHandle;
 import java.net.URI;
 import java.security.Principal;
 import java.time.Duration;
@@ -98,13 +101,78 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
         boolean matches(EffectiveModelContext modelContext, Object event);
     }
 
+    @NonNullByDefault
+    private static final class Rfc8639Receiver {
+        private static final Logger LOG = LoggerFactory.getLogger(Rfc8639Subscriber.class);
+        private static final VarHandle EER_VH;
+        private static final VarHandle SER_VH;
+
+        static {
+            final var lookup = MethodHandles.lookup();
+            try {
+                EER_VH = lookup.findVarHandle(Rfc8639Subscriber.class, "excludedEventRecords", long.class);
+                SER_VH = lookup.findVarHandle(Rfc8639Subscriber.class, "sentEventRecords", long.class);
+            } catch (NoSuchFieldException | IllegalAccessException e) {
+                throw new ExceptionInInitializerError(e);
+            }
+        }
+
+        private final String receiverName;
+        private final Sender sender;
+
+        @SuppressFBWarnings(value = "UUF_UNUSED_FIELD")
+        private long excludedEventRecords;
+        @SuppressFBWarnings(value = "UUF_UNUSED_FIELD")
+        private long sentEventRecords;
+        private final State receiverState;
+
+        Rfc8639Receiver(final Sender sender, final String receiverName, final State receiverState) {
+            this.sender = requireNonNull(sender);
+            this.receiverName = requireNonNull(receiverName);
+            this.receiverState = requireNonNull(receiverState);
+        }
+
+        void excludeRecord() {
+            EER_VH.getAndAdd(this, 1L);
+        }
+
+        void sendRecord(final String data) {
+            sender.sendDataMessage(data);
+            SER_VH.getAndAdd(this, 1L);
+        }
+
+        void sendEndOfStream() {
+            sender.endOfStream();
+        }
+    }
+
+    // FIXME: extends RestconfStream.Subscription
+    private abstract static sealed class AbstractSubscription<T>
+            permits DynamicSubscription {
+
+    }
+
+    private static final class DynamicSubscription<T> extends AbstractSubscription<T> {
+
+    }
+
+
     /**
      * Internal implementation
      * of a <a href="https://www.rfc-editor.org/rfc/rfc8639#section-2.4">dynamic subscription</a>.
      */
-    private final class DynSubscription extends AbstractRestconfStreamSubscription {
+    private final class DynSubscription<T> extends AbstractRestconfStreamSubscription {
+
+
         private final Set<Rfc8639Subscriber<?>> receivers = ConcurrentHashMap.newKeySet();
         private final RestconfStream<?> stream;
+
+        // FIXME: not quite, we have:
+        //        - a strong RestconfStream connection
+        //        - a strong encoding (and hence RestconfStream.getFactory() connection
+        //        we then:
+        //        - update filter as needed
+        //        - filter-and-forward events to receivers
 
         // FIXME: rework in terms of SubscriptionFilter, FilterExpression and
         //        EventFilterFactory.newFilter(FilterExpression)
@@ -145,8 +213,9 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
 
             final Rfc8639Subscriber<?> newSubscriber;
             try {
-                newSubscriber = stream.addSubscriber(sender, encoding(),
-                    newReceiverName(session.description(), request.principal()), filter(), receiverState);
+                newSubscriber = stream.addSubscriber(sender,
+                    newReceiverName(session.description(), request.principal()),
+                    encoding(), filter(), receiverState);
             } catch (UnsupportedEncodingException e) {
                 request.failWith(new RequestException(e));
                 return;
@@ -679,7 +748,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
 
         final var id = Uint32.fromIntBits(prevDynamicId.incrementAndGet());
         final var receiverName = newReceiverName(session.description(), request.principal());
-        final var subscription = new DynSubscription(id, encoding, stream, receiverName, session, filterImpl,
+        final var subscription = new DynSubscription<>(id, encoding, stream, receiverName, session, filterImpl,
             filterName, stopTime);
 
         Futures.addCallback(createSubscription(id, streamName, encoding, receiverName, stopTime),
