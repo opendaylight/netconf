@@ -1,0 +1,12 @@
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:latest
+    container_name: pytest-keycloak
+    hostname: keycloak
+    network_mode: "host"
+    command: start-dev --import-realm --http-host=127.0.0.1 --http-port=${KEYCLOAK_PORT:-8080}
+    environment:
+      - KC_BOOTSTRAP_ADMIN_USERNAME=admin
+      - KC_BOOTSTRAP_ADMIN_PASSWORD=admin
+    volumes:
+      - ${KEYCLOAK_DIR}/realm-export.json:/opt/keycloak/data/import/realm-export.json
