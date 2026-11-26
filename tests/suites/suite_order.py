@@ -22,6 +22,8 @@ class SuiteOrder(IntEnum):
     NOTIFICATIONS = auto()
     KEY_AUTH = auto()
     OAUTH_PROXY_HEADER = auto()
+    BEARER_JWT_TOKEN = auto()
+    BEARER_JWT_TOKEN_KEYCLOAK = auto()
     CRUD = auto()
     CRUD_ACTION = auto()
     CRUD_RPC = auto()
