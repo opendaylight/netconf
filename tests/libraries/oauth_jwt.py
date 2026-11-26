@@ -1,0 +1,364 @@
+#
+# Copyright (c) 2026 PANTHEON.tech, s.r.o. and others.  All rights reserved.
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v1.0 which accompanies this distribution,
+# and is available at http://www.eclipse.org/legal/epl-v10.html
+#
+
+"""Library for testing AAA's Bearer JWT authentication (BearerJwtRealm).
+
+Two things can be configured to change how it behaves:
+
+* the filter/realm chain is configuration data, edited over RESTCONF;
+* the realm's own validation settings (allowed signing algorithms, expected
+  issuer/audience, JWKS endpoint, which claims carry the user/role) are
+  kept in a separate `.cfg.json` file in Karaf's etc directory - several
+  of these are lists, which the Karaf shell's config:property-set can't
+  express.
+
+Changed realm settings aren't reliably applied without a restart, so
+every realm settings change is applied by restarting Karaf.
+
+If no JWKS endpoint is configured (the shipped default), the realm accepts
+any structurally well-formed, signed JWT without checking its signature,
+issuer, audience or expiry at all - only a wholly unsigned token is
+rejected outright. Configuring a JWKS endpoint switches on full
+verification against whatever key it publishes. This module builds the
+public JWK for a locally generated key, so a locally served JWKS endpoint
+can publish it and the JWKS-enabled scenarios verify against a real key
+instead of a stub, and forges JWTs by hand - including malformed ones no
+ordinary library would produce - to exercise both paths.
+"""
+
+import base64
+import json
+import logging
+import time
+
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+import jwt
+import requests
+
+from libraries import infra
+from libraries import jaxrs_restconf
+from libraries import templated_requests
+from libraries import utils
+from libraries.variables import variables
+
+ODL_IP = variables.ODL_IP
+
+REALM_CONFIG_PID = "org.opendaylight.aaa.shiro.bearerjwtrealm"
+REALM_CONFIG_FILE = f"opendaylight/etc/{REALM_CONFIG_PID}.cfg.json"
+REALM_CONFIG_DEFAULTS = {
+    "allowed-algorithms": ["RS256", "RS384", "RS512", "ES256"],
+    "cache-refreshtimeout-seconds": 15,
+    "cache-timetolive-seconds": 300,
+    "expected-audience": [],
+    "expected-issuer": "",
+    "expected-type": "JWT",
+    "jwks-uri": "",
+    "rate-limit-min-interval-seconds": 30,
+    "retry-jwks-retrieval": False,
+    "role-claim": "groups",
+    "user-claim": "preferred_username",
+}
+
+USER_CLAIM = "preferred_username"
+ROLE_CLAIM = "groups"
+KID = "pytest-test-key"
+ISSUER = "pytest-oauth-jwt"
+AUDIENCE = "netconf-restconf"
+
+log = logging.getLogger(__name__)
+
+# Realm settings overrides that were last written, i.e. the ones the realm
+# runs with once Karaf has restarted - used to skip a restart that wouldn't
+# change anything.
+_last_written_realm_overrides: dict | None = None
+
+
+def write_realm_config(overrides: dict):
+    """Writes the realm settings `.cfg.json` file as its shipped defaults
+    with `overrides` applied on top - a full rewrite, not a patch, so every
+    property not named in `overrides` is at its default regardless of what
+    was there before. Only writes - the settings take effect on the next
+    Karaf restart.
+
+    Args:
+        overrides (dict): Properties to override on top of the defaults.
+    """
+    global _last_written_realm_overrides
+    config = REALM_CONFIG_DEFAULTS | overrides
+    infra.save_text_to_a_file(REALM_CONFIG_FILE, json.dumps(config, indent=2))
+    _last_written_realm_overrides = overrides
+
+
+def write_realm_config_and_restart(overrides: dict, host: str = ODL_IP):
+    """Writes the realm settings, then restarts Karaf so they take effect.
+
+    Without a restart, changed realm settings aren't reliably applied -
+    tokens may still be checked with the old settings. A restart makes
+    sure the new ones are in use, at the cost of roughly a minute.
+
+    Args:
+        overrides (dict): Properties to override on top of the defaults.
+        host (str): Node to restart.
+    """
+    write_realm_config(overrides)
+    infra.restart_karaf(host=host)
+    jaxrs_restconf.wait_for_ready(host=host, retry_count=120)
+
+
+def ensure_realm_config(overrides: dict, host: str = ODL_IP, force: bool = False):
+    """Writes the realm settings and restarts Karaf, but does nothing when
+    `overrides` match what was last written - so a run of tests that all
+    need the same settings shares one restart instead of paying for one
+    each.
+
+    Args:
+        overrides (dict): Properties to override on top of the defaults.
+        host (str): Node to write to/restart.
+        force (bool): Restart even if `overrides` match - for a test that
+            needs a restart although the settings are the same, e.g. to
+            pick up a signing key revoked on the identity provider's side.
+    """
+    if not force and overrides == _last_written_realm_overrides:
+        log.info(f"{REALM_CONFIG_PID} already has {overrides}, nothing to write")
+        return
+    write_realm_config_and_restart(overrides, host=host)
+
+
+def generate_keypair() -> rsa.RSAPrivateKey:
+    """Generates a fresh RSA keypair for signing tokens and publishing
+    its public key.
+
+    Returns:
+        rsa.RSAPrivateKey: Freshly generated private key.
+    """
+    return rsa.generate_private_key(public_exponent=65537, key_size=2048)
+
+
+def build_jwk(private_key: rsa.RSAPrivateKey, kid: str = KID) -> dict:
+    """Builds the public JWK (RFC 7517) for `private_key`, to publish via a
+    JWKS endpoint.
+
+    Args:
+        private_key (rsa.RSAPrivateKey): Key to derive the JWK from.
+        kid (str): Key id to publish it under.
+
+    Returns:
+        dict: Public JWK for `private_key`.
+    """
+
+    def _encode_b64url_uint(value: int) -> str:
+        data = value.to_bytes((value.bit_length() + 7) // 8, "big")
+        return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+    numbers = private_key.public_key().public_numbers()
+    return {
+        "kty": "RSA",
+        "use": "sig",
+        "alg": "RS256",
+        "kid": kid,
+        "n": _encode_b64url_uint(numbers.n),
+        "e": _encode_b64url_uint(numbers.e),
+    }
+
+
+def _encode_private_key_pem(private_key: rsa.RSAPrivateKey) -> bytes:
+    return private_key.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
+    )
+
+
+def build_token(
+    private_key: rsa.RSAPrivateKey,
+    kid: str = KID,
+    username: str = "alice",
+    roles: tuple = ("netconf-admin-role",),
+    audience: str | None = AUDIENCE,
+    issuer: str = ISSUER,
+    expires_in: int = 300,
+    not_before_offset: int = 0,
+    algorithm: str = "RS256",
+) -> str:
+    """Builds a signed JWT.
+
+    Args:
+        private_key (rsa.RSAPrivateKey): Key to sign with - need not be the
+            one served by the JWKS endpoint under test, to forge an invalid
+            signature.
+        kid (str): Key id to put in the JOSE header.
+        username (str): Value of the user claim.
+        roles (tuple): Values of the role claim.
+        audience (str | None): Value of the audience claim, or None to omit
+            it entirely.
+        issuer (str): Value of the issuer claim.
+        expires_in (int): Seconds from now until the token expires; pass a
+            negative value to forge an already-expired token.
+        not_before_offset (int): Seconds from now until the token becomes
+            valid; pass a positive value to forge a not-yet-valid token.
+        algorithm (str): Signing algorithm to use.
+
+    Returns:
+        str: Signed JWT.
+    """
+    now = int(time.time())
+    claims = {
+        USER_CLAIM: username,
+        ROLE_CLAIM: list(roles),
+        "iss": issuer,
+        "iat": now,
+        "nbf": now + not_before_offset,
+        "exp": now + expires_in,
+    }
+    if audience is not None:
+        claims["aud"] = audience
+    return jwt.encode(
+        claims,
+        _encode_private_key_pem(private_key),
+        algorithm=algorithm,
+        headers={"kid": kid},
+    )
+
+
+def build_unsigned_token(
+    username: str = "alice",
+    roles: tuple = ("netconf-admin-role",),
+    audience: str | None = AUDIENCE,
+    issuer: str = ISSUER,
+    expires_in: int = 300,
+) -> str:
+    """Forges an `alg: none` (unsigned) token.
+
+    Args:
+        username (str): Value of the user claim.
+        roles (tuple): Values of the role claim.
+        audience (str | None): Value of the audience claim, or None to omit
+            it entirely.
+        issuer (str): Value of the issuer claim.
+        expires_in (int): Seconds from now until the token expires.
+
+    Returns:
+        str: Unsigned JWT.
+    """
+    now = int(time.time())
+    claims = {
+        USER_CLAIM: username,
+        ROLE_CLAIM: list(roles),
+        "iss": issuer,
+        "iat": now,
+        "nbf": now,
+        "exp": now + expires_in,
+    }
+    if audience is not None:
+        claims["aud"] = audience
+    return jwt.encode(claims, key="", algorithm="none")
+
+
+def build_null_algorithm_token(
+    username: str = "alice",
+    roles: tuple = ("netconf-admin-role",),
+    audience: str | None = AUDIENCE,
+    issuer: str = ISSUER,
+    expires_in: int = 300,
+) -> str:
+    """Forges a token whose JOSE header carries a literal JSON `null` alg
+    value, rather than the string "none" - built by hand, since no ordinary
+    JWT library accepts that header.
+
+    Args:
+        username (str): Value of the user claim.
+        roles (tuple): Values of the role claim.
+        audience (str | None): Value of the audience claim, or None to omit
+            it entirely.
+        issuer (str): Value of the issuer claim.
+        expires_in (int): Seconds from now until the token expires.
+
+    Returns:
+        str: Malformed JWT with a null alg header.
+    """
+
+    def _encode_b64url_json(value: dict) -> str:
+        return (
+            base64.urlsafe_b64encode(json.dumps(value).encode()).rstrip(b"=").decode()
+        )
+
+    now = int(time.time())
+    header = {"alg": None, "typ": "JWT"}
+    claims = {
+        USER_CLAIM: username,
+        ROLE_CLAIM: list(roles),
+        "iss": issuer,
+        "iat": now,
+        "nbf": now,
+        "exp": now + expires_in,
+    }
+    if audience is not None:
+        claims["aud"] = audience
+    return f"{_encode_b64url_json(header)}.{_encode_b64url_json(claims)}."
+
+
+def get_with_bearer_token(
+    uri: str,
+    token: str | None = None,
+    expected_code: int | None = None,
+    host: str = ODL_IP,
+) -> requests.Response:
+    """Sends a GET request carrying `token` as a Bearer token.
+
+    Deliberately sends no Basic-Auth credentials (auth=None): the protected
+    URI is guarded by Bearer JWT authentication, not admin/admin Basic Auth.
+
+    Args:
+        uri (str): URI to GET (without host/port).
+        token (str | None): JWT to send; the Authorization header is
+            omitted entirely if None.
+        expected_code (int | None): Asserted against the response status
+            code if provided.
+        host (str): Node to send the request to.
+
+    Returns:
+        requests.Response: Response returned by ODL.
+    """
+    headers = {}
+    if token is not None:
+        headers["Authorization"] = f"Bearer {token}"
+
+    return templated_requests.get_from_uri(
+        uri,
+        headers=headers,
+        expected_code=expected_code,
+        host=host,
+        base_url=jaxrs_restconf.base_url(host),
+        auth=None,
+    )
+
+
+def wait_until_bearer_token_gets_status(
+    uri: str, token: str, expected_code: int, timeout: int = 30, host: str = ODL_IP
+):
+    """Polls a GET of `uri` carrying `token` until it gets `expected_code`,
+    one request per second - e.g. to confirm which `roles` filter is live
+    by sending an authenticated but unauthorized user's token.
+
+    Args:
+        uri (str): URI to GET (without host/port).
+        token (str): JWT to send.
+        expected_code (int): Status code to wait for.
+        timeout (int): Seconds to keep polling.
+        host (str): Node to send the request to.
+    """
+    utils.wait_until_function_pass(
+        timeout,
+        1,
+        get_with_bearer_token,
+        uri,
+        token=token,
+        expected_code=expected_code,
+        host=host,
+    )
