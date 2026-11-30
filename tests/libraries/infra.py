@@ -542,22 +542,24 @@ def log_step(title: str) -> Generator[any, None, None]:
     handler.setFormatter(formatter)
 
     root_logger = logging.getLogger()
-    root_logger.addHandler(handler)
 
-    try:
-        with allure.step(title) as allure_step:
+    # Attached before the step closes, so the logs land inside the step
+    # itself rather than in whatever encloses it.
+    with allure.step(title) as allure_step:
+        root_logger.addHandler(handler)
+        try:
             log_message_to_karaf(f"Starting step: {title}")
             yield allure_step
-    finally:
-        log_message_to_karaf(f"End of step: {title}")
-        root_logger.removeHandler(handler)
-        log_contents = log_capture_string.getvalue()
-        if log_contents:
-            allure.attach(
-                log_contents,
-                name=f"Logs for '{title}'",
-                attachment_type=allure.attachment_type.TEXT,
-            )
+        finally:
+            log_message_to_karaf(f"End of step: {title}")
+            root_logger.removeHandler(handler)
+            log_contents = log_capture_string.getvalue()
+            if log_contents:
+                allure.attach(
+                    log_contents,
+                    name=f"Logs for '{title}'",
+                    attachment_type=allure.attachment_type.TEXT,
+                )
 
 
 def is_karaf_feature_installed(feature_name: str, host: str = "127.0.0.1") -> bool:
