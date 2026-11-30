@@ -1,0 +1,58 @@
+---
+# SPDX-License-Identifier: Apache-2.0
+# SPDX-FileCopyrightText: 2026 The Linux Foundation
+
+# Dry-run pilot of the lfreleng-actions/java-workflows merge lane, which
+# is to replace the lfit compose-maven-merge call in
+# gerrit-maven-merge.yaml. It builds master as that lane does, with the
+# same Maven settings, then runs the SBOM and the Grype scan and logs
+# each upload URL without publishing anything, so it needs no Nexus
+# credential. The Grype scan on this lane only reports; it never fails
+# the run, which gives a daily view of the findings on master.
+#
+# The file name leaves out "gerrit", so gerrit_to_platform does not
+# dispatch it on merge. Remove it once gerrit-maven-merge.yaml calls
+# the new lane.
+
+name: Maven Merge Dry Run
+
+# yamllint disable-line rule:truthy
+on:
+  # Staggered from the gerrit-maven-merge.yaml rebuild at 10:19.
+  schedule:
+    - cron: "49 12 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: maven-merge-dry-run-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  maven-merge:
+    permissions:
+      contents: read
+      pull-requests: read # repository-metadata-action queries PR data
+    # yamllint disable-line rule:line-length
+    uses: lfreleng-actions/java-workflows/.github/workflows/maven-merge.yaml@7ad325b5bf20482ccbec7fa2f916d5087ce92147 # v0.8.2
+    with:
+      nexus_server: ${{ vars.NEXUS_SERVER }}
+      repository_name: ${{ vars.NEXUS_REPO }}
+      dry_run: true
+      java_version: "21"
+      mvn_version: "3.9.5"
+      # The settings gerrit-maven-merge.yaml passes to the lfit lane.
+      mvn_profiles: "integrationtests"
+      mvn_params: "-Dmerge"
+      # yamllint disable rule:line-length
+      mvn_opts: >-
+        -Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn
+        -Dmaven.repo.local=/tmp/r -Dorg.ops4j.pax.url.mvn.localRepository=/tmp/r
+        -Dkaraf.keep.unpack
+      # yamllint enable rule:line-length
+      build_timeout_minutes: 90
+    secrets:
+      # Adds the opendaylight-snapshots repository profile, as in
+      # gerrit-verify.yaml.
+      maven_global_settings: ${{ vars.GLOBAL_SETTINGS }}
