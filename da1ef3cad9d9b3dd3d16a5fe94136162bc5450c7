@@ -1,0 +1,101 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "ba0faef6_b2995169",
+        "filename": "apps/netconf-topology-singleton/src/main/java/org/opendaylight/netconf/topology/singleton/impl/MasterSalFacade.java",
+        "patchSetId": 25
+      },
+      "lineNbr": 195,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-11-30T13:53:40Z",
+      "side": 1,
+      "message": "first sentence\nempty line\n\u003cp\u003eparagraph\n\nAlso on line 222.",
+      "revId": "da1ef3cad9d9b3dd3d16a5fe94136162bc5450c7",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "0b7445d5_a4a71911",
+        "filename": "apps/netconf-topology-singleton/src/test/java/org/opendaylight/netconf/topology/singleton/impl/MasterSalFacadeTest.java",
+        "patchSetId": 25
+      },
+      "lineNbr": 156,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-11-30T13:53:40Z",
+      "side": 1,
+      "message": "any(FutureCallback.class)",
+      "revId": "da1ef3cad9d9b3dd3d16a5fe94136162bc5450c7",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "3b372e60_1c15e14c",
+        "filename": "apps/netconf-topology-singleton/src/test/java/org/opendaylight/netconf/topology/singleton/impl/MasterSalFacadeTest.java",
+        "patchSetId": 25
+      },
+      "lineNbr": 176,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-11-30T13:53:40Z",
+      "side": 1,
+      "message": "Please add:\n```\n    @AfterEach\n    void afterEach() {\n        facade.close();\n        SYSTEM.stop(masterActor.ref());\n    }\n```",
+      "revId": "da1ef3cad9d9b3dd3d16a5fe94136162bc5450c7",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "a0c5f58b_153f0ab1",
+        "filename": "apps/netconf-topology-singleton/src/test/java/org/opendaylight/netconf/topology/singleton/impl/MasterSalFacadeTest.java",
+        "patchSetId": 25
+      },
+      "lineNbr": 248,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-11-30T13:53:40Z",
+      "side": 1,
+      "message": "any(DataObjectIdentifier.class)",
+      "range": {
+        "startLine": 248,
+        "startChar": 81,
+        "endLine": 248,
+        "endChar": 86
+      },
+      "revId": "da1ef3cad9d9b3dd3d16a5fe94136162bc5450c7",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "be28c616_9f71e01f",
+        "filename": "apps/netconf-topology-singleton/src/test/java/org/opendaylight/netconf/topology/singleton/impl/MasterSalFacadeTest.java",
+        "patchSetId": 25
+      },
+      "lineNbr": 329,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-11-30T13:53:40Z",
+      "side": 1,
+      "message": "```\n        TestableMasterSalFacade(final RemoteDeviceId id, final Credentials credentials, final ActorSystem actorSystem,\n                final ActorRef masterActorRef, final Duration actorResponseWaitTime,\n                final DOMMountPointService mountService, final DataBroker dataBroker, final boolean lockDatastore) {\n```",
+      "range": {
+        "startLine": 329,
+        "startChar": 15,
+        "endLine": 329,
+        "endChar": 45
+      },
+      "revId": "da1ef3cad9d9b3dd3d16a5fe94136162bc5450c7",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
