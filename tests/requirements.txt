@@ -1,12 +1,14 @@
 aiohttp==3.13.5
 aiohttp_sse_client==0.2.1
 allure-pytest==2.14.3
+cryptography==50.0.2
 Jinja2==3.1.6
 jmespath==1.0.1
 paramiko==4.0.0
 psutil==7.1.0
 pydantic==2.12.3
 pydantic-settings==2.11.0
+PyJWT==2.15.1
 pytest==8.4.0
 pytest-dependency==0.6.0
 pytest-env==1.1.5
