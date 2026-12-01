@@ -18,6 +18,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "4aee3661_6a61f296",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/SseStreamHandler.java",
+        "patchSetId": 40
+      },
+      "lineNbr": 69,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-01T10:04:31Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "f222acbf_877b4b20",
+      "revId": "d083be11a4846b9c97fedbe3f73a013fdd2c68e8",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "699d5d22_3a3814ee",
@@ -31,6 +49,24 @@
       "writtenOn": "2026-11-26T12:03:10Z",
       "side": 1,
       "message": "This fixes split lines for HTTP/2 and HTTP/3, but ClientHttp1SseHandler.onContent (line 122) still calls processChunks on each HttpContent separately, so a long notification over HTTP/1 is still corrupted. Could the line buffering move into a small reusable class that the HTTP/1 handler also uses, or is HTTP/1 a planned follow-up?",
+      "revId": "d083be11a4846b9c97fedbe3f73a013fdd2c68e8",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c6a48406_89b04a8c",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/SseStreamHandler.java",
+        "patchSetId": 40
+      },
+      "lineNbr": 131,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-01T10:04:31Z",
+      "side": 1,
+      "message": "Moved the line buffering into SseLineBuffer",
+      "parentUuid": "699d5d22_3a3814ee",
       "revId": "d083be11a4846b9c97fedbe3f73a013fdd2c68e8",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
