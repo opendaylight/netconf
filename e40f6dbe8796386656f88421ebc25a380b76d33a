@@ -16,6 +16,24 @@
       "message": "org.opentest4j.AssertionFailedError: UpgradeEvent was not released by CleartextUpgradeHandler \u003d\u003d\u003e expected: \u003c1\u003e but was: \u003c2\u003e",
       "revId": "e40f6dbe8796386656f88421ebc25a380b76d33a",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "cca987a0_d5a9abd2",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-01T11:14:08Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "ff89dcc4_170aa59c",
+      "revId": "e40f6dbe8796386656f88421ebc25a380b76d33a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
