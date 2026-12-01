@@ -1,0 +1,344 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "5aef350f_90a4bc90",
+        "filename": "apps/netconf-topology-impl/src/test/java/org/opendaylight/netconf/topology/impl/NetconfTopologyImplTest.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 183,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T13:33:36Z",
+      "side": 1,
+      "message": "why not simple mock?",
+      "revId": "0a4b68fbcc151857d58b6dd37601942fcad8a857",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "19c72136_8230de44",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/AbstractNetconfTopology.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 213,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T13:33:36Z",
+      "side": 1,
+      "message": "improve javadoc",
+      "revId": "0a4b68fbcc151857d58b6dd37601942fcad8a857",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "4e3c2ea9_00916835",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/AbstractNetconfTopology.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 246,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T13:33:36Z",
+      "side": 1,
+      "message": "improve javadoc",
+      "revId": "0a4b68fbcc151857d58b6dd37601942fcad8a857",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "bfb4d499_8acccb68",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/AbstractNetconfTopology.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 260,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T13:33:36Z",
+      "side": 1,
+      "message": "would be better if its final, doe we have another options to test?",
+      "revId": "0a4b68fbcc151857d58b6dd37601942fcad8a857",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "55d696df_3c7b24ba",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/AbstractNetconfTopology.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 465,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T13:33:36Z",
+      "side": 1,
+      "message": "netconfNode(..)",
+      "revId": "0a4b68fbcc151857d58b6dd37601942fcad8a857",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "9bea7955_055816ce",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/AbstractNetconfTopology.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 475,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T13:33:36Z",
+      "side": 1,
+      "message": "remoteDeviceId(..)",
+      "revId": "0a4b68fbcc151857d58b6dd37601942fcad8a857",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "13bcc955_b2fb4522",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/CallHomeNodeHandler.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 43,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T13:33:36Z",
+      "side": 1,
+      "message": "@NonNullByDefault?",
+      "revId": "0a4b68fbcc151857d58b6dd37601942fcad8a857",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "902e80d5_6fa4c944",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/CallHomeSessionInitializer.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 24,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T13:33:36Z",
+      "side": 1,
+      "message": "@NonNullByDefault",
+      "revId": "0a4b68fbcc151857d58b6dd37601942fcad8a857",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "96b5b0ab_1b7548ae",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/CallHomeSessionInitializer.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 26,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T13:33:36Z",
+      "side": 1,
+      "message": "improve javadoc",
+      "revId": "0a4b68fbcc151857d58b6dd37601942fcad8a857",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c8b6d498_d5cc9c35",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/CallHomeTopologyService.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 18,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T13:33:36Z",
+      "side": 1,
+      "message": "service ... a topology?",
+      "revId": "0a4b68fbcc151857d58b6dd37601942fcad8a857",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "a6a94818_b0680979",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/CallHomeTopologyService.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 22,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T13:33:36Z",
+      "side": 1,
+      "message": "which topology?",
+      "revId": "0a4b68fbcc151857d58b6dd37601942fcad8a857",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "9f524597_e388731b",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/CallHomeTopologyService.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 23,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T13:33:36Z",
+      "side": 1,
+      "message": "follow-up can we regenerate another id for callhome device in that case?",
+      "revId": "0a4b68fbcc151857d58b6dd37601942fcad8a857",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "29ef3ddb_2c0426f2",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/CallHomeTopologyService.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 28,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T13:33:36Z",
+      "side": 1,
+      "message": "improve javadoc",
+      "revId": "0a4b68fbcc151857d58b6dd37601942fcad8a857",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "50ff6f0f_f5c516fa",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/CallHomeTopologyService.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 31,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T13:33:36Z",
+      "side": 1,
+      "message": "follow-up - we would need to switch to asynchronous operations in cluster",
+      "revId": "0a4b68fbcc151857d58b6dd37601942fcad8a857",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "bfbacf90_53d91466",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/CallHomeTopologyService.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 33,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T13:33:36Z",
+      "side": 1,
+      "message": "no effect - why?",
+      "revId": "0a4b68fbcc151857d58b6dd37601942fcad8a857",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "4578ec71_504029e6",
+        "filename": "apps/netconf-topology/src/test/java/org/opendaylight/netconf/topology/spi/AbstractNetconfTopologyTest.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 212,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T13:33:36Z",
+      "side": 1,
+      "message": "duplicate node id",
+      "revId": "0a4b68fbcc151857d58b6dd37601942fcad8a857",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e155e27b_f5d7cfd7",
+        "filename": "apps/netconf-topology/src/test/java/org/opendaylight/netconf/topology/spi/AbstractNetconfTopologyTest.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 236,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T13:33:36Z",
+      "side": 1,
+      "message": "add javadoc to test cases",
+      "revId": "0a4b68fbcc151857d58b6dd37601942fcad8a857",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e0468af8_c1bea6f0",
+        "filename": "apps/netconf-topology/src/test/java/org/opendaylight/netconf/topology/spi/AbstractNetconfTopologyTest.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 336,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T13:33:36Z",
+      "side": 1,
+      "message": "follow-up - what happens if supported device transport is no more acceptable by controller configuration?",
+      "revId": "0a4b68fbcc151857d58b6dd37601942fcad8a857",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "355d260d_0adf08ac",
+        "filename": "apps/netconf-topology/src/test/java/org/opendaylight/netconf/topology/spi/AbstractNetconfTopologyTest.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 379,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T13:33:36Z",
+      "side": 1,
+      "message": "duplicate of node id?",
+      "revId": "0a4b68fbcc151857d58b6dd37601942fcad8a857",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "ec28860e_a70da7d2",
+        "filename": "apps/netconf-topology/src/test/java/org/opendaylight/netconf/topology/spi/CallHomeNodeHandlerTest.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 125,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T13:33:36Z",
+      "side": 1,
+      "message": "add javadoc to test cases",
+      "revId": "0a4b68fbcc151857d58b6dd37601942fcad8a857",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
