@@ -1,0 +1,27 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "ca6e0105_7104e26e",
+        "filename": "features/odl-netconf-model-rfc5277/src/main/feature/template.xml",
+        "patchSetId": 1
+      },
+      "lineNbr": 2,
+      "author": {
+        "id": 649
+      },
+      "writtenOn": "2026-12-01T10:34:42Z",
+      "side": 1,
+      "message": "should be \u0027odl-netconf-model-rfc5277\u0027",
+      "range": {
+        "startLine": 2,
+        "startChar": 70,
+        "endLine": 2,
+        "endChar": 100
+      },
+      "revId": "28444ad4f745c2f69f39ac15cc5d9141ff0bfc8a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
