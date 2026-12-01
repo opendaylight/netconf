@@ -1,0 +1,32 @@
+{
+    "aaa-app-config:shiro-configuration": {
+        "main": [
+            {
+                "pair-key": "tokenAuthRealm",
+                "pair-value": "org.opendaylight.aaa.shiro.realm.TokenAuthRealm"
+            },
+            {
+                "pair-key": "bearerJwtRealm",
+                "pair-value": "org.opendaylight.aaa.shiro.realm.BearerJwtRealm"
+            },
+            {
+                "pair-key": "bearerAuth",
+                "pair-value": "org.apache.shiro.web.filter.authc.BearerHttpAuthenticationFilter"
+            },
+            {
+                "pair-key": "securityManager.realms",
+                "pair-value": "$tokenAuthRealm, $bearerJwtRealm"
+            }
+        ],
+        "urls": [
+            {
+                "pair-key": "/**/data/ietf-yang-library:modules-state**",
+                "pair-value": "bearerAuth, roles[netconf-admin-role]"
+            },
+            {
+                "pair-key": "/**",
+                "pair-value": "authcBasic"
+            }
+        ]
+    }
+}
