@@ -22,6 +22,30 @@
       },
       "revId": "28444ad4f745c2f69f39ac15cc5d9141ff0bfc8a",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "7d3dce92_6fa4b473",
+        "filename": "features/odl-netconf-model-rfc5277/src/main/feature/template.xml",
+        "patchSetId": 1
+      },
+      "lineNbr": 2,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-01T11:29:10Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "ca6e0105_7104e26e",
+      "range": {
+        "startLine": 2,
+        "startChar": 70,
+        "endLine": 2,
+        "endChar": 100
+      },
+      "revId": "28444ad4f745c2f69f39ac15cc5d9141ff0bfc8a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
