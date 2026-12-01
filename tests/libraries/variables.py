@@ -59,6 +59,10 @@ class Variables(BaseSettings):
 
     USE_NETCONF_CONNECTOR: bool = False
 
+    # Port the Keycloak start script runs Keycloak on. Both read the same
+    # variable with the same default, so one override moves both.
+    KEYCLOAK_PORT: int = 8080
+
     XML_MESSAGE_HEADERS: ClassVar[dict] = {
         "Content-Type": "application/xml",
         "Accept": "application/xml",
