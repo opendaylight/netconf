@@ -42,7 +42,7 @@ REQUIRED_ROLE = "netconf-admin-role"
 # merging onto an unknown prior state is itself a source of hard-to-predict
 # bugs, so this suite owns its whole configuration outright. Whatever was
 # configured before this suite starts is saved first and restored exactly
-# afterwards.
+# afterwards. Shared with the Keycloak-based Bearer JWT suite.
 OAUTH2_BEARER_JWT_SHIRO_CONFIGURATION_FILE = (
     "variables/oauth/bearer_jwt/shiro_configuration.json"
 )
@@ -299,7 +299,9 @@ class TestBearerJwtToken:
     # actually produce a token BearerJwtRealm accepts, so a 401 in one of those
     # negative tests can be attributed to the specific claim/signature/
     # temporal flaw being forged there, not to something broken in the
-    # verification plumbing they all share.
+    # verification plumbing they all share. The Keycloak-based suite covers
+    # the same two cases again with a real, independently-issued token
+    # instead.
     #
     # Placed before every other enabled-verification test below, so this is
     # the one that pays for the restart the rest of them share.
