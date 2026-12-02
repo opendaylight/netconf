@@ -2,7 +2,6 @@
 <features xmlns="http://karaf.apache.org/xmlns/features/v1.6.0" name="odl-restconf-server-api">
     <repository>mvn:org.opendaylight.ietf/odl-ietf-model-rfc8040-ietf-restconf-monitoring/{{versionAsInProject}}/xml/features</repository>
     <repository>mvn:org.opendaylight.ietf/odl-ietf-model-rfc8072/{{versionAsInProject}}/xml/features</repository>
-    <repository>mvn:org.opendaylight.ietf/odl-ietf-model-rfc8639/{{versionAsInProject}}/xml/features</repository>
     <repository>mvn:org.opendaylight.netconf/odl-netconf-api/{{versionAsInProject}}/xml/features</repository>
     <repository>mvn:org.opendaylight.netconf/odl-netconf-databind/{{versionAsInProject}}/xml/features</repository>
     <repository>mvn:org.opendaylight.netconf/odl-netconf-mdsal-common/{{versionAsInProject}}/xml/features</repository>
@@ -11,7 +10,6 @@
     <feature name="odl-restconf-server-api">
         <feature version="{{semVerRange}}">odl-ietf-model-rfc8040-ietf-restconf-monitoring</feature>
         <feature version="{{semVerRange}}">odl-ietf-model-rfc8072</feature>
-        <feature version="{{semVerRange}}">odl-ietf-model-rfc8639</feature>
         <feature version="{{semVerRange}}">odl-netconf-api</feature>
         <feature version="{{semVerRange}}">odl-netconf-databind</feature>
         <feature version="{{semVerRange}}">odl-netconf-mdsal-common</feature>
