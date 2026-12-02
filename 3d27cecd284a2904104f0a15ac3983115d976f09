@@ -1,0 +1,55 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "d4817ee5_a79fc538",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 26
+      },
+      "lineNbr": 12,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-02T13:22:31Z",
+      "side": 1,
+      "message": "ok, how this relates to commit message send before edit?",
+      "revId": "3d27cecd284a2904104f0a15ac3983115d976f09",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c868f520_1ffcffdd",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 26
+      },
+      "lineNbr": 26,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-02T13:22:31Z",
+      "side": 1,
+      "message": "why do we need it?",
+      "revId": "3d27cecd284a2904104f0a15ac3983115d976f09",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c84c061f_a3f5c163",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 26
+      },
+      "lineNbr": 30,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-02T13:22:31Z",
+      "side": 1,
+      "message": "separate commit?",
+      "revId": "3d27cecd284a2904104f0a15ac3983115d976f09",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
