@@ -9,8 +9,12 @@
  * Object models of NETCONF/RESTCONF constructs and their YANG-assisted data binding operations.
  */
 module org.opendaylight.netconf.databind {
+    exports org.opendaylight.netconf.databind;
     exports org.opendaylight.netconf.databind.subtree;
 
+    requires transitive org.opendaylight.yang.gen.ietf.subscribed.notifications.rfc8639;
+    requires transitive org.opendaylight.yang.gen.ietf.yang.types.rfc6991;
+    requires transitive org.opendaylight.yangtools.binding.spec;
     requires transitive org.opendaylight.yangtools.databind;
     requires transitive org.opendaylight.yangtools.yang.common;
     requires transitive org.opendaylight.yangtools.yang.data.codec.xml;

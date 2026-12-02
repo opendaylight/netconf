@@ -10,12 +10,12 @@ package org.opendaylight.restconf.server.mdsal;
 import static com.google.common.base.Verify.verify;
 import static com.google.common.base.Verify.verifyNotNull;
 import static java.util.Objects.requireNonNull;
-import static org.opendaylight.restconf.server.spi.RestconfStream.SubscriptionFilter.Definition.FILTERS;
-import static org.opendaylight.restconf.server.spi.RestconfStream.SubscriptionFilter.Definition.FILTER_SPEC;
-import static org.opendaylight.restconf.server.spi.RestconfStream.SubscriptionFilter.Definition.STREAM_FILTER;
-import static org.opendaylight.restconf.server.spi.RestconfStream.SubscriptionFilter.Definition.STREAM_FILTER_PATH;
-import static org.opendaylight.restconf.server.spi.RestconfStream.SubscriptionFilter.SubtreeDefinition.STREAM_SUBTREE_FILTER;
-import static org.opendaylight.restconf.server.spi.RestconfStream.SubscriptionFilter.XPathDefinition.STREAM_XPATH_FILTER;
+import static org.opendaylight.netconf.databind.SubscriptionFilter.Definition.FILTERS;
+import static org.opendaylight.netconf.databind.SubscriptionFilter.Definition.FILTER_SPEC;
+import static org.opendaylight.netconf.databind.SubscriptionFilter.Definition.STREAM_FILTER;
+import static org.opendaylight.netconf.databind.SubscriptionFilter.Definition.STREAM_FILTER_PATH;
+import static org.opendaylight.netconf.databind.SubscriptionFilter.SubtreeDefinition.STREAM_SUBTREE_FILTER;
+import static org.opendaylight.netconf.databind.SubscriptionFilter.XPathDefinition.STREAM_XPATH_FILTER;
 import static org.opendaylight.yang.svc.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.YangModuleInfoImpl.qnameOf;
 
 import com.google.common.annotations.VisibleForTesting;
@@ -57,12 +57,14 @@ import org.opendaylight.mdsal.singleton.api.ClusterSingletonService;
 import org.opendaylight.mdsal.singleton.api.ClusterSingletonServiceProvider;
 import org.opendaylight.mdsal.singleton.api.ServiceGroupIdentifier;
 import org.opendaylight.netconf.common.mdsal.DOMNotificationEvent;
+import org.opendaylight.netconf.databind.SubscriptionFilter;
+import org.opendaylight.netconf.databind.SubscriptionFilter.SubtreeDefinition;
 import org.opendaylight.restconf.mdsal.spi.NotificationSource;
 import org.opendaylight.restconf.server.spi.AbstractRestconfStreamRegistry;
 import org.opendaylight.restconf.server.spi.EventFormatter;
 import org.opendaylight.restconf.server.spi.RestconfStream;
-import org.opendaylight.restconf.server.spi.RestconfStream.SubscriptionFilter.SubtreeDefinition;
 import org.opendaylight.restconf.server.spi.SubtreeEventStreamFilter;
+import org.opendaylight.restconf.server.spi.SubtreeFilterExpression;
 import org.opendaylight.restconf.server.spi.TextParameters;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.restconf.subscribed.notifications.rev191117.Subscription1;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.SubscriptionModified;
@@ -484,11 +486,11 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
         justification = "filterNode kept for future use until YANGTOOLS-1670 is fixed")
     @Override
     protected synchronized ListenableFuture<Void> modifySubscriptionParameters(final Uint32 subscriptionId,
-            final RestconfStream.SubscriptionFilter filter, final Instant stopTime) {
+            final SubscriptionFilter filter, final Instant stopTime) {
         final var filterNode = switch (filter) {
-            case RestconfStream.SubscriptionFilter.Reference(var filterName) ->
+            case SubscriptionFilter.Reference(var filterName) ->
                 ImmutableNodes.leafNode(STREAM_FILTER_NAME_NODEID, filterName);
-            case RestconfStream.SubscriptionFilter.SubtreeDefinition(var anydata) ->
+            case SubscriptionFilter.SubtreeDefinition(var anydata) ->
                 ImmutableNodes.newChoiceBuilder()
                     .withNodeIdentifier(FILTER_SPEC)
                     .withChild(ImmutableNodes.newAnydataBuilder(AnydataNode.class)
@@ -496,7 +498,7 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
                         .withValue(anydata)
                         .build())
                     .build();
-            case RestconfStream.SubscriptionFilter.XPathDefinition(final var xpath) ->
+            case SubscriptionFilter.XPathDefinition(final var xpath) ->
                 ImmutableNodes.newChoiceBuilder()
                     .withNodeIdentifier(FILTER_SPEC)
                     .withChild(ImmutableNodes.leafNode(STREAM_XPATH_FILTER, xpath))
@@ -575,7 +577,8 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
 
     @Override
     protected EventStreamFilter parseSubtreeFilter(final AnydataNode<?> filter) throws RequestException {
-        final var expression = new SubtreeDefinition(filter).bindTo(databindProvider.currentDatabind());
+        final var expression = SubtreeFilterExpression.ofDefinition(databindProvider.currentDatabind(),
+            new SubtreeDefinition(filter));
         return new SubtreeEventStreamFilter<>(expression.filter());
     }
 
