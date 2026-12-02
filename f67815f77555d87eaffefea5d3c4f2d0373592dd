@@ -18,6 +18,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "e91741e0_52b1c691",
+        "filename": "protocol/netconf-client/pom.xml",
+        "patchSetId": 5
+      },
+      "lineNbr": 50,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-02T15:54:34Z",
+      "side": 1,
+      "message": "Done, I have added a comment with the explanation above the ignoredNonTestScopedDependency entry.\n\nhttps://git.opendaylight.org/gerrit/c/netconf/+/127683/comment/50002384_d2017418/",
+      "parentUuid": "571545ab_65366191",
+      "revId": "f67815f77555d87eaffefea5d3c4f2d0373592dd",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "6ac2b4ba_08b681b0",
@@ -31,6 +49,24 @@
       "writtenOn": "2026-12-02T12:29:59Z",
       "side": 1,
       "message": "Am I right that this close never happens if the peer stops reading? Over SSH the write future completes only when SSHD gets window space, so the session would stay open while the decoder drops input. Could we also schedule a fallback ctx.close() after a few seconds, so RFC 6242\u0027s MUST close holds for a misbehaving peer too?",
+      "revId": "f67815f77555d87eaffefea5d3c4f2d0373592dd",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "61bc092b_289e6edd",
+        "filename": "protocol/netconf-server/src/main/java/org/opendaylight/netconf/server/DeserializerExceptionHandler.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 37,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-02T15:54:34Z",
+      "side": 1,
+      "message": "Thanks, yes, you are right. Fixed, and I added a test for it.",
+      "parentUuid": "6ac2b4ba_08b681b0",
       "revId": "f67815f77555d87eaffefea5d3c4f2d0373592dd",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
