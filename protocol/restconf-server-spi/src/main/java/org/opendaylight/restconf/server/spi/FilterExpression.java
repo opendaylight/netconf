@@ -8,7 +8,7 @@
 package org.opendaylight.restconf.server.spi;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
-import org.opendaylight.restconf.server.spi.RestconfStream.SubscriptionFilter;
+import org.opendaylight.netconf.databind.SubscriptionFilter;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.stream.filter.elements.FilterSpec;
 import org.opendaylight.yangtools.databind.DatabindContext;
 import org.opendaylight.yangtools.databind.RequestException;
@@ -35,6 +35,23 @@ public sealed interface FilterExpression permits SubtreeFilterExpression, XPathF
      */
     static FilterExpression ofFilterSpec(final DatabindContext databind, final ChoiceNode filterSpec)
             throws RequestException {
-        return SubscriptionFilter.Definition.ofFilterSpec(filterSpec).bindTo(databind);
+        return ofDefinition(databind, SubscriptionFilter.Definition.ofFilterSpec(filterSpec));
+    }
+
+    /**
+     * {@return a {@link FilterExpression} corresponding to a {@link SubscriptionFilter.Definition}}
+     *
+     * @param databind the {@link DatabindContext} to use
+     * @param definition the {@link SubscriptionFilter.Definition}
+     * @throws RequestException if {@code filterSpec} cannot be bound
+     * @since 13.0.0
+     */
+    static FilterExpression ofDefinition(final DatabindContext databind,
+            final SubscriptionFilter.Definition definition) throws RequestException {
+        return switch (definition) {
+            case SubscriptionFilter.SubtreeDefinition subtree ->
+                SubtreeFilterExpression.ofDefinition(databind, subtree);
+            case SubscriptionFilter.XPathDefinition(var xpath) -> new XPathFilterExpression(databind, xpath);
+        };
     }
 }
