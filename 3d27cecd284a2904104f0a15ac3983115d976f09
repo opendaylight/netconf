@@ -50,6 +50,23 @@
       "message": "separate commit?",
       "revId": "3d27cecd284a2904104f0a15ac3983115d976f09",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "3f624e8a_ed6ddeaa",
+        "filename": "apps/netconf-topology-singleton/src/test/java/org/opendaylight/netconf/topology/singleton/impl/MasterSalFacadeTest.java",
+        "patchSetId": 26
+      },
+      "lineNbr": 209,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-02T13:23:44Z",
+      "side": 1,
+      "message": "consider replacing after(), timeouts() with better usage of TestProbe",
+      "revId": "3d27cecd284a2904104f0a15ac3983115d976f09",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
