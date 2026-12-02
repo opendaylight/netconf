@@ -18,6 +18,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "ed7f2fc5_be1a5267",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/ClientHttp1SseHandler.java",
+        "patchSetId": 42
+      },
+      "lineNbr": 125,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-02T12:55:11Z",
+      "side": 1,
+      "message": "channelRead() now releases msg in a finally, nothing retains it",
+      "parentUuid": "1949b0c2_e4e7c837",
+      "revId": "a652896204aa229c9b539fed11db8c2c192fc3a4",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "7e336201_3e3be97c",
@@ -35,6 +53,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "66d7515e_8c35024c",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/ClientHttp3SseService.java",
+        "patchSetId": 42
+      },
+      "lineNbr": 50,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-02T12:55:11Z",
+      "side": 1,
+      "message": "This is preparation for next patches, 124253 removes AbstractHttp3E2ETest and parameterizes the server tests over HTTP version. Its AbstractIT.startStreamClient(HTTP_3) connects through the QUIC client stack and SseUtils.enableClientSse(), so StreamsE2ETest uses ClientHttp3SseService and the QuicChannel branch.",
+      "parentUuid": "7e336201_3e3be97c",
+      "revId": "a652896204aa229c9b539fed11db8c2c192fc3a4",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "254ceb16_f16419fd",
@@ -48,6 +84,24 @@
       "writtenOn": "2026-12-02T12:12:30Z",
       "side": 1,
       "message": "After this throws, incompleteLine is kept and later pieces are still processed. Closing the channel does not stop the rest of the current read. So the next piece that has a line end delivers the whole oversized line through line 57, which has no length check. The tail of a line rejected at line 79 becomes a bogus field. Could the buffer release the pending line and ignore all later input once the limit is hit?",
+      "revId": "a652896204aa229c9b539fed11db8c2c192fc3a4",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "220dadb0_8209e43b",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/SseLineBuffer.java",
+        "patchSetId": 42
+      },
+      "lineNbr": 54,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-02T12:55:11Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "254ceb16_f16419fd",
       "revId": "a652896204aa229c9b539fed11db8c2c192fc3a4",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
