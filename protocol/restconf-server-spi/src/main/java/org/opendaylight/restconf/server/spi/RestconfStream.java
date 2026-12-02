@@ -33,6 +33,7 @@ import org.eclipse.jdt.annotation.NonNull;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.opendaylight.netconf.databind.subtree.SubtreeFilter;
+import org.opendaylight.odlparent.logging.markers.Markers;
 import org.opendaylight.restconf.server.api.EventStreamGetParams;
 import org.opendaylight.restconf.server.api.ServerRequest;
 import org.opendaylight.restconf.server.api.TransportSession;
@@ -521,14 +522,14 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
                         XOF.createXMLStreamWriter(stringWriter), modelContext, STREAM_FILTER_PATH), null)) {
                     nnWriter.write(document);
                 } catch (IOException | XMLStreamException e) {
-                    LOG.debug("Failed to write subtree filter {}", document.prettyTree(), e);
+                    LOG.debug(Markers.confidential(), "Failed to write subtree filter {}", document.prettyTree(), e);
                     throw new RequestException("Failed to write filter", e);
                 }
 
                 try {
                     return UntrustedXML.createXMLStreamReader(new StringReader(stringWriter.toString()));
                 } catch (XMLStreamException e) {
-                    LOG.debug("Failed to stream subtree filter {}", document.prettyTree(), e);
+                    LOG.debug(Markers.confidential(), "Failed to stream subtree filter {}", document.prettyTree(), e);
                     throw new RequestException("Failed to stream filter", e);
                 }
             }

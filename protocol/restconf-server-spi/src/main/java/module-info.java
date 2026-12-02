@@ -18,6 +18,7 @@ module org.opendaylight.restconf.server.spi {
     requires org.opendaylight.mdsal.dom.api;
     requires org.opendaylight.netconf.api;
     requires org.opendaylight.netconf.common.mdsal;
+    requires org.opendaylight.odlparent.logging.markers;
     requires org.opendaylight.yang.gen.ietf.subscribed.notifications.rfc8639;
     requires org.opendaylight.yangtools.binding.spec;
     requires org.opendaylight.yangtools.yang.data.codec.xml;
