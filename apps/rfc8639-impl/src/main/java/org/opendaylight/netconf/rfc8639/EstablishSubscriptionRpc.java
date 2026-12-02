@@ -8,10 +8,10 @@
 package org.opendaylight.netconf.rfc8639;
 
 import static java.util.Objects.requireNonNull;
-import static org.opendaylight.restconf.server.spi.RestconfStream.SubscriptionFilter.Definition.FILTER_SPEC;
-import static org.opendaylight.restconf.server.spi.RestconfStream.SubscriptionFilter.Definition.STREAM_FILTER;
-import static org.opendaylight.restconf.server.spi.RestconfStream.SubscriptionFilter.SubtreeDefinition.STREAM_SUBTREE_FILTER;
-import static org.opendaylight.restconf.server.spi.RestconfStream.SubscriptionFilter.XPathDefinition.STREAM_XPATH_FILTER;
+import static org.opendaylight.netconf.databind.SubscriptionFilter.Definition.FILTER_SPEC;
+import static org.opendaylight.netconf.databind.SubscriptionFilter.Definition.STREAM_FILTER;
+import static org.opendaylight.netconf.databind.SubscriptionFilter.SubtreeDefinition.STREAM_SUBTREE_FILTER;
+import static org.opendaylight.netconf.databind.SubscriptionFilter.XPathDefinition.STREAM_XPATH_FILTER;
 
 import java.net.URI;
 import java.time.Instant;
@@ -21,10 +21,10 @@ import javax.inject.Inject;
 import javax.inject.Singleton;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
+import org.opendaylight.netconf.databind.SubscriptionFilter;
 import org.opendaylight.restconf.server.api.ServerRequest;
 import org.opendaylight.restconf.server.spi.OperationInput;
 import org.opendaylight.restconf.server.spi.RestconfStream;
-import org.opendaylight.restconf.server.spi.RestconfStream.SubscriptionFilter;
 import org.opendaylight.restconf.server.spi.RpcImplementation;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.EncodingUnsupported;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.EstablishSubscription;
@@ -32,6 +32,7 @@ import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.EstablishSubscriptionOutput;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.streams.Stream;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscription.policy.modifiable.Target;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.yang.types.rev130715.Xpath10;
 import org.opendaylight.yangtools.databind.RequestException;
 import org.opendaylight.yangtools.yang.common.ErrorTag;
 import org.opendaylight.yangtools.yang.common.ErrorType;
@@ -151,7 +152,7 @@ public final class EstablishSubscriptionRpc extends RpcImplementation {
         }
         final var xpath = (LeafNode<?>) filterSpec.childByArg(STREAM_XPATH_FILTER);
         if (xpath != null) {
-            return new SubscriptionFilter.XPathDefinition((String) xpath.body());
+            return new SubscriptionFilter.XPathDefinition(new Xpath10((String) xpath.body()));
         }
         return null;
     }
