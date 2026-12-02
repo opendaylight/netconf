@@ -97,6 +97,7 @@ making three distinct assuptions:
 
 # The gory details
 There are sorts of things here:
+<<<<<<< HEAD   (eed499 Test UpgradeEvent release in CleartextUpgradeHandler)
 * supported [usecases](usecases) and their integration tests
 * basic project infrastructure, including [the BOM](artifacts), [Karaf features](features) and the [Common Maven Parent](parent)
 * [YANG models](model) relating to this project
@@ -106,3 +107,16 @@ There are sorts of things here:
 * [Low-level](protocol/README.md) protocol implementations
 * [High-level](plugins) protocol integrations, notably with MD-SAL
 * a handful of unsorted things, both [NETCONF-related](netconf) and [RESTCONF-related](restconf)
+=======
+
+- supported [usecases](usecases) and their integration tests
+- basic project infrastructure, including [the BOM](artifacts), [Karaf features](features) and the [Common Maven Parent](parent)
+- [YANG models](model) relating to this project
+- [IETF Key Store](keystore/README.md) implementation
+- [IETF Trust Store](truststore/README.md) implementation
+- [Secure Transport layer](transport/README.md) implementation
+- [Low-level](protocol/README.md) protocol implementations
+- [High-level](plugins) protocol integrations, notably with MD-SAL
+- a handful of unsorted things, both [NETCONF-related](netconf)
+- just a test
+>>>>>>> CHANGE (0ed97c DO NOT MERGE: probe whether gitlint runs in master GHA verif)
