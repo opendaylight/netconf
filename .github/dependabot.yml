@@ -36,7 +36,7 @@ updates:
           - "*"
   - package-ecosystem: "github-actions"
     directory: "/"
-    target-branch: "10.0.x"
+    target-branch: "11.0.x"
     schedule:
       interval: "weekly"
     commit-message:
@@ -49,7 +49,7 @@ updates:
           - "*"
   - package-ecosystem: "github-actions"
     directory: "/"
-    target-branch: "11.0.x"
+    target-branch: "12.0.x"
     schedule:
       interval: "weekly"
     commit-message:
