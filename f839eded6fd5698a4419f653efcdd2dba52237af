@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "a7d7127c_3d976dcf",
+        "filename": "tests/suites/clustering/test_clustering_outages.py",
+        "patchSetId": 24
+      },
+      "lineNbr": 186,
+      "author": {
+        "id": 8324
+      },
+      "writtenOn": "2026-12-02T11:16:19Z",
+      "side": 1,
+      "message": "start_member only waits for a config read to answer, so the nonconfig read here can still fail on a member whose operational shard has not rejoined. That would abort the remaining cycles over a log-only step. Robot retried Get_Topology for DEVICE_BOOT_TIMEOUT. Could this retry for DEVICE_BOOT_TIMEOUT too, or log a warning and continue instead of failing?",
+      "revId": "f839eded6fd5698a4419f653efcdd2dba52237af",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "3f188c80_7ee75da2",
+        "filename": "tests/suites/clustering/test_clustering_outages.py",
+        "patchSetId": 24
+      },
+      "lineNbr": 374,
+      "author": {
+        "id": 8324
+      },
+      "writtenOn": "2026-12-02T11:16:19Z",
+      "side": 1,
+      "message": "The helper resends the write until the device shows it (the NETCONF-1665 FIXME in netconf_cluster), so a write ODL answers 2xx and then loses passes silently here. The Robot suite caught that under 5762. Could the helper at least warn and attach the NETCONF-1665 link when success needed more than one send, so the masking shows up in the report?",
+      "revId": "f839eded6fd5698a4419f653efcdd2dba52237af",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
