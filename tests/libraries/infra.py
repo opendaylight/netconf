@@ -17,11 +17,14 @@ import subprocess
 import allure
 import psutil
 
+from libraries import restconf
+from libraries import templated_requests
 from libraries import utils
 from libraries.KarafShell import KarafShell
 from libraries.variables import variables
 
 CONTROLLER_MAX_MEM = variables.CONTROLLER_MAX_MEM
+ODL_IP = variables.ODL_IP
 karaf_shell_instances = dict()
 
 log = logging.getLogger(__name__)
@@ -192,53 +195,48 @@ def start_odl_with_features(features: tuple[str], cwd: str = "opendaylight"):
     _start_karaf(cwd)
 
 
-def count_system_ready(cwd: str = "opendaylight") -> int:
-    """Counts the "System ready" lines logged so far in distribution `cwd`.
-
-    Reads every karaf.log* file, not just the current one, so a log
-    rollover moving earlier lines into karaf.log.1 doesn't lower the count.
+def _verify_netconf_topology_available(host: str):
+    """Asserts the netconf topology can be read on `host`.
 
     Args:
-        cwd (str): Distribution directory whose logs to read.
-
-    Returns:
-        int: Number of "System ready" lines found.
-    """
-    _, out = shell(
-        "cat data/log/karaf.log* 2>/dev/null"
-        " | grep -c 'org.opendaylight.infrautils.*System ready' || true",
-        cwd=cwd,
-    )
-    return int(out.strip() or 0)
-
-
-def wait_for_odl_ready(
-    cwd: str = "opendaylight", timeout: int = 60, previous_count: int = 0
-):
-    """Blocks until ODL logs "System ready" in the given distribution more
-    times than `previous_count`.
-
-    The default of 0 waits for the first one. After a restart, the lines
-    from before it are still in the log, so pass the count_system_ready
-    value taken before the restart to wait for a new one instead.
-
-    Args:
-        cwd (str): Distribution directory whose log to poll.
-        timeout (int): Seconds to wait before failing.
-        previous_count (int): Number of "System ready" lines to ignore.
+        host (str): Node to query.
 
     Returns:
         None
     """
+    response = templated_requests.get_from_uri(
+        restconf.netconf_topology_uri(), host=host, http_timeout=10
+    )
+    assert "data model content does not exist" not in response.text, (
+        f"Netconf topology on {host} answered, but reported no data model "
+        f"content: {response.text}"
+    )
 
-    def _verify_new_system_ready():
-        assert (
-            count_system_ready(cwd) > previous_count
-        ), f"ODL in {cwd} hasn't logged a new 'System ready' yet"
 
+def wait_for_odl_ready(host: str = ODL_IP, timeout: int = 60):
+    """Blocks until the netconf subsystem answers on the given node.
+
+    Readiness is decided by reading the netconf topology over RESTCONF, the
+    resource suites/ready/test_netconf_ready.py checks, rather than by
+    grepping the log for infrautils' "System ready". That line reports only
+    that the container finished booting, which says nothing about netconf
+    being usable, and reaching for it made the suites depend on
+    odl-infrautils-ready being installed for no other reason.
+
+    Asking the running node also removes the need to discount "System ready"
+    lines left by an earlier run of the same distribution: a stopped node
+    answers nothing, so there is no stale state to ignore.
+
+    Args:
+        host (str): Node to query.
+        timeout (int): Seconds to wait before failing.
+
+    Returns:
+        None
+    """
     interval = 5
     utils.wait_until_function_pass(
-        timeout // interval, interval, _verify_new_system_ready
+        timeout // interval, interval, _verify_netconf_topology_available, host
     )
 
 
@@ -400,33 +398,32 @@ def restart_karaf(
     port: int = 8101,
     timeout: int = 300,
 ):
-    """Restarts the Karaf process running in `cwd`, and waits until ODL
-    logs a new "System ready" and its SSH console is reachable again. Any
-    other Karaf on the host (e.g. other cluster members) is left running.
+    """Restarts the Karaf process running in `cwd`, and waits until netconf
+    answers again and its SSH console is reachable. Any other Karaf on the
+    host (e.g. other cluster members) is left running.
 
     Reuses the directory's existing configuration as-is - unlike
     start_odl_with_features, this never touches featuresBoot, since it's
     for restarting an already-configured instance, not a first-time setup.
 
-    "System ready" is the same signal the session setup waits for, so
-    after this returns every installed feature is as ready as it was at
-    the start of the session. The "System ready" lines from before the
-    restart are still in the log, so this waits for their count to grow
-    rather than for any line to be present.
+    Readiness is the check the session setup makes, so after this returns
+    every installed feature is as ready as it was at the start of the
+    session. stop_karaf does not return until the old process is gone and
+    its port is free, so the wait below cannot be satisfied by the instance
+    being replaced.
 
     Args:
         cwd (str): Distribution directory to restart.
         host (str): Node whose Karaf SSH console to wait for.
         port (int): Karaf SSH port of this instance.
-        timeout (int): Seconds to wait for the new "System ready".
+        timeout (int): Seconds to wait for the restarted node.
 
     Returns:
         None
     """
-    previous_count = count_system_ready(cwd)
     stop_karaf(cwd, host=host, port=port)
     _start_karaf(cwd)
-    wait_for_odl_ready(cwd, timeout=timeout, previous_count=previous_count)
+    wait_for_odl_ready(host, timeout=timeout)
     wait_for_karaf_shell_ready(host=host, port=port)
 
 

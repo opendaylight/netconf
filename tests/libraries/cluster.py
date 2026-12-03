@@ -303,17 +303,17 @@ def start_cluster(features: list[str]):
         infra.start_odl_with_features(features, cwd=cwd)
 
 
-def wait_cluter_ready(timeout=600):
-    """Blocks until every member logs "System ready" in the given distribution dir.
+def wait_cluster_ready(timeout: int = 600):
+    """Blocks until the netconf subsystem answers on every member.
 
     Args:
-        timeout (int): Seconds to wait before failing.
+        timeout (int): Seconds to wait per member before failing.
 
     Returns:
         None
     """
-    for cwd in get_cluster_dirs():
-        infra.wait_for_odl_ready(cwd, timeout=timeout)
+    for host in CLUSTER_MEMBER_IPS:
+        infra.wait_for_odl_ready(host, timeout=timeout)
 
 
 def get_member_ip(member: int) -> str:
@@ -383,34 +383,18 @@ def kill_member(member: int):
     utils.wait_until_function_pass(12, 5, _verify_member_stopped, member)
 
 
-def _verify_restconf_available(member: int):
-    """Asserts RESTCONF answers on member ``member``.
-
-    Args:
-        member (int): 1-based member number.
-
-    Returns:
-        None
-    """
-    templated_requests.get_from_uri(
-        f"{RESTCONF_ROOT}/data/network-topology:network-topology?content=config",
-        host=get_member_ip(member),
-        http_timeout=10,
-    )
-
-
 def start_member(member: int, timeout: int = 300):
-    """Restarts a single cluster member and waits until RESTCONF is available.
+    """Restarts a single cluster member and waits until netconf answers on it.
 
     Reuses the member's existing distribution directory (already configured and
     wired into the cluster by setup_cluster), so unlike start_odl_with_features
-    it does not re-edit featuresBoot. Readiness is decided by polling RESTCONF
-    rather than grepping the log for "System ready", because the pre-kill
-    "System ready" line survives the restart and would match immediately.
+    it does not re-edit featuresBoot. Readiness is the same check the session
+    setup makes, so a member brought back mid-test has to reach the state the
+    suites were given at the start rather than merely answering RESTCONF.
 
     Args:
         member (int): 1-based member number to start.
-        timeout (int): Seconds to wait for RESTCONF before failing.
+        timeout (int): Seconds to wait for the member before failing.
 
     Returns:
         None
@@ -420,10 +404,7 @@ def start_member(member: int, timeout: int = 300):
         f"Starting cluster member-{member} ({get_member_ip(member)}) from {member_dir}"
     )
     infra.shell(f"JAVA_OPTS=-Xmx{CONTROLLER_MAX_MEM} ./bin/start", cwd=member_dir)
-    interval = 5
-    utils.wait_until_function_pass(
-        timeout // interval, interval, _verify_restconf_available, member
-    )
+    infra.wait_for_odl_ready(get_member_ip(member), timeout=timeout)
 
 
 def _parse_member_number(node_name: str) -> int:
