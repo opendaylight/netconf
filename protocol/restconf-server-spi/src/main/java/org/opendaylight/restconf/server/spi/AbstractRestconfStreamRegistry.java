@@ -111,9 +111,24 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
             SubscriptionFilter.Definition spec,
             FilterExpression expr,
             EventStreamFilter impl) implements FilterImpl {
-        InlineFilter {
+        private InlineFilter {
             requireNonNull(spec);
             requireNonNull(impl);
+        }
+
+        static InlineFilter of(final SubscriptionFilter.Definition spec, final FilterExpression expr)
+                throws RequestException {
+            return new InlineFilter(spec, expr,
+                switch (expr) {
+                    // FIXME: do not use SubtreeEventStreamFilter
+                    case SubtreeFilterExpression subtree -> new SubtreeEventStreamFilter<>(subtree.filter());
+                    case XPathFilterExpression xpath -> {
+                        // TODO: integrate yang-xpath-api and validate the propose xpath
+                        // TODO: implement XPath filter evaluation
+                        throw new RequestException(ErrorType.APPLICATION, ErrorTag.OPERATION_NOT_SUPPORTED,
+                            "XPath filtering not implemented");
+                    }
+                });
         }
     }
 
@@ -954,14 +969,15 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
     /**
      * Bulk-update the known filter definitions.
      *
+     * @param databind the {@link DatabindContext} to use
      * @param nameToSpec the update map, {@code null} values indicate removals
      */
     @NonNullByDefault
-    protected final void updateFilterDefinitions(
+    protected final void updateFilterDefinitions(final DatabindContext databind,
             final Map<String, SubscriptionFilter.@Nullable Definition> nameToSpec) {
         filterLock.lock();
         try {
-            updateFilterDefinitionsLocked(nameToSpec);
+            updateFilterDefinitionsLocked(databind, nameToSpec);
         } finally {
             filterLock.unlock();
         }
@@ -969,7 +985,8 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
 
     @NonNullByDefault
     @GuardedBy("filterLock")
-    private void updateFilterDefinitionsLocked(final Map<String, SubscriptionFilter.@Nullable Definition> nameToSpec) {
+    private void updateFilterDefinitionsLocked(final DatabindContext databind,
+            final Map<String, SubscriptionFilter.@Nullable Definition> nameToSpec) {
         nameToSpec.forEach((name, spec) -> {
             if (spec == null) {
                 filterSpecs.remove(name);
@@ -990,10 +1007,10 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
                 }
                 continue;
             }
+
+            final InlineFilter filter;
             try {
-                final var filter = createFilter(filterSpec);
-                freshFilters.put(filterName, filter);
-                LOG.debug("Updated filter {} to {}", filterName, filter);
+                filter = InlineFilter.of(filterSpec, FilterExpression.ofDefinition(databind, filterSpec));
             } catch (RequestException e) {
                 final var prettySpec = filterSpec.toFilterSpec().prettyTree();
                 // Remove any previously-compiled instance we copied in at the top
@@ -1002,7 +1019,11 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
                 } else {
                     LOG.warn("Filter not parsed {}, ignored (no prior compiled version)", prettySpec, e);
                 }
+                continue;
             }
+
+            freshFilters.put(filterName, filter);
+            LOG.debug("Updated filter {} to {}", filterName, filter);
         }
 
         filters.setRelease(ImmutableMap.copyOf(freshFilters));
@@ -1050,7 +1071,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
     private @Nullable FilterImpl resolveFilter(final @Nullable SubscriptionFilter filter) throws RequestException {
         return switch (filter) {
             case null -> null;
-            case SubscriptionFilter.Definition definition -> createFilter(definition);
+            case SubscriptionFilter.Definition definition -> InlineFilter.of(definition, bindFilter(definition));
             case SubscriptionFilter.Reference reference -> {
                 final var filterName = reference.filterName();
                 final InlineFilter inline;
@@ -1068,22 +1089,6 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
                 yield new ReferencedFilter(reference, inline);
             }
         };
-    }
-
-    @NonNullByDefault
-    private InlineFilter createFilter(final SubscriptionFilter.Definition filter) throws RequestException {
-        final var expr = bindFilter(filter);
-        return new InlineFilter(filter, expr,
-            switch (expr) {
-                // FIXME: do not use SubtreeEventStreamFilter
-                case SubtreeFilterExpression subtree -> new SubtreeEventStreamFilter<>(subtree.filter());
-                case XPathFilterExpression xpath -> {
-                    // TODO: integrate yang-xpath-api and validate the propose xpath
-                    // TODO: implement XPath filter evaluation
-                    throw new RequestException(ErrorType.APPLICATION, ErrorTag.OPERATION_NOT_SUPPORTED,
-                        "XPath filtering not implemented");
-                }
-            });
     }
 
     /**

@@ -112,11 +112,12 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
     private final class FilterSpecListener implements DOMDataTreeChangeListener {
         @Override
         public void onInitialData() {
-            updateFilterDefinitions(Map.of());
+            updateFilterDefinitions(databindProvider.currentDatabind(), Map.of());
         }
 
         @Override
         public void onDataTreeChanged(final List<DataTreeCandidate> changes) {
+            final var databind = databindProvider.currentDatabind();
             final var nameToSpec = new HashMap<@NonNull String, SubscriptionFilter.@Nullable Definition>();
 
             for (var change : changes) {
@@ -147,7 +148,7 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
                 }
             }
 
-            updateFilterDefinitions(nameToSpec);
+            updateFilterDefinitions(databind, nameToSpec);
         }
     }
 
