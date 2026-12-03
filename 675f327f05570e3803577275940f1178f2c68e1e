@@ -16,6 +16,24 @@
       "message": "[ERROR] src/main/java/org/opendaylight/restconf/server/spi/AbstractRestconfStreamRegistry.java:[520] (sizes) LineLength: Line is longer than 120 characters (found 121).",
       "revId": "675f327f05570e3803577275940f1178f2c68e1e",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "667d3c40_3fb64831",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 2
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 649
+      },
+      "writtenOn": "2026-12-03T17:01:54Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "e740296f_ebfb8707",
+      "revId": "675f327f05570e3803577275940f1178f2c68e1e",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
