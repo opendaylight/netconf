@@ -60,6 +60,7 @@ import org.opendaylight.netconf.databind.SubscriptionFilter;
 import org.opendaylight.restconf.mdsal.spi.NotificationSource;
 import org.opendaylight.restconf.server.spi.AbstractRestconfStreamRegistry;
 import org.opendaylight.restconf.server.spi.EventFormatter;
+import org.opendaylight.restconf.server.spi.FilterExpression;
 import org.opendaylight.restconf.server.spi.RestconfStream;
 import org.opendaylight.restconf.server.spi.TextParameters;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.restconf.subscribed.notifications.rev191117.Subscription1;
@@ -558,8 +559,8 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
     }
 
     @Override
-    protected InlineFilter bindFilter(final SubscriptionFilter.Definition filterSpec) throws RequestException {
-        return bindFilter(databindProvider.currentDatabind(), filterSpec);
+    protected FilterExpression bindFilter(final SubscriptionFilter.Definition filterSpec) throws RequestException {
+        return FilterExpression.ofDefinition(databindProvider.currentDatabind(), filterSpec);
     }
 
     @NonNullByDefault

@@ -38,6 +38,7 @@ import org.opendaylight.mdsal.dom.api.DOMNotificationService;
 import org.opendaylight.netconf.databind.SubscriptionFilter;
 import org.opendaylight.restconf.server.api.testlib.CompletingServerRequest;
 import org.opendaylight.restconf.server.spi.AbstractRestconfStreamRegistry;
+import org.opendaylight.restconf.server.spi.FilterExpression;
 import org.opendaylight.restconf.server.spi.OperationInput;
 import org.opendaylight.restconf.server.spi.RestconfStream;
 import org.opendaylight.yang.gen.v1.urn.opendaylight.params.xml.ns.yang.controller.md.sal.remote.rev140114.CreateDataChangeEventSubscription;
@@ -98,7 +99,7 @@ class CreateDataChangeEventSubscriptionRpcTest {
         }
 
         @Override
-        protected InlineFilter bindFilter(final SubscriptionFilter.Definition filter) throws RequestException {
+        protected FilterExpression bindFilter(final SubscriptionFilter.Definition filter) throws RequestException {
             throw new UnsupportedOperationException();
         }
 

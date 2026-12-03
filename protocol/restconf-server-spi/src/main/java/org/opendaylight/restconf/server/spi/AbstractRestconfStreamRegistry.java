@@ -95,25 +95,23 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
         boolean matches(EffectiveModelContext modelContext, Object event);
     }
 
-    // FIXME: integrate FilterExpression
     @NonNullByDefault
     private sealed interface FilterImpl extends Immutable {
 
         SubscriptionFilter.Definition spec();
 
+        FilterExpression expr();
+
         EventStreamFilter impl();
     }
 
     // FIXME: merge with EventStreamFilter
-    protected sealed interface InlineFilter extends FilterImpl {
-        // nothing else
-    }
-
     @NonNullByDefault
-    private record InlineFilterImpl(
+    private record InlineFilter(
             SubscriptionFilter.Definition spec,
-            EventStreamFilter impl) implements InlineFilter {
-        InlineFilterImpl {
+            FilterExpression expr,
+            EventStreamFilter impl) implements FilterImpl {
+        InlineFilter {
             requireNonNull(spec);
             requireNonNull(impl);
         }
@@ -129,6 +127,11 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
         @Override
         public SubscriptionFilter.Definition spec() {
             return inline.spec();
+        }
+
+        @Override
+        public FilterExpression expr() {
+            return inline.expr();
         }
 
         @Override
@@ -988,7 +991,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
                 continue;
             }
             try {
-                final var filter = bindFilter(filterSpec);
+                final var filter = createFilter(filterSpec);
                 freshFilters.put(filterName, filter);
                 LOG.debug("Updated filter {} to {}", filterName, filter);
             } catch (RequestException e) {
@@ -1047,7 +1050,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
     private @Nullable FilterImpl resolveFilter(final @Nullable SubscriptionFilter filter) throws RequestException {
         return switch (filter) {
             case null -> null;
-            case SubscriptionFilter.Definition definition -> bindFilter(definition);
+            case SubscriptionFilter.Definition definition -> createFilter(definition);
             case SubscriptionFilter.Reference reference -> {
                 final var filterName = reference.filterName();
                 final InlineFilter inline;
@@ -1067,35 +1070,14 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
         };
     }
 
-    /**
-     * {@return an {@link InlineFilter} projection of a filter specification}
-     *
-     * @param filter the {@link SubscriptionFilter.Definition} to bind
-     * @throws RequestException if {@code filterSpec} cannot be bound
-     * @see #bindFilter(DatabindContext, SubscriptionFilter.Definition)
-     * @since 13.0.0
-     */
     @NonNullByDefault
-    protected abstract InlineFilter bindFilter(SubscriptionFilter.Definition filter) throws RequestException;
-
-    /**
-     * {@return an {@link InlineFilter} projection of a filter specification in specifed {@link DatabindContext}}
-     *
-     * @param databind the {@link DatabindContext} to use
-     * @param filter the {@link SubscriptionFilter.Definition} to bind
-     * @throws RequestException if {@code filterSpec} cannot be bound
-     * @see #bindFilter(SubscriptionFilter.Definition)
-     * @since 13.0.0
-     */
-    @NonNullByDefault
-    protected static final InlineFilter bindFilter(final DatabindContext databind,
-            final SubscriptionFilter.Definition filter) throws RequestException {
-        return new InlineFilterImpl(filter,
-            switch (filter) {
+    private InlineFilter createFilter(final SubscriptionFilter.Definition filter) throws RequestException {
+        final var expr = bindFilter(filter);
+        return new InlineFilter(filter, expr,
+            switch (expr) {
                 // FIXME: do not use SubtreeEventStreamFilter
-                case SubscriptionFilter.SubtreeDefinition subtree -> new SubtreeEventStreamFilter<>(
-                    SubtreeFilterExpression.ofDefinition(databind, subtree).filter());
-                case SubscriptionFilter.XPathDefinition xpath -> {
+                case SubtreeFilterExpression subtree -> new SubtreeEventStreamFilter<>(subtree.filter());
+                case XPathFilterExpression xpath -> {
                     // TODO: integrate yang-xpath-api and validate the propose xpath
                     // TODO: implement XPath filter evaluation
                     throw new RequestException(ErrorType.APPLICATION, ErrorTag.OPERATION_NOT_SUPPORTED,
@@ -1103,4 +1085,15 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
                 }
             });
     }
+
+    /**
+     * {@return an {@link FilterExpression} projection of a filter specification}
+     *
+     * @param filter the {@link SubscriptionFilter.Definition} to bind
+     * @throws RequestException if {@code filterSpec} cannot be bound
+     * @see FilterExpression#ofDefinition(DatabindContext, SubscriptionFilter.Definition)
+     * @since 13.0.0
+     */
+    @NonNullByDefault
+    protected abstract FilterExpression bindFilter(SubscriptionFilter.Definition filter) throws RequestException;
 }
