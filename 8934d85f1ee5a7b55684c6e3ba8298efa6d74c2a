@@ -1,0 +1,55 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "732d6ec3_7de413fe",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 7,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-03T16:04:53Z",
+      "side": 1,
+      "message": "netconf topology readiness?",
+      "revId": "8934d85f1ee5a7b55684c6e3ba8298efa6d74c2a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "665039ce_39b415c7",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 15,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-03T16:04:53Z",
+      "side": 1,
+      "message": "difficult to understand, can you rewrite :",
+      "revId": "8934d85f1ee5a7b55684c6e3ba8298efa6d74c2a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e126b021_b6708b75",
+        "filename": "tests/libraries/restconf.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 16,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-03T16:04:53Z",
+      "side": 1,
+      "message": "IIRC logic like this is already somewhere in old ROBOT tests?",
+      "revId": "8934d85f1ee5a7b55684c6e3ba8298efa6d74c2a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
