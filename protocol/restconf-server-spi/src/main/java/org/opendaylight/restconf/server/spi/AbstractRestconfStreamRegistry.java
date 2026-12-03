@@ -432,9 +432,9 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
     }
 
     private static final class DynSubscriptionResource extends AbstractRegistration {
-        private final DynSubscription subscription;
+        private final DynSubscription<?> subscription;
 
-        DynSubscriptionResource(final DynSubscription subscription) {
+        DynSubscriptionResource(final DynSubscription<?> subscription) {
             this.subscription = requireNonNull(subscription);
         }
 
