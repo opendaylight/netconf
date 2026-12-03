@@ -18,6 +18,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "1e8c4a42_9284f133",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/AbstractNodeHandler.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 57,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-03T13:01:15Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "b1f10538_37716f6a",
+      "revId": "c406b840ce5a70c885ddf10a83b79fceeb6ee542",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "8056a5a6_0ddd71ad",
@@ -35,6 +53,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "b83ce1b3_76b6a09c",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/AbstractNodeHandler.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 68,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-03T13:01:15Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "8056a5a6_0ddd71ad",
+      "revId": "c406b840ce5a70c885ddf10a83b79fceeb6ee542",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "e0c98738_9a6ae8e4",
@@ -48,6 +84,24 @@
       "writtenOn": "2026-12-01T12:58:52Z",
       "side": 1,
       "message": "proper javadoc as required by https://docs.opendaylight.org/en/latest/contributor-guides/coding-guidelines/coding-guidelines-java.html#javadoc-paragraph-p-tag-should-be-preceded-with-an-empty-line",
+      "revId": "c406b840ce5a70c885ddf10a83b79fceeb6ee542",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ae4dfee2_740b663b",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/AbstractNodeHandler.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 142,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-03T13:01:15Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "e0c98738_9a6ae8e4",
       "revId": "c406b840ce5a70c885ddf10a83b79fceeb6ee542",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
