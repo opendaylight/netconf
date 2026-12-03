@@ -523,7 +523,8 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
     // FIXME: unify these two maps
     @GuardedBy("filterLock")
     private final HashMap<String, SubscriptionFilter.Definition> filterSpecs = new HashMap<>();
-    private final AtomicReference<ImmutableMap<String, InlineFilter>> filters = new AtomicReference<>(ImmutableMap.of());
+    private final AtomicReference<ImmutableMap<String, InlineFilter>> filters =
+        new AtomicReference<>(ImmutableMap.of());
 
     protected AbstractRestconfStreamRegistry(final EffectiveModelContext ctx) {
         modelContext = requireNonNull(ctx);
@@ -763,7 +764,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
                 subscription.setFilter(filterImpl);
                 // Ignore stop-time if it is null
                 if (stopTime != null) {
-                    subscription.updateStopTime(stopTime);
+                    subscription.setStopTime(stopTime);
                     subscriptionModified(id, stopTime);
                 }
                 if (subscription.state().canMoveTo(SubscriptionState.ACTIVE)) {
