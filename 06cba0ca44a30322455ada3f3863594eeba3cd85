@@ -18,6 +18,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "842d7086_2ff3cc7d",
+        "filename": "tests/suites/notifications/test_notifications.py",
+        "patchSetId": 9
+      },
+      "lineNbr": 248,
+      "author": {
+        "id": 9422
+      },
+      "writtenOn": "2026-12-03T08:24:07Z",
+      "side": 1,
+      "message": "Done. \n\nThe config container is deleted before the receiver subscribes, with the already-absent response tolerated -\u003e so PUT is always a `create` and the assertion is back to created alone.\n\n(also settles the no-op case I raised above.. with the container gone the PUT always writes something, so a leftover netconf-notif can no longer silence it)",
+      "parentUuid": "3341162e_2a0f9073",
+      "revId": "06cba0ca44a30322455ada3f3863594eeba3cd85",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "73c7aee5_4d5b2ee9",
@@ -31,6 +49,24 @@
       "writtenOn": "2026-11-18T16:26:46Z",
       "side": 1,
       "message": "Could the comment be simplified, e.g. \"Log that the subscription is active, so the test knows when it can trigger an event. Events sent before this point are not received.\"",
+      "revId": "06cba0ca44a30322455ada3f3863594eeba3cd85",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "993eb441_e7e8b764",
+        "filename": "tests/tools/wstools/ssereceiver.py",
+        "patchSetId": 9
+      },
+      "lineNbr": 17,
+      "author": {
+        "id": 9422
+      },
+      "writtenOn": "2026-12-03T08:24:07Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "73c7aee5_4d5b2ee9",
       "revId": "06cba0ca44a30322455ada3f3863594eeba3cd85",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
