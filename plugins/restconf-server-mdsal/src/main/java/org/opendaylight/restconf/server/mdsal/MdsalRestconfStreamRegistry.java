@@ -15,6 +15,7 @@ import static org.opendaylight.netconf.databind.SubscriptionFilter.Definition.FI
 import static org.opendaylight.netconf.databind.SubscriptionFilter.Definition.STREAM_FILTER;
 import static org.opendaylight.netconf.databind.SubscriptionFilter.Definition.STREAM_FILTER_PATH;
 import static org.opendaylight.netconf.databind.SubscriptionFilter.SubtreeDefinition.STREAM_SUBTREE_FILTER;
+import static org.opendaylight.odlparent.logging.markers.Markers.confidential;
 import static org.opendaylight.yang.svc.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.YangModuleInfoImpl.qnameOf;
 
 import com.google.common.annotations.VisibleForTesting;
@@ -56,7 +57,6 @@ import org.opendaylight.mdsal.singleton.api.ClusterSingletonServiceProvider;
 import org.opendaylight.mdsal.singleton.api.ServiceGroupIdentifier;
 import org.opendaylight.netconf.common.mdsal.DOMNotificationEvent;
 import org.opendaylight.netconf.databind.SubscriptionFilter;
-import org.opendaylight.netconf.databind.SubscriptionFilter.SubtreeDefinition;
 import org.opendaylight.restconf.mdsal.spi.NotificationSource;
 import org.opendaylight.restconf.server.spi.AbstractRestconfStreamRegistry;
 import org.opendaylight.restconf.server.spi.EventFormatter;
@@ -119,7 +119,7 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
 
         @Override
         public void onDataTreeChanged(final List<DataTreeCandidate> changes) {
-            final var nameToSpec = new HashMap<String, @Nullable ChoiceNode>();
+            final var nameToSpec = new HashMap<@NonNull String, SubscriptionFilter.@Nullable Definition>();
 
             for (var change : changes) {
                 // candidate root points to the the filter-spec itself, parent path identifies the filter that changed
@@ -130,8 +130,18 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
                 final var node = change.getRootNode();
                 switch (node.modificationType()) {
                     case null -> throw new NullPointerException("Modification type is null for node: " + node);
-                    case APPEARED, SUBTREE_MODIFIED, WRITE ->
-                        nameToSpec.put(filterName, (ChoiceNode) node.getDataAfter());
+                    case APPEARED, SUBTREE_MODIFIED, WRITE -> {
+                        final var filterSpec = (ChoiceNode) node.getDataAfter();
+                        SubscriptionFilter.@Nullable Definition definition;
+                        try {
+                            definition = SubscriptionFilter.Definition.ofFilterSpec(filterSpec);
+                        } catch (RequestException e) {
+                            LOG.warn(confidential(), "Failed to resolve filter {}, ignoring it",
+                                filterSpec.prettyTree(), e);
+                            definition = null;
+                        }
+                        nameToSpec.put(filterName, definition);
+                    }
                     case DELETE, DISAPPEARED -> nameToSpec.put(filterName, null);
                     case UNMODIFIED -> {
                         // No-op
@@ -529,7 +539,7 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
         }
 
         final var tx = dataBroker.newWriteOnlyTransaction();
-        for (final var entry : snapshotFilterSpecs().entrySet()) {
+        for (final var entry : currentFilterSpecs()) {
             final var name = entry.getKey();
             final var spec = entry.getValue();
             final var path = FILTERS_OPER_PATH
@@ -538,7 +548,7 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
 
             if (workingNames.contains(name)) {
                 // spec compiled OK → publish it in OPERATIONAL
-                tx.put(LogicalDatastoreType.OPERATIONAL, path, spec);
+                tx.put(LogicalDatastoreType.OPERATIONAL, path, spec.toFilterSpec());
             } else {
                 // spec failed → make sure it is absent from OPERATIONAL
                 tx.delete(LogicalDatastoreType.OPERATIONAL, path);
@@ -553,8 +563,8 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
     @Override
     protected EventStreamFilter parseSubtreeFilter(final AnydataNode<?> filter) throws RequestException {
         return new SubtreeEventStreamFilter<>(
-            SubtreeFilterExpression.ofDefinition(databindProvider.currentDatabind(), new SubtreeDefinition(filter))
-                .filter());
+            SubtreeFilterExpression.ofDefinition(databindProvider.currentDatabind(),
+                new SubscriptionFilter.SubtreeDefinition(filter)).filter());
     }
 
     @NonNullByDefault
