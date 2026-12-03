@@ -53,7 +53,6 @@ import org.opendaylight.yangtools.yang.common.QName;
 import org.opendaylight.yangtools.yang.common.Uint32;
 import org.opendaylight.yangtools.yang.data.api.YangInstanceIdentifier;
 import org.opendaylight.yangtools.yang.data.api.YangInstanceIdentifier.NodeIdentifier;
-import org.opendaylight.yangtools.yang.data.api.schema.AnydataNode;
 import org.opendaylight.yangtools.yang.data.api.schema.ContainerNode;
 import org.opendaylight.yangtools.yang.data.api.schema.LeafNode;
 import org.opendaylight.yangtools.yang.data.api.schema.MapNode;
@@ -99,7 +98,7 @@ class CreateDataChangeEventSubscriptionRpcTest {
         }
 
         @Override
-        protected EventStreamFilter parseSubtreeFilter(final AnydataNode<?> filter) throws RequestException {
+        protected InlineFilter bindFilter(final SubscriptionFilter.Definition filter) throws RequestException {
             throw new UnsupportedOperationException();
         }
 

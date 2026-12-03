@@ -23,10 +23,10 @@ import org.opendaylight.yangtools.yang.data.tree.api.DataTreeCandidate;
 import org.opendaylight.yangtools.yang.model.api.EffectiveModelContext;
 
 @Deprecated(since = "12.0.3", forRemoval = true)
-public final class SubtreeEventStreamFilter<T> extends EventFilter<T> {
+final class SubtreeEventStreamFilter<T> extends EventFilter<T> {
     private final SubtreeFilter filter;
 
-    public SubtreeEventStreamFilter(final SubtreeFilter filter) {
+    SubtreeEventStreamFilter(final SubtreeFilter filter) {
         this.filter = filter;
     }
 

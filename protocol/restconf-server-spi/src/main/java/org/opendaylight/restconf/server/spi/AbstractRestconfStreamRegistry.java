@@ -65,6 +65,7 @@ import org.opendaylight.yangtools.binding.util.BindingMap;
 import org.opendaylight.yangtools.concepts.AbstractRegistration;
 import org.opendaylight.yangtools.concepts.Immutable;
 import org.opendaylight.yangtools.concepts.Registration;
+import org.opendaylight.yangtools.databind.DatabindContext;
 import org.opendaylight.yangtools.databind.RequestException;
 import org.opendaylight.yangtools.yang.common.Empty;
 import org.opendaylight.yangtools.yang.common.ErrorTag;
@@ -74,7 +75,6 @@ import org.opendaylight.yangtools.yang.common.Uint32;
 import org.opendaylight.yangtools.yang.common.Uint64;
 import org.opendaylight.yangtools.yang.data.api.YangInstanceIdentifier.NodeIdentifier;
 import org.opendaylight.yangtools.yang.data.api.YangInstanceIdentifier.NodeIdentifierWithPredicates;
-import org.opendaylight.yangtools.yang.data.api.schema.AnydataNode;
 import org.opendaylight.yangtools.yang.data.api.schema.MapEntryNode;
 import org.opendaylight.yangtools.yang.data.api.schema.MapNode;
 import org.opendaylight.yangtools.yang.data.spi.node.ImmutableNodes;
@@ -104,9 +104,16 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
         EventStreamFilter impl();
     }
 
+    // FIXME: merge with EventStreamFilter
+    protected sealed interface InlineFilter extends FilterImpl {
+        // nothing else
+    }
+
     @NonNullByDefault
-    private record InlineFilter(SubscriptionFilter.Definition spec, EventStreamFilter impl) implements FilterImpl {
-        InlineFilter {
+    private record InlineFilterImpl(
+            SubscriptionFilter.Definition spec,
+            EventStreamFilter impl) implements InlineFilter {
+        InlineFilterImpl {
             requireNonNull(spec);
             requireNonNull(impl);
         }
@@ -121,12 +128,12 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
 
         @Override
         public SubscriptionFilter.Definition spec() {
-            return inline.spec;
+            return inline.spec();
         }
 
         @Override
         public EventStreamFilter impl() {
-            return inline.impl;
+            return inline.impl();
         }
     }
 
@@ -981,9 +988,9 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
                 continue;
             }
             try {
-                final var inlineFilter = newInlineFilter(filterSpec);
-                freshFilters.put(filterName, inlineFilter);
-                LOG.debug("Updated filter {} to {}", filterName, inlineFilter);
+                final var filter = bindFilter(filterSpec);
+                freshFilters.put(filterName, filter);
+                LOG.debug("Updated filter {} to {}", filterName, filter);
             } catch (RequestException e) {
                 final var prettySpec = filterSpec.toFilterSpec().prettyTree();
                 // Remove any previously-compiled instance we copied in at the top
@@ -1037,20 +1044,10 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
      */
     protected abstract ListenableFuture<Void> filtersOperationalViewUpdated(Set<String> workingNames);
 
-    // FIXME: this should take DatabindContext and return FilterExpression
-    @NonNullByDefault
-    private InlineFilter newInlineFilter(final SubscriptionFilter.Definition filterSpec) throws RequestException {
-        return new InlineFilter(filterSpec,
-            switch (filterSpec) {
-                case SubscriptionFilter.SubtreeDefinition(var document) -> parseSubtreeFilter(document);
-                case SubscriptionFilter.XPathDefinition(var xpath) -> parseXpathFilter(xpath.getValue());
-            });
-    }
-
     private @Nullable FilterImpl resolveFilter(final @Nullable SubscriptionFilter filter) throws RequestException {
         return switch (filter) {
             case null -> null;
-            case SubscriptionFilter.Definition definition -> newInlineFilter(definition);
+            case SubscriptionFilter.Definition definition -> bindFilter(definition);
             case SubscriptionFilter.Reference reference -> {
                 final var filterName = reference.filterName();
                 final InlineFilter inline;
@@ -1070,16 +1067,40 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
         };
     }
 
-    // FIXME: do not call this method
+    /**
+     * {@return an {@link InlineFilter} projection of a filter specification}
+     *
+     * @param filter the {@link SubscriptionFilter.Definition} to bind
+     * @throws RequestException if {@code filterSpec} cannot be bound
+     * @see #bindFilter(DatabindContext, SubscriptionFilter.Definition)
+     * @since 13.0.0
+     */
     @NonNullByDefault
-    protected abstract EventStreamFilter parseSubtreeFilter(AnydataNode<?> filter) throws RequestException;
+    protected abstract InlineFilter bindFilter(SubscriptionFilter.Definition filter) throws RequestException;
 
-    // FIXME: remove this method
+    /**
+     * {@return an {@link InlineFilter} projection of a filter specification in specifed {@link DatabindContext}}
+     *
+     * @param databind the {@link DatabindContext} to use
+     * @param filter the {@link SubscriptionFilter.Definition} to bind
+     * @throws RequestException if {@code filterSpec} cannot be bound
+     * @see #bindFilter(SubscriptionFilter.Definition)
+     * @since 13.0.0
+     */
     @NonNullByDefault
-    private static EventStreamFilter parseXpathFilter(final String xpath) throws RequestException {
-        // TODO: integrate yang-xpath-api and validate the propose xpath
-        // TODO: implement XPath filter evaluation
-        throw new RequestException(ErrorType.APPLICATION, ErrorTag.OPERATION_NOT_SUPPORTED,
-            "XPath filtering not implemented");
+    protected static final InlineFilter bindFilter(final DatabindContext databind,
+            final SubscriptionFilter.Definition filter) throws RequestException {
+        return new InlineFilterImpl(filter,
+            switch (filter) {
+                // FIXME: do not use SubtreeEventStreamFilter
+                case SubscriptionFilter.SubtreeDefinition subtree -> new SubtreeEventStreamFilter<>(
+                    SubtreeFilterExpression.ofDefinition(databind, subtree).filter());
+                case SubscriptionFilter.XPathDefinition xpath -> {
+                    // TODO: integrate yang-xpath-api and validate the propose xpath
+                    // TODO: implement XPath filter evaluation
+                    throw new RequestException(ErrorType.APPLICATION, ErrorTag.OPERATION_NOT_SUPPORTED,
+                        "XPath filtering not implemented");
+                }
+            });
     }
 }

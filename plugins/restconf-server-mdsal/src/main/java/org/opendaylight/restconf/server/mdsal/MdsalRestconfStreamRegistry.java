@@ -61,8 +61,6 @@ import org.opendaylight.restconf.mdsal.spi.NotificationSource;
 import org.opendaylight.restconf.server.spi.AbstractRestconfStreamRegistry;
 import org.opendaylight.restconf.server.spi.EventFormatter;
 import org.opendaylight.restconf.server.spi.RestconfStream;
-import org.opendaylight.restconf.server.spi.SubtreeEventStreamFilter;
-import org.opendaylight.restconf.server.spi.SubtreeFilterExpression;
 import org.opendaylight.restconf.server.spi.TextParameters;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.restconf.subscribed.notifications.rev191117.Subscription1;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.SubscriptionModified;
@@ -89,7 +87,6 @@ import org.opendaylight.yangtools.yang.common.Uint64;
 import org.opendaylight.yangtools.yang.data.api.YangInstanceIdentifier;
 import org.opendaylight.yangtools.yang.data.api.YangInstanceIdentifier.NodeIdentifier;
 import org.opendaylight.yangtools.yang.data.api.YangInstanceIdentifier.NodeIdentifierWithPredicates;
-import org.opendaylight.yangtools.yang.data.api.schema.AnydataNode;
 import org.opendaylight.yangtools.yang.data.api.schema.ChoiceNode;
 import org.opendaylight.yangtools.yang.data.api.schema.ContainerNode;
 import org.opendaylight.yangtools.yang.data.api.schema.MapNode;
@@ -561,10 +558,8 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
     }
 
     @Override
-    protected EventStreamFilter parseSubtreeFilter(final AnydataNode<?> filter) throws RequestException {
-        return new SubtreeEventStreamFilter<>(
-            SubtreeFilterExpression.ofDefinition(databindProvider.currentDatabind(),
-                new SubscriptionFilter.SubtreeDefinition(filter)).filter());
+    protected InlineFilter bindFilter(final SubscriptionFilter.Definition filterSpec) throws RequestException {
+        return bindFilter(databindProvider.currentDatabind(), filterSpec);
     }
 
     @NonNullByDefault
