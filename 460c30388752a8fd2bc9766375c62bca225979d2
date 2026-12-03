@@ -18,6 +18,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "9efa9534_90cd6770",
+        "filename": "apps/callhome-provider/src/main/java/org/opendaylight/netconf/topology/callhome/CallHomeMountService.java",
+        "patchSetId": 15
+      },
+      "lineNbr": 219,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-03T13:01:31Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "f0ac83f7_a2a52fb0",
+      "revId": "460c30388752a8fd2bc9766375c62bca225979d2",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "856857d1_2b8c66f4",
@@ -48,6 +66,24 @@
       "writtenOn": "2026-12-01T14:07:56Z",
       "side": 1,
       "message": "will be since 13.0.0",
+      "revId": "460c30388752a8fd2bc9766375c62bca225979d2",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "64f7cb80_d322cbd1",
+        "filename": "apps/callhome-provider/src/main/java/org/opendaylight/netconf/topology/callhome/CallHomeMountService.java",
+        "patchSetId": 15
+      },
+      "lineNbr": 247,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-03T13:01:31Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "9899f9c9_7ee4fb78",
       "revId": "460c30388752a8fd2bc9766375c62bca225979d2",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -86,6 +122,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "77df3094_4c871cd6",
+        "filename": "apps/callhome-provider/src/main/java/org/opendaylight/netconf/topology/callhome/CallHomeMountService.java",
+        "patchSetId": 15
+      },
+      "lineNbr": 265,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-03T13:01:31Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "78465af7_c9872024",
+      "revId": "460c30388752a8fd2bc9766375c62bca225979d2",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "d7568668_133d6f36",
@@ -99,6 +153,24 @@
       "writtenOn": "2026-12-01T14:07:56Z",
       "side": 1,
       "message": "node contains id or vice versa?",
+      "revId": "460c30388752a8fd2bc9766375c62bca225979d2",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "70ce9397_179f1724",
+        "filename": "apps/callhome-provider/src/main/java/org/opendaylight/netconf/topology/callhome/CallHomeMountService.java",
+        "patchSetId": 15
+      },
+      "lineNbr": 392,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-03T13:01:31Z",
+      "side": 1,
+      "message": "node contains id. The point here is to store the registration tied to node id so it can be removed.\n\nAnd point of NETCONF-1705 would be to handle the registration directly instead of removing nodes by ID",
+      "parentUuid": "d7568668_133d6f36",
       "revId": "460c30388752a8fd2bc9766375c62bca225979d2",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -137,6 +209,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "646eaf95_e093b221",
+        "filename": "apps/callhome-provider/src/test/java/org/opendaylight/netconf/topology/callhome/CallHomeMountServiceTest.java",
+        "patchSetId": 15
+      },
+      "lineNbr": 216,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-03T13:01:31Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "e5560fc5_07c56705",
+      "revId": "460c30388752a8fd2bc9766375c62bca225979d2",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "fdddd821_63a0ef9f",
@@ -150,6 +240,42 @@
       "writtenOn": "2026-12-01T14:07:56Z",
       "side": 1,
       "message": "can we use captor?",
+      "revId": "460c30388752a8fd2bc9766375c62bca225979d2",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "2cc7be1e_e1a881f8",
+        "filename": "apps/callhome-provider/src/test/java/org/opendaylight/netconf/topology/callhome/CallHomeMountServiceTest.java",
+        "patchSetId": 15
+      },
+      "lineNbr": 290,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-03T13:01:31Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "fdddd821_63a0ef9f",
+      "revId": "460c30388752a8fd2bc9766375c62bca225979d2",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "65648277_851e23ae",
+        "filename": "apps/callhome-provider/src/test/java/org/opendaylight/netconf/topology/callhome/CallHomeMountServiceTest.java",
+        "patchSetId": 15
+      },
+      "lineNbr": 290,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-03T13:01:31Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "fdddd821_63a0ef9f",
       "revId": "460c30388752a8fd2bc9766375c62bca225979d2",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
