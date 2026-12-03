@@ -764,7 +764,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
                 subscription.setFilter(filterImpl);
                 // Ignore stop-time if it is null
                 if (stopTime != null) {
-                    subscription.updateStopTime(stopTime);
+                    subscription.setStopTime(stopTime);
                     subscriptionModified(id, stopTime);
                 }
                 if (subscription.state().canMoveTo(SubscriptionState.ACTIVE)) {
