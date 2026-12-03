@@ -111,7 +111,7 @@ class SubtreeEventStreamFilterTest {
     void testPassesWithPermittedPath() {
         final var path = YangInstanceIdentifier.of(NodeIdentifier.create(INTERFACES_QNAME),
             NodeIdentifierWithPredicates.of(INTERFACE_QNAME, NAME_QNAME, "eth1"));
-        final var streamFilter = new SubtreeEventStreamFilter(subtreeFilter);
+        final var streamFilter = new SubtreeEventStreamFilter<>(subtreeFilter);
         assertTrue(streamFilter.test(MODEL_CONTEXT, notification(path)));
     }
 
@@ -120,7 +120,7 @@ class SubtreeEventStreamFilterTest {
         final var fooQname = QName.create(NS, "foo");
         final var invalidPath = YangInstanceIdentifier.of(NodeIdentifier.create(INTERFACES_QNAME))
             .node(NodeIdentifier.create(fooQname));
-        final var streamFilter = new SubtreeEventStreamFilter(subtreeFilter);
+        final var streamFilter = new SubtreeEventStreamFilter<>(subtreeFilter);
         assertFalse(streamFilter.test(MODEL_CONTEXT, notification(invalidPath)));
     }
 
