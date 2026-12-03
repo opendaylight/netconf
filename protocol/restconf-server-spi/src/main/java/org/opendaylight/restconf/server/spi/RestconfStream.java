@@ -245,17 +245,13 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
         public abstract QName encoding();
 
         /**
-         * Returns the {@code stream name}.
-         *
-         * @return the {@code stream name}
+         * {@return the {@code stream name}}
          */
         @NonNullByDefault
         public abstract String streamName();
 
         /**
-         * Returns the {@code subscription state}.
-         *
-         * @return the {@code subscription state}
+         * {@return the {@code subscription state}}
          */
         @NonNullByDefault
         public abstract SubscriptionState state();
@@ -270,25 +266,20 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
         abstract void setState(SubscriptionState newState);
 
         /**
-         * Returns the {@code subscription session}.
-         *
-         * @return the {@code subscription session}
+         * {@return the {@code subscription session}}
          */
         @NonNullByDefault
         public abstract TransportSession session();
 
         /**
-         * Returns the {@code subscription stop time}.
-         *
-         * @return the {@code subscription stop time}
+         * {@return the {@code subscription stop time}}
          */
         public abstract @Nullable Instant stopTime();
 
         /**
-         * Returns the list of receivers names.
-         *
-         * @return the list of receivers
+         * {@return the list of receivers}
          */
+        @VisibleForTesting
         public abstract List<String> receiversNames();
 
         /**
