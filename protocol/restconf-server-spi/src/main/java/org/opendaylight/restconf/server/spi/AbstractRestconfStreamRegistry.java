@@ -63,6 +63,7 @@ import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.yang.types.
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.yang.types.rev130715.ZeroBasedCounter64;
 import org.opendaylight.yangtools.binding.util.BindingMap;
 import org.opendaylight.yangtools.concepts.AbstractRegistration;
+import org.opendaylight.yangtools.concepts.Immutable;
 import org.opendaylight.yangtools.concepts.Registration;
 import org.opendaylight.yangtools.databind.RequestException;
 import org.opendaylight.yangtools.yang.common.Empty;
@@ -94,6 +95,41 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
         boolean matches(EffectiveModelContext modelContext, Object event);
     }
 
+    // FIXME: integrate FilterExpression
+    @NonNullByDefault
+    private sealed interface FilterImpl extends Immutable {
+
+        SubscriptionFilter.Definition spec();
+
+        EventStreamFilter impl();
+    }
+
+    @NonNullByDefault
+    private record InlineFilter(SubscriptionFilter.Definition spec, EventStreamFilter impl) implements FilterImpl {
+        InlineFilter {
+            requireNonNull(spec);
+            requireNonNull(impl);
+        }
+    }
+
+    @NonNullByDefault
+    private record ReferencedFilter(SubscriptionFilter.Reference ref, InlineFilter inline) implements FilterImpl {
+        ReferencedFilter {
+            requireNonNull(ref);
+            requireNonNull(inline);
+        }
+
+        @Override
+        public SubscriptionFilter.Definition spec() {
+            return inline.spec;
+        }
+
+        @Override
+        public EventStreamFilter impl() {
+            return inline.impl;
+        }
+    }
+
     /**
      * Internal implementation
      * of a <a href="https://www.rfc-editor.org/rfc/rfc8639#section-2.4">dynamic subscription</a>.
@@ -102,18 +138,13 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
         private final Set<Rfc8639Subscriber<T>> receivers = ConcurrentHashMap.newKeySet();
         private final @NonNull EventFormatter<T> eventFormatter;
 
-        // FIXME: rework in terms of SubscriptionFilter, FilterExpression and
-        //        EventFilterFactory.newFilter(FilterExpression)
-        private @Nullable EventStreamFilter filter;
-        private @Nullable String filterName;
+        private @Nullable FilterImpl filter;
 
         DynSubscription(final Uint32 id, final QName encoding, final RestconfStream<T> stream,
-                final String receiverName, final TransportSession session, final @Nullable EventStreamFilter filter,
-                final @Nullable String filterName, final @Nullable Instant stopTime)
-                    throws UnsupportedEncodingException {
+                final String receiverName, final TransportSession session, final @Nullable FilterImpl filter,
+                final @Nullable Instant stopTime) throws UnsupportedEncodingException {
             super(id, encoding, stream, receiverName, session, stopTime);
             this.filter = filter;
-            this.filterName = filterName;
             eventFormatter = stream.getFactory(encoding).getFormatter(TextParameters.EMPTY);
         }
 
@@ -371,24 +402,22 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
             }
         }
 
-        void setFilter(final EventStreamFilter newFilter) {
+        void setFilter(final @Nullable FilterImpl newFilter) {
             filter = newFilter;
+            final var streamFilter = newFilter != null ? newFilter.impl() : AcceptingEventFilter.instance();
             for (final var receiver : receivers) {
-                receiver.setFilter(newFilter);
+                receiver.setFilter(streamFilter);
             }
         }
 
-        void setFilterName(final String newFilterName) {
-            filterName = newFilterName;
-        }
-
         @Nullable String filterName() {
-            return filterName;
+            return filter instanceof ReferencedFilter referenced ? referenced.ref.filterName() : null;
         }
 
         @Override
         protected @Nullable EventStreamFilter filter() {
-            return filter;
+            final var local = filter;
+            return local != null ? local.impl() : null;
         }
 
         @Override
@@ -491,11 +520,10 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
 
     // FIXME: document fairness requirement or use a StampedLock
     private final ReentrantLock filterLock = new ReentrantLock(true);
+    // FIXME: unify these two maps
     @GuardedBy("filterLock")
     private final HashMap<String, SubscriptionFilter.Definition> filterSpecs = new HashMap<>();
-    // FIXME: unify these two maps
-    private final AtomicReference<ImmutableMap<String, EventStreamFilter>> filters =
-        new AtomicReference<>(ImmutableMap.of());
+    private final AtomicReference<ImmutableMap<String, InlineFilter>> filters = new AtomicReference<>(ImmutableMap.of());
 
     protected AbstractRestconfStreamRegistry(final EffectiveModelContext ctx) {
         modelContext = requireNonNull(ctx);
@@ -661,21 +689,19 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
             return;
         }
 
-        final EventStreamFilter filterImpl;
+        final FilterImpl filterImpl;
         try {
             filterImpl = resolveFilter(filter);
         } catch (RequestException e) {
             request.failWith(e);
             return;
         }
-        final var filterName = filter instanceof SubscriptionFilter.Reference(var name) ? name : null;
 
         final var id = Uint32.fromIntBits(prevDynamicId.incrementAndGet());
         final var receiverName = newReceiverName(session.description(), request.principal());
         final DynSubscription<?> subscription;
         try {
-            subscription = new DynSubscription<>(id, encoding, stream, receiverName, session, filterImpl, filterName,
-                stopTime);
+            subscription = new DynSubscription<>(id, encoding, stream, receiverName, session, filterImpl, stopTime);
         } catch (UnsupportedEncodingException e) {
             request.failWith(new RequestException(e));
             return;
@@ -717,7 +743,13 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
             return;
         }
 
-        final EventStreamFilter filterImpl;
+        if (stopTime != null && !stopTime.isAfter(Instant.now())) {
+            request.failWith(new RequestException(ErrorType.APPLICATION, ErrorTag.INVALID_VALUE,
+                "Stop-time must be in future."));
+            return;
+        }
+
+        final FilterImpl filterImpl;
         try {
             filterImpl = resolveFilter(filter);
         } catch (RequestException e) {
@@ -725,19 +757,10 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
             return;
         }
 
-        final var newFilterName = filter instanceof SubscriptionFilter.Reference(var name) ? name : null;
-
-        if (stopTime != null && !stopTime.isAfter(Instant.now())) {
-            request.failWith(new RequestException(ErrorType.APPLICATION, ErrorTag.INVALID_VALUE,
-                "Stop-time must be in future."));
-            return;
-        }
-
         Futures.addCallback(modifySubscriptionParameters(id, filter, stopTime), new FutureCallback<>() {
             @Override
             public void onSuccess(final Void result) {
                 subscription.setFilter(filterImpl);
-                subscription.setFilterName(newFilterName);
                 // Ignore stop-time if it is null
                 if (stopTime != null) {
                     subscription.updateStopTime(stopTime);
@@ -957,9 +980,9 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
                 continue;
             }
             try {
-                final var eventStreamFilter = parseFilter(filterSpec);
-                freshFilters.put(filterName, eventStreamFilter);
-                LOG.debug("Updated filter {} to {}", filterName, eventStreamFilter);
+                final var inlineFilter = newInlineFilter(filterSpec);
+                freshFilters.put(filterName, inlineFilter);
+                LOG.debug("Updated filter {} to {}", filterName, inlineFilter);
             } catch (RequestException e) {
                 final var prettySpec = filterSpec.toFilterSpec().prettyTree();
                 // Remove any previously-compiled instance we copied in at the top
@@ -1015,31 +1038,35 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
 
     // FIXME: this should take DatabindContext and return FilterExpression
     @NonNullByDefault
-    private EventStreamFilter parseFilter(final SubscriptionFilter.Definition filterSpec) throws RequestException {
-        return switch (filterSpec) {
-            case SubscriptionFilter.SubtreeDefinition subtree -> parseSubtreeFilter(subtree.document());
-            case SubscriptionFilter.XPathDefinition(var xpath) -> parseXpathFilter(xpath.getValue());
-        };
+    private InlineFilter newInlineFilter(final SubscriptionFilter.Definition filterSpec) throws RequestException {
+        return new InlineFilter(filterSpec,
+            switch (filterSpec) {
+                case SubscriptionFilter.SubtreeDefinition(var document) -> parseSubtreeFilter(document);
+                case SubscriptionFilter.XPathDefinition(var xpath) -> parseXpathFilter(xpath.getValue());
+            });
     }
 
-    private @Nullable EventStreamFilter resolveFilter(final @Nullable SubscriptionFilter filter)
-            throws RequestException {
+    private @Nullable FilterImpl resolveFilter(final @Nullable SubscriptionFilter filter) throws RequestException {
         return switch (filter) {
             case null -> null;
-            case SubscriptionFilter.Reference(var filterName) -> getFilter(filterName);
-            case SubscriptionFilter.SubtreeDefinition(var anydata) -> parseSubtreeFilter(anydata);
-            case SubscriptionFilter.XPathDefinition(final var xpath) -> parseXpathFilter(xpath.getValue());
-        };
-    }
+            case SubscriptionFilter.Definition definition -> newInlineFilter(definition);
+            case SubscriptionFilter.Reference reference -> {
+                final var filterName = reference.filterName();
+                final InlineFilter inline;
 
-    @NonNullByDefault
-    private EventStreamFilter getFilter(final String filterName) throws RequestException {
-        final var impl = filters.getAcquire().get(filterName);
-        if (impl != null) {
-            return impl;
-        }
-        throw new RequestException(ErrorType.APPLICATION, ErrorTag.INVALID_VALUE,
-            "%s refers to an unknown stream filter", filterName);
+                filterLock.lock();
+                try {
+                    inline = filters.getAcquire().get(filterName);
+                } finally {
+                    filterLock.unlock();
+                }
+                if (inline == null) {
+                    throw new RequestException(ErrorType.APPLICATION, ErrorTag.INVALID_VALUE,
+                        "%s refers to an unknown stream filter", filterName);
+                }
+                yield new ReferencedFilter(reference, inline);
+            }
+        };
     }
 
     // FIXME: do not call this method
