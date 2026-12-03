@@ -3,6 +3,23 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "52117b59_b4aaeb9a",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 24
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 9422
+      },
+      "writtenOn": "2026-12-03T08:55:46Z",
+      "side": 1,
+      "message": "Heads up that this suite cannot currently pass locally, for a reason outside it. Members 2 and 3 answer 503 on the device mount because deserializing the master\u0027s YangTextSchemaSourceRequest reply throws ClassNotFoundException on org.opendaylight.controller.cluster.schema.provider.impl.YangTextSchemaSourceSerializationProxy (221 times per member). That class ships in netconf-topology-singleton, whose manifest exports org.opendaylight.controller.cluster.schema.provider but not the .impl sub-package, so pekko cannot load it and the slave mount never gets a schema. Both fixes above were verified by driving the helper directly instead. Should I raise this as its own ticket?\n\nNOTICE: this suite is currently not passing locally; ATM I believe that it\u0027s due to a reason outside of this change \n(Members 2 and 3 answer 503 on the device mount because deserializing the master\u0027s YangTextSchemaSourceRequest reply throws ClassNotFoundException on org.opendaylight.controller.cluster.schema.provider.impl.YangTextSchemaSourceSerializationProxy (221 times per member))\nthough I am currently still looking into it.",
+      "revId": "f839eded6fd5698a4419f653efcdd2dba52237af",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "a7d7127c_3d976dcf",
         "filename": "tests/suites/clustering/test_clustering_outages.py",
         "patchSetId": 24
@@ -14,6 +31,24 @@
       "writtenOn": "2026-12-02T11:16:19Z",
       "side": 1,
       "message": "start_member only waits for a config read to answer, so the nonconfig read here can still fail on a member whose operational shard has not rejoined. That would abort the remaining cycles over a log-only step. Robot retried Get_Topology for DEVICE_BOOT_TIMEOUT. Could this retry for DEVICE_BOOT_TIMEOUT too, or log a warning and continue instead of failing?",
+      "revId": "f839eded6fd5698a4419f653efcdd2dba52237af",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "38d26e8a_6e0619c9",
+        "filename": "tests/suites/clustering/test_clustering_outages.py",
+        "patchSetId": 24
+      },
+      "lineNbr": 186,
+      "author": {
+        "id": 9422
+      },
+      "writtenOn": "2026-12-03T08:55:46Z",
+      "side": 1,
+      "message": "yes right + the docstring was wrong.\n\n`start_member` waits on a config read only, so the nonconfig read was never covered. \n\nEach read now retries for `DEVICE_BOOT_TIMEOUT` (same as `Get_Topology` did) and a `read` that still fails is logged and skipped instead of raised\n(since the dump is diagnostics; the catchup check below already reports a member that is behind)",
+      "parentUuid": "a7d7127c_3d976dcf",
       "revId": "f839eded6fd5698a4419f653efcdd2dba52237af",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -31,6 +66,24 @@
       "writtenOn": "2026-12-02T11:16:19Z",
       "side": 1,
       "message": "The helper resends the write until the device shows it (the NETCONF-1665 FIXME in netconf_cluster), so a write ODL answers 2xx and then loses passes silently here. The Robot suite caught that under 5762. Could the helper at least warn and attach the NETCONF-1665 link when success needed more than one send, so the masking shows up in the report?",
+      "revId": "f839eded6fd5698a4419f653efcdd2dba52237af",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "b606ff4f_4efb0385",
+        "filename": "tests/suites/clustering/test_clustering_outages.py",
+        "patchSetId": 24
+      },
+      "lineNbr": 374,
+      "author": {
+        "id": 9422
+      },
+      "writtenOn": "2026-12-03T08:55:46Z",
+      "side": 1,
+      "message": "Added. \n\nNow counts the writes ODL that the device never showed and on success reports NETCONF-1665 through `allure.dynamic.issue` (so it lands in the report). \nCounts that case rather than the attempts: a retry after a write ODL rejected is the cluster settling and masks nothing\n(report_known_bug_on_failure\u0027s URL builder only did the \"External issue ID\" search, so now it\u0027s shared and sends JIRA keys to /browse/)",
+      "parentUuid": "3f188c80_7ee75da2",
       "revId": "f839eded6fd5698a4419f653efcdd2dba52237af",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
