@@ -8,8 +8,6 @@
 package org.opendaylight.restconf.server.spi;
 
 import static java.util.Objects.requireNonNull;
-import static org.opendaylight.netconf.databind.SubscriptionFilter.SubtreeDefinition.STREAM_SUBTREE_FILTER;
-import static org.opendaylight.netconf.databind.SubscriptionFilter.XPathDefinition.STREAM_XPATH_FILTER;
 import static org.opendaylight.yang.svc.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.YangModuleInfoImpl.qnameOf;
 
 import com.google.common.annotations.Beta;
@@ -76,8 +74,6 @@ import org.opendaylight.yangtools.yang.common.Uint64;
 import org.opendaylight.yangtools.yang.data.api.YangInstanceIdentifier.NodeIdentifier;
 import org.opendaylight.yangtools.yang.data.api.YangInstanceIdentifier.NodeIdentifierWithPredicates;
 import org.opendaylight.yangtools.yang.data.api.schema.AnydataNode;
-import org.opendaylight.yangtools.yang.data.api.schema.ChoiceNode;
-import org.opendaylight.yangtools.yang.data.api.schema.LeafNode;
 import org.opendaylight.yangtools.yang.data.api.schema.MapEntryNode;
 import org.opendaylight.yangtools.yang.data.api.schema.MapNode;
 import org.opendaylight.yangtools.yang.data.spi.node.ImmutableNodes;
@@ -487,17 +483,19 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
     private final AtomicInteger prevDynamicId = new AtomicInteger(Integer.MAX_VALUE);
     private final ConcurrentHashMap<String, RestconfStream<?>> streams = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<Uint32, DynSubscription<?>> subscriptions = new ConcurrentHashMap<>();
-    private final ReentrantLock filterLock = new ReentrantLock(true);
-    private final AtomicReference<ImmutableMap<String, EventStreamFilter>> filters =
-        new AtomicReference<>(ImmutableMap.of());
 
     private volatile @NonNull EffectiveModelContext modelContext;
     private volatile @Nullable Future<?> stopTimeTask;
     private volatile @Nullable Uint32 nextSubscriptionToStop;
     private volatile @Nullable Instant nextStopTime;
 
+    // FIXME: document fairness requirement or use a StampedLock
+    private final ReentrantLock filterLock = new ReentrantLock(true);
+    // FIXME: unify these two maps
+    private final AtomicReference<ImmutableMap<String, EventStreamFilter>> filters =
+        new AtomicReference<>(ImmutableMap.of());
     @GuardedBy("filterLock")
-    private final HashMap<String, ChoiceNode> filterSpecs = new HashMap<>();
+    private final HashMap<String, SubscriptionFilter.Definition> filterSpecs = new HashMap<>();
 
     protected AbstractRestconfStreamRegistry(final EffectiveModelContext ctx) {
         modelContext = requireNonNull(ctx);
@@ -906,11 +904,14 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
         return NodeIdentifierWithPredicates.of(Receiver.QNAME, NAME_QNAME, receiverName);
     }
 
-    /** Returns an immutable snapshot of current specs. */
-    protected final Map<String, ChoiceNode> snapshotFilterSpecs() {
+    /**
+     * {@return an immutable snapshot of current specs}
+     */
+    @NonNullByDefault
+    protected final List<Map.Entry<String, SubscriptionFilter.Definition>> currentFilterSpecs() {
         filterLock.lock();
         try {
-            return ImmutableMap.copyOf(filterSpecs);
+            return List.copyOf(filterSpecs.entrySet());
         } finally {
             filterLock.unlock();
         }
@@ -922,24 +923,28 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
      * @param nameToSpec the update map, {@code null} values indicate removals
      */
     @NonNullByDefault
-    protected final void updateFilterDefinitions(final Map<String, @Nullable ChoiceNode> nameToSpec) {
+    protected final void updateFilterDefinitions(
+            final Map<String, SubscriptionFilter.@Nullable Definition> nameToSpec) {
         filterLock.lock();
         try {
-            nameToSpec.forEach((name,spec) -> {
-                if (spec == null) {
-                    filterSpecs.remove(name);
-                } else {
-                    filterSpecs.put(name, spec);
-                }
-            });
-            rebuildFiltersLocked(nameToSpec.keySet());
+            updateFilterDefinitionsLocked(nameToSpec);
         } finally {
             filterLock.unlock();
         }
     }
 
+    @NonNullByDefault
     @GuardedBy("filterLock")
-    private void rebuildFiltersLocked(final Set<String> touchedFilters) {
+    private void updateFilterDefinitionsLocked(final Map<String, SubscriptionFilter.@Nullable Definition> nameToSpec) {
+        nameToSpec.forEach((name, spec) -> {
+            if (spec == null) {
+                filterSpecs.remove(name);
+            } else {
+                filterSpecs.put(name, spec);
+            }
+        });
+
+        final var touchedFilters = nameToSpec.keySet();
         // Start with the currently published map to retain unaffected entries
         final var freshFilters = new HashMap<>(filters.getAcquire());
 
@@ -956,11 +961,12 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
                 freshFilters.put(filterName, eventStreamFilter);
                 LOG.debug("Updated filter {} to {}", filterName, eventStreamFilter);
             } catch (RequestException e) {
+                final var prettySpec = filterSpec.toFilterSpec().prettyTree();
                 // Remove any previously-compiled instance we copied in at the top
                 if (freshFilters.remove(filterName) != null) {
-                    LOG.warn("Removed filter {} due to parse failure", filterSpec.prettyTree(), e);
+                    LOG.warn("Removed filter {} due to parse failure", prettySpec, e);
                 } else {
-                    LOG.warn("Filter not parsed {}, ignored (no prior compiled version)", filterSpec.prettyTree(), e);
+                    LOG.warn("Filter not parsed {}, ignored (no prior compiled version)", prettySpec, e);
                 }
             }
         }
@@ -1009,16 +1015,11 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
 
     // FIXME: this should take DatabindContext and return FilterExpression
     @NonNullByDefault
-    private EventStreamFilter parseFilter(final ChoiceNode filterSpec) throws RequestException {
-        final var subtree = (AnydataNode<?>) filterSpec.childByArg(STREAM_SUBTREE_FILTER);
-        if (subtree != null) {
-            return parseSubtreeFilter(subtree);
-        }
-        final var xpath = (LeafNode<?>) filterSpec.childByArg(STREAM_XPATH_FILTER);
-        if (xpath != null) {
-            return parseXpathFilter((String) xpath.body());
-        }
-        throw new RequestException("Unsupported filter %s", filterSpec);
+    private EventStreamFilter parseFilter(final SubscriptionFilter.Definition filterSpec) throws RequestException {
+        return switch (filterSpec) {
+            case SubscriptionFilter.SubtreeDefinition subtree -> parseSubtreeFilter(subtree.document());
+            case SubscriptionFilter.XPathDefinition(var xpath) -> parseXpathFilter(xpath.getValue());
+        };
     }
 
     private @Nullable EventStreamFilter resolveFilter(final @Nullable SubscriptionFilter filter)
