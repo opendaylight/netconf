@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "b283ee84_551e025c",
+        "filename": "plugins/restconf-server-mdsal/src/main/java/module-info.java",
+        "patchSetId": 4
+      },
+      "lineNbr": 30,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-03T07:45:12Z",
+      "side": 1,
+      "message": "IDK those constants are not annotations..",
+      "revId": "ded7132d8694473c10ab9ac1e2ced2b8ee3801d1",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
