@@ -53,6 +53,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "65cdac5f_3d1ca285",
+        "filename": "apps/callhome-provider/src/main/java/org/opendaylight/netconf/topology/callhome/CallHomeMountService.java",
+        "patchSetId": 15
+      },
+      "lineNbr": 242,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-03T13:01:50Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "856857d1_2b8c66f4",
+      "revId": "460c30388752a8fd2bc9766375c62bca225979d2",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "9899f9c9_7ee4fb78",
@@ -101,6 +119,24 @@
       "writtenOn": "2026-12-01T14:07:56Z",
       "side": 1,
       "message": "improve javadoc",
+      "revId": "460c30388752a8fd2bc9766375c62bca225979d2",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "76bcdb8c_d775e11e",
+        "filename": "apps/callhome-provider/src/main/java/org/opendaylight/netconf/topology/callhome/CallHomeMountService.java",
+        "patchSetId": 15
+      },
+      "lineNbr": 257,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-03T13:01:50Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "2fd110c2_978333ae",
       "revId": "460c30388752a8fd2bc9766375c62bca225979d2",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -188,6 +224,24 @@
       "writtenOn": "2026-12-01T14:07:56Z",
       "side": 1,
       "message": "add javadoc to testcases",
+      "revId": "460c30388752a8fd2bc9766375c62bca225979d2",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "b8724c52_b0c9c714",
+        "filename": "apps/callhome-provider/src/test/java/org/opendaylight/netconf/topology/callhome/CallHomeMountServiceTest.java",
+        "patchSetId": 15
+      },
+      "lineNbr": 167,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-03T13:01:50Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "e7a5c2cc_f0b78137",
       "revId": "460c30388752a8fd2bc9766375c62bca225979d2",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -293,6 +347,24 @@
       "writtenOn": "2026-12-01T14:07:56Z",
       "side": 1,
       "message": "deserves user guide update",
+      "revId": "460c30388752a8fd2bc9766375c62bca225979d2",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "961ccbc4_10008d3c",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/NetconfNodeHandler.java",
+        "patchSetId": 15
+      },
+      "lineNbr": 146,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-03T13:01:50Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "79395daf_42ae4040",
       "revId": "460c30388752a8fd2bc9766375c62bca225979d2",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
