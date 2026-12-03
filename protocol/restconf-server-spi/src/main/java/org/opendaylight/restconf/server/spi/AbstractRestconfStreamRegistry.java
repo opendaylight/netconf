@@ -661,14 +661,41 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
             return;
         }
 
+        final String filterName;
+        final SubscriptionFilter.Definition filterSpec;
         final EventStreamFilter filterImpl;
-        try {
-            filterImpl = resolveFilter(filter);
-        } catch (RequestException e) {
-            request.failWith(e);
-            return;
+        switch (filter) {
+            case null -> {
+                filterName = null;
+                filterSpec = null;
+                filterImpl = null;
+            }
+            case SubscriptionFilter.Definition definition -> {
+                filterName = null;
+                filterSpec = definition;
+                try {
+                    filterImpl = parseFilter(definition);
+                } catch (RequestException e) {
+                  request.failWith(e);
+                  return;
+                }
+            }
+            case SubscriptionFilter.Reference(var name) -> {
+                filterName = name;
+                filterLock.lock();
+                try {
+                    filterSpec = filterSpecs.get(name);
+                    filterImpl = filters.getAcquire().get(name);
+                } finally {
+                    filterLock.unlock();
+                }
+                if (filterSpec == null || filterImpl == null) {
+                  request.failWith(new RequestException(ErrorType.APPLICATION, ErrorTag.INVALID_VALUE,
+                    "%s refers to an unknown stream filter", filterName));
+                  return;
+                }
+            }
         }
-        final var filterName = filter instanceof SubscriptionFilter.Reference(var name) ? name : null;
 
         final var id = Uint32.fromIntBits(prevDynamicId.incrementAndGet());
         final var receiverName = newReceiverName(session.description(), request.principal());
