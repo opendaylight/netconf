@@ -223,7 +223,6 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
     private final DatabindProvider databindProvider;
     private final Registration leaderReg;
     private final List<StreamSupport> supports;
-    private final Registration sclReg;
     private final Registration tclReg;
     private final AtomicBoolean isLeader = new AtomicBoolean(false);
     private final DefaultNotificationSource notificationSource;
@@ -238,16 +237,14 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
             @Reference final RestconfStream.LocationProvider locationProvider,
             @Reference final DatabindProvider databindProvider,
             @Reference final ClusterSingletonServiceProvider cssProvider) {
-        super(schemaService.getGlobalContext());
         this.dataBroker = requireNonNull(dataBroker);
         this.databindProvider = requireNonNull(databindProvider);
         supports = List.of(new Rfc8639StreamSupport(), new Rfc8040StreamSupport(locationProvider));
         allocateTxChain();
         updateCounters = Executors.newSingleThreadScheduledExecutor(TF);
         leaderReg = cssProvider.registerClusterSingletonService(new LeaderService());
-        notificationSource = new DefaultNotificationSource(notificationService, this::modelContext);
+        notificationSource = new DefaultNotificationSource(notificationService, schemaService::getGlobalContext);
         start(notificationSource);
-        sclReg = schemaService.registerSchemaContextListener(this::onModelContextUpdated);
 
         final var changeExtension = dataBroker.extension(DataTreeChangeExtension.class);
         if (changeExtension != null) {
@@ -270,7 +267,6 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
         if (tclReg != null) {
             tclReg.close();
         }
-        sclReg.close();
         if (notificationSource != null) {
             notificationSource.close();
         }
@@ -324,16 +320,6 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
                 // No-op, failure will be logged via onTxChainFailed()
             }
         }, MoreExecutors.directExecutor());
-    }
-
-    /**
-     * Method to update model context. Method creates new DefaultNotificationSource from updated EffectiveModelContext.
-     *
-     * @param context new EffectiveModelContext
-     */
-    @VisibleForTesting
-    synchronized void onModelContextUpdated(final EffectiveModelContext context) {
-        super.updateModelContext(context);
     }
 
     @Override

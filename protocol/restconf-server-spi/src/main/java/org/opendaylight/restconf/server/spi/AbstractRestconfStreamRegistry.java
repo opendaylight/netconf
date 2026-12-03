@@ -494,7 +494,6 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
     private final AtomicReference<ImmutableMap<String, EventStreamFilter>> filters =
         new AtomicReference<>(ImmutableMap.of());
 
-    private volatile @NonNull EffectiveModelContext modelContext;
     private volatile @Nullable Future<?> stopTimeTask;
     private volatile @Nullable Uint32 nextSubscriptionToStop;
     private volatile @Nullable Instant nextStopTime;
@@ -502,8 +501,8 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
     @GuardedBy("filterLock")
     private final HashMap<String, ChoiceNode> filterSpecs = new HashMap<>();
 
-    protected AbstractRestconfStreamRegistry(final EffectiveModelContext ctx) {
-        modelContext = requireNonNull(ctx);
+    protected AbstractRestconfStreamRegistry() {
+        // nothing else
     }
 
     @Override
@@ -524,15 +523,6 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
             final Source<T> source, final String description) {
         final var name = allocateStreamName();
         registerStream(request, restconfURI, description, new LegacyRestconfStream<>(this, source, name));
-    }
-
-    /**
-     * Return the current value of model context.
-     *
-     * @return the current {@link EffectiveModelContext}
-     */
-    public final @NonNull EffectiveModelContext modelContext() {
-        return modelContext;
     }
 
     private <T> void registerStream(final ServerRequest<RestconfStream<T>> request, final URI restconfURI,
@@ -557,16 +547,6 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
                 request.failWith(new RequestException("Failed to create stream " + name, cause));
             }
         }, MoreExecutors.directExecutor());
-    }
-
-    /**
-     * Update model context to new one.
-     *
-     * @param ctx Updated {@link EffectiveModelContext}
-     */
-    protected final synchronized void updateModelContext(final @NonNull EffectiveModelContext ctx) {
-        modelContext = requireNonNull(ctx);
-        LOG.debug("Model context updated to: {}", ctx);
     }
 
     /**
