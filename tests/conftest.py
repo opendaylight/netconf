@@ -138,7 +138,6 @@ def odl_standalone():
         None
     """
     odl_standalone_features = [
-        "odl-infrautils-ready",
         "odl-restconf-nb",
         "odl-netconf-mdsal",
         "odl-restconf-openapi",
@@ -169,13 +168,12 @@ def odl_three_node_cluster():
     """
     cluster.setup_cluster()
     odl_three_node_cluster_features = [
-        "odl-infrautils-ready",
         "odl-restconf-nb",
         "odl-netconf-clustered-topology",
         "odl-jolokia",
     ]
     cluster.start_cluster(odl_three_node_cluster_features)
-    cluster.wait_cluter_ready(timeout=600)
+    cluster.wait_cluster_ready(timeout=600)
     for member_ip in CLUSTER_MEMBER_IPS:
         infra.execute_karaf_command(f"log:set {KARAF_LOG_LEVEL}", host=member_ip)
     yield

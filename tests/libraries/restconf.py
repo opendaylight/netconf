@@ -13,6 +13,39 @@ from libraries.variables import variables
 log = logging.getLogger(__name__)
 
 RESTCONF_ROOT = variables.RESTCONF_ROOT
+USE_NETCONF_CONNECTOR = variables.USE_NETCONF_CONNECTOR
+
+# Path under which the legacy netconf connector exposes the same topology
+# data. Appended only when USE_NETCONF_CONNECTOR is set, which is how the
+# topology was reached before odl-netconf-topology provided it directly.
+NETCONF_CONNECTOR_SUFFIX = (
+    "/node/controller-config/yang-ext:mount/config:modules/module"
+    "/sal-restconf-service:json-restconf-service-impl/json-restconf-service-impl"
+)
+
+
+def netconf_topology_uri(pretty_print: bool = False) -> str:
+    """Builds the URI of the netconf topology.
+
+    Lives here rather than in the ready suite because infra.wait_for_odl_ready
+    asks for the same resource to decide that ODL is up, and the two must not
+    drift apart -- in particular over the USE_NETCONF_CONNECTOR branch.
+
+    Args:
+        pretty_print (bool): If True, asks ODL to format the response.
+
+    Returns:
+        str: RESTCONF URI of the netconf topology.
+    """
+    uri = (
+        f"{RESTCONF_ROOT}/data/network-topology:network-topology"
+        f"/topology=topology-netconf"
+    )
+    if USE_NETCONF_CONNECTOR:
+        uri += NETCONF_CONNECTOR_SUFFIX
+    if pretty_print:
+        uri += "?odl-pretty-print=true"
+    return uri
 
 
 def generate_uri(identifier, datastore_flag: str = "config", *node_value_list):

@@ -17,6 +17,7 @@ import pytest
 
 from libraries import infra
 from libraries import netconf
+from libraries import restconf
 from libraries import templated_requests
 from libraries import utils
 from libraries.variables import variables
@@ -35,35 +36,8 @@ NETCONFREADY_WAIT_MDSAL = 60
 DEVICE_NAME = "test-device"
 DEVICE_PORT = 2830
 NETCONF_FOLDER = "variables/netconf/device"
-NETCONF_CONNECTOR_SUFFIX = (
-    "/node/controller-config/yang-ext:mount/config:modules/module"
-    "/sal-restconf-service:json-restconf-service-impl/json-restconf-service-impl"
-)
 
 log = logging.getLogger(__name__)
-
-
-def get_netconf_topology_uri(pretty_print: bool = False) -> str:
-    """Build the URI for the netconf topology endpoint
-
-    If USE_NETCONF_CONNECTOR is true, the controller-config mount suffix is appended.
-
-    Args:
-        pretty_print (bool): If True, appends the odl-pretty-print=true query
-            parameter to the URI.
-
-    Returns:
-        str: RESTCONF URI for the netconf topology.
-    """
-    uri = (
-        f"{RESTCONF_ROOT}/data/network-topology:network-topology"
-        f"/topology=topology-netconf"
-    )
-    if USE_NETCONF_CONNECTOR:
-        uri += NETCONF_CONNECTOR_SUFFIX
-    if pretty_print:
-        uri += "?odl-pretty-print=true"
-    return uri
 
 
 def check_netconf_topology_ready():
@@ -112,7 +86,9 @@ def check_netconf_up_and_running(pretty_print: bool = False) -> None:
     Returns:
         None
     """
-    resp = templated_requests.get_from_uri(get_netconf_topology_uri(pretty_print))
+    resp = templated_requests.get_from_uri(
+        restconf.netconf_topology_uri(pretty_print)
+    )
     log.debug(f"Topology response: {resp.text}")
     assert resp.status_code == 200
 
