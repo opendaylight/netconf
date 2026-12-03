@@ -1608,6 +1608,8 @@ Topology default configuration
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 Topology default configuration is used for every device without its own specific configuration.
 Modifying this configuration will result in reconnection of all devices and new configuration will be used.
+Devices connected through NETCONF Call Home are not affected, see
+`Call Home Devices in the NETCONF Topology`_.
 
 To access initial or modified topology default configuration invoke GET request to:
 
@@ -2638,6 +2640,38 @@ because their device id, rather than being user-supplied, will be of the form
 "address:port". Note that if a device calls back multiple times, there will only be
 a single operational entry (even if the port changes); these devices are recognized by
 their unique host key.
+
+Call Home Devices in the NETCONF Topology
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+A device which has called home is exposed as a node of the ``topology-netconf`` topology, the
+same topology which holds the NETCONF devices configured as described in
+:ref:`netconf-connector`. The node identifier is the ``unique-id`` of the device, or
+"address:port" for a rogue device. Its mount point and operational state are accessed in the same
+way as for a configured device, for example:
+
+.. code-block:: text
+
+    GET /restconf/data/network-topology:network-topology/topology=topology-netconf/node={unique-id}?content=nonconfig
+    Accept: application/json
+
+The call-home node exists only in the operational datastore. It is removed once the device
+disconnects or is disconnected, and created again when the device calls home again. The
+controller never reconnects to the device on its own.
+
+Call Home devices and configured devices share the node identifiers of the topology, with
+configured devices taking precedence:
+
+* a connection from a device calling home is dropped while a node with the same identifier is
+  configured in ``topology-netconf``.
+* configuring a node with the same identifier as a connected Call Home device closes the NETCONF
+  session of that device. The configured node is then connected as usual.
+
+Hence make sure the ``unique-id`` of a Call Home device does not collide with the identifier of
+any configured node.
+
+SSH parameters configured for ``topology-netconf`` do not apply to Call Home devices. These use
+the SSH transport parameters configured for the Call Home Server endpoints instead.
 
 Disconnecting a Call Home Device
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
