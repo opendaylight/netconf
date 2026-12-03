@@ -104,7 +104,6 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
      */
     private final class DynSubscription extends AbstractRestconfStreamSubscription {
         private final Set<Rfc8639Subscriber<?>> receivers = ConcurrentHashMap.newKeySet();
-        private final RestconfStream<?> stream;
 
         // FIXME: rework in terms of SubscriptionFilter, FilterExpression and
         //        EventFilterFactory.newFilter(FilterExpression)
@@ -114,8 +113,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
         DynSubscription(final Uint32 id, final QName encoding, final RestconfStream<?> stream,
                 final String receiverName, final TransportSession session, final @Nullable EventStreamFilter filter,
                 final @Nullable String filterName, final @Nullable Instant stopTime) {
-            super(id, encoding, stream.name(), receiverName, session, stopTime);
-            this.stream = stream;
+            super(id, encoding, stream, receiverName, session, stopTime);
             this.filter = filter;
             this.filterName = filterName;
         }
