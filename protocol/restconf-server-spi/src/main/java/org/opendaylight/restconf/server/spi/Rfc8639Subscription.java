@@ -22,9 +22,8 @@ import org.opendaylight.yangtools.yang.common.Uint32;
 /**
  * Abstract base class for {@link RestconfStream.Subscription}s.
  */
-public abstract class AbstractRestconfStreamSubscription extends RestconfStream.Subscription {
-    protected final @NonNull RestconfStream<?> stream;
-
+public abstract class Rfc8639Subscription<S extends RestconfStream<?>> extends RestconfStream.Subscription {
+    private final @NonNull S stream;
     private final @NonNull Uint32 id;
     private final @NonNull QName encoding;
     private final @NonNull String receiverName;
@@ -33,8 +32,8 @@ public abstract class AbstractRestconfStreamSubscription extends RestconfStream.
     private @NonNull SubscriptionState state = SubscriptionState.ACTIVE;
     private @Nullable Instant stopTime;
 
-    protected AbstractRestconfStreamSubscription(final Uint32 id, final QName encoding, final RestconfStream<?> stream,
-            final String receiverName, final TransportSession session, final @Nullable Instant stopTime) {
+    protected Rfc8639Subscription(final Uint32 id, final QName encoding, final S stream, final String receiverName,
+            final TransportSession session, final @Nullable Instant stopTime) {
         this.id = requireNonNull(id);
         this.encoding = requireNonNull(encoding);
         this.stream = requireNonNull(stream);
@@ -64,6 +63,18 @@ public abstract class AbstractRestconfStreamSubscription extends RestconfStream.
     }
 
     @Override
+    public final TransportSession session() {
+        return session;
+    }
+
+    /**
+     * {@return the {@link RestconfStream}}
+     */
+    public final @NonNull S stream() {
+        return stream;
+    }
+
+    @Override
     public final SubscriptionState state() {
         return state;
     }
@@ -79,11 +90,6 @@ public abstract class AbstractRestconfStreamSubscription extends RestconfStream.
             throw new IllegalStateException("Cannot transition from " + state + " to " + newState);
         }
         state = newState;
-    }
-
-    @Override
-    public final TransportSession session() {
-        return session;
     }
 
     protected abstract @Nullable EventStreamFilter filter();
