@@ -104,6 +104,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
      */
     private final class DynSubscription<T> extends Rfc8639Subscription<RestconfStream<T>> {
         private final Set<Rfc8639Subscriber<T>> receivers = ConcurrentHashMap.newKeySet();
+        private final @NonNull EventFormatter<T> eventFormatter;
 
         // FIXME: rework in terms of SubscriptionFilter, FilterExpression and
         //        EventFilterFactory.newFilter(FilterExpression)
@@ -112,10 +113,12 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
 
         DynSubscription(final Uint32 id, final QName encoding, final RestconfStream<T> stream,
                 final String receiverName, final TransportSession session, final @Nullable EventStreamFilter filter,
-                final @Nullable String filterName, final @Nullable Instant stopTime) {
+                final @Nullable String filterName, final @Nullable Instant stopTime)
+                    throws UnsupportedEncodingException {
             super(id, encoding, stream, receiverName, session, stopTime);
             this.filter = filter;
             this.filterName = filterName;
+            eventFormatter = stream.getFactory(encoding).getFormatter(TextParameters.EMPTY);
         }
 
         @Override
@@ -141,15 +144,9 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
                 return;
             }
 
-            final Rfc8639Subscriber<T> newSubscriber;
-            try {
-                newSubscriber = stream().addSubscriber(sender, encoding(),
-                    newReceiverName(session.description(), request.principal()), filter(), receiverState);
-            } catch (UnsupportedEncodingException e) {
-                request.failWith(new RequestException(e));
-                return;
-            }
-
+            final var newSubscriber = stream()
+                .addSubscriber(sender, newReceiverName(session.description(), request.principal()), encoding(),
+                    eventFormatter, filter(), receiverState);
             if (newSubscriber == null) {
                 request.failWith(new RequestException("Subscription stream terminated"));
                 return;
@@ -677,8 +674,14 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
 
         final var id = Uint32.fromIntBits(prevDynamicId.incrementAndGet());
         final var receiverName = newReceiverName(session.description(), request.principal());
-        final var subscription = new DynSubscription<>(id, encoding, stream, receiverName, session, filterImpl,
-            filterName, stopTime);
+        final DynSubscription<?> subscription;
+        try {
+            subscription = new DynSubscription<>(id, encoding, stream, receiverName, session, filterImpl, filterName,
+                stopTime);
+        } catch (UnsupportedEncodingException e) {
+            request.failWith(new RequestException(e));
+            return;
+        }
 
         Futures.addCallback(createSubscription(id, streamName, encoding, receiverName, stopTime),
             new FutureCallback<>() {
