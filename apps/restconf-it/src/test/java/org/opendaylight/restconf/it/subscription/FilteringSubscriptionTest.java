@@ -9,10 +9,12 @@ package org.opendaylight.restconf.it.subscription;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.netty.handler.codec.http.FullHttpResponse;
 import io.netty.handler.codec.http.HttpMethod;
 import io.netty.handler.codec.http.HttpResponseStatus;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.Month;
@@ -134,6 +136,38 @@ class FilteringSubscriptionTest extends AbstractNotificationSubscriptionTest {
 
         // verify name was filtered out
         assertNull(eventListener.readNext());
+    }
+
+    /**
+     * Verifies that establishing a subscription with an XPath filter is rejected. We do not advertise
+     * the {@code xpath} feature of {@code ietf-subscribed-notifications}, hence {@code stream-xpath-filter} is not
+     * part of the schema and the request is refused as malformed.
+     */
+    @Test
+    void xpathFilterNotSupportedTest() throws Exception {
+        final var response = invokeRequestKeepClient(HttpMethod.POST, ESTABLISH_SUBSCRIPTION_URI,
+            MediaTypes.APPLICATION_YANG_DATA_XML, MediaTypes.APPLICATION_YANG_DATA_JSON, """
+             <establish-subscription xmlns="urn:ietf:params:xml:ns:yang:ietf-subscribed-notifications">
+               <stream>NETCONF</stream>
+               <encoding>encode-json</encoding>
+               <stream-xpath-filter xmlns:toaster="http://netconfcentral.org/ns/toaster"
+                 >/toaster:toasterOutOfBread</stream-xpath-filter>
+             </establish-subscription>""");
+
+        final var content = response.content().toString(StandardCharsets.UTF_8);
+        assertEquals(HttpResponseStatus.BAD_REQUEST, response.status(), content);
+        JSONAssert.assertEquals("""
+            {
+              "errors": {
+                "error": [
+                  {
+                    "error-type": "protocol",
+                    "error-tag": "malformed-message"
+                  }
+                ]
+              }
+            }""", content, JSONCompareMode.LENIENT);
+        assertTrue(content.contains("stream-xpath-filter"), content);
     }
 
     @Disabled("Will be disabled until YANGTOOLS-1670 has been resolved")
