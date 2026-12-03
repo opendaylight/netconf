@@ -12,19 +12,30 @@ import static java.util.Objects.requireNonNull;
 import com.google.common.base.MoreObjects.ToStringHelper;
 import java.time.Instant;
 import org.eclipse.jdt.annotation.NonNull;
+import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
+import org.opendaylight.restconf.server.api.ServerRequest;
 import org.opendaylight.restconf.server.api.TransportSession;
 import org.opendaylight.restconf.server.spi.AbstractRestconfStreamRegistry.EventStreamFilter;
+import org.opendaylight.restconf.server.spi.RestconfStream.Sender;
 import org.opendaylight.restconf.server.spi.RestconfStream.SubscriptionState;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscriptions.subscription.receivers.Receiver.State;
+import org.opendaylight.yangtools.concepts.Registration;
+import org.opendaylight.yangtools.databind.RequestException;
+import org.opendaylight.yangtools.yang.common.ErrorTag;
+import org.opendaylight.yangtools.yang.common.ErrorType;
 import org.opendaylight.yangtools.yang.common.QName;
 import org.opendaylight.yangtools.yang.common.Uint32;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Abstract base class for {@link RestconfStream.Subscription}s.
  */
-public abstract class AbstractRestconfStreamSubscription extends RestconfStream.Subscription {
-    protected final @NonNull RestconfStream<?> stream;
+public abstract class Rfc8639Subscription<S extends RestconfStream<?>> extends RestconfStream.Subscription {
+    private static final Logger LOG = LoggerFactory.getLogger(Rfc8639Subscription.class);
 
+    private final @NonNull S stream;
     private final @NonNull Uint32 id;
     private final @NonNull QName encoding;
     private final @NonNull String receiverName;
@@ -33,8 +44,8 @@ public abstract class AbstractRestconfStreamSubscription extends RestconfStream.
     private @NonNull SubscriptionState state = SubscriptionState.ACTIVE;
     private @Nullable Instant stopTime;
 
-    protected AbstractRestconfStreamSubscription(final Uint32 id, final QName encoding, final RestconfStream<?> stream,
-            final String receiverName, final TransportSession session, final @Nullable Instant stopTime) {
+    protected Rfc8639Subscription(final Uint32 id, final QName encoding, final S stream, final String receiverName,
+            final TransportSession session, final @Nullable Instant stopTime) {
         this.id = requireNonNull(id);
         this.encoding = requireNonNull(encoding);
         this.stream = requireNonNull(stream);
@@ -64,6 +75,18 @@ public abstract class AbstractRestconfStreamSubscription extends RestconfStream.
     }
 
     @Override
+    public final TransportSession session() {
+        return session;
+    }
+
+    /**
+     * {@return the {@link RestconfStream}}
+     */
+    public final @NonNull S stream() {
+        return stream;
+    }
+
+    @Override
     public final SubscriptionState state() {
         return state;
     }
@@ -74,16 +97,28 @@ public abstract class AbstractRestconfStreamSubscription extends RestconfStream.
     }
 
     @Override
+    public final void addReceiver(final ServerRequest<Registration> request, final Sender sender) {
+        switch (state) {
+            case null -> throw new NullPointerException();
+            case ACTIVE -> addReceiver(request, sender, State.Active);
+            case SUSPENDED -> addReceiver(request, sender, State.Suspended);
+            case END -> {
+                LOG.debug("Subscription for id {} is not active", id());
+                request.failWith(new RequestException(ErrorType.APPLICATION, ErrorTag.DATA_MISSING,
+                    "Subscription has been terminated"));
+            }
+        }
+    }
+
+    @NonNullByDefault
+    protected abstract void addReceiver(ServerRequest<Registration> request, Sender sender, State receiverState);
+
+    @Override
     void setState(final SubscriptionState newState) {
         if (!state.canMoveTo(newState)) {
             throw new IllegalStateException("Cannot transition from " + state + " to " + newState);
         }
         state = newState;
-    }
-
-    @Override
-    public final TransportSession session() {
-        return session;
     }
 
     protected abstract @Nullable EventStreamFilter filter();
