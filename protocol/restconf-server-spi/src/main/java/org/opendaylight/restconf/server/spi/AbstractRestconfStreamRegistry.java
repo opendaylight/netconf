@@ -102,15 +102,15 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
      * Internal implementation
      * of a <a href="https://www.rfc-editor.org/rfc/rfc8639#section-2.4">dynamic subscription</a>.
      */
-    private final class DynSubscription extends AbstractRestconfStreamSubscription {
-        private final Set<Rfc8639Subscriber<?>> receivers = ConcurrentHashMap.newKeySet();
+    private final class DynSubscription<T> extends Rfc8639Subscription<RestconfStream<T>> {
+        private final Set<Rfc8639Subscriber<T>> receivers = ConcurrentHashMap.newKeySet();
 
         // FIXME: rework in terms of SubscriptionFilter, FilterExpression and
         //        EventFilterFactory.newFilter(FilterExpression)
         private @Nullable EventStreamFilter filter;
         private @Nullable String filterName;
 
-        DynSubscription(final Uint32 id, final QName encoding, final RestconfStream<?> stream,
+        DynSubscription(final Uint32 id, final QName encoding, final RestconfStream<T> stream,
                 final String receiverName, final TransportSession session, final @Nullable EventStreamFilter filter,
                 final @Nullable String filterName, final @Nullable Instant stopTime) {
             super(id, encoding, stream, receiverName, session, stopTime);
@@ -119,21 +119,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
         }
 
         @Override
-        public void addReceiver(final ServerRequest<Registration> request, final Sender sender) {
-            switch (state()) {
-                case null -> throw new NullPointerException();
-                case ACTIVE -> addReceiver(request, sender, State.Active);
-                case SUSPENDED -> addReceiver(request, sender, State.Suspended);
-                case END -> {
-                    LOG.debug("Subscription for id {} is not active", id());
-                    request.failWith(new RequestException(ErrorType.APPLICATION, ErrorTag.DATA_MISSING,
-                        "Subscription has been terminated"));
-                }
-            }
-        }
-
-        @NonNullByDefault
-        private void addReceiver(final ServerRequest<Registration> request, final Sender sender,
+        protected void addReceiver(final ServerRequest<Registration> request, final Sender sender,
                 final State receiverState) {
             final var session = request.session();
             if (session == null) {
@@ -141,9 +127,9 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
                 return;
             }
 
-            final Rfc8639Subscriber<?> newSubscriber;
+            final Rfc8639Subscriber<T> newSubscriber;
             try {
-                newSubscriber = stream.addSubscriber(sender, encoding(),
+                newSubscriber = stream().addSubscriber(sender, encoding(),
                     newReceiverName(session.description(), request.principal()), filter(), receiverState);
             } catch (UnsupportedEncodingException e) {
                 request.failWith(new RequestException(e));
@@ -489,7 +475,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
      */
     private final AtomicInteger prevDynamicId = new AtomicInteger(Integer.MAX_VALUE);
     private final ConcurrentHashMap<String, RestconfStream<?>> streams = new ConcurrentHashMap<>();
-    private final ConcurrentHashMap<Uint32, DynSubscription> subscriptions = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<Uint32, DynSubscription<?>> subscriptions = new ConcurrentHashMap<>();
     private final ReentrantLock filterLock = new ReentrantLock(true);
     private final AtomicReference<ImmutableMap<String, EventStreamFilter>> filters =
         new AtomicReference<>(ImmutableMap.of());
@@ -677,7 +663,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
 
         final var id = Uint32.fromIntBits(prevDynamicId.incrementAndGet());
         final var receiverName = newReceiverName(session.description(), request.principal());
-        final var subscription = new DynSubscription(id, encoding, stream, receiverName, session, filterImpl,
+        final var subscription = new DynSubscription<>(id, encoding, stream, receiverName, session, filterImpl,
             filterName, stopTime);
 
         Futures.addCallback(createSubscription(id, streamName, encoding, receiverName, stopTime),
