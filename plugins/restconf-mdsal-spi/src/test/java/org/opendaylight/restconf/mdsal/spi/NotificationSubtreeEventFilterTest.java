@@ -101,14 +101,14 @@ class NotificationSubtreeEventFilterTest {
 
     @Test
     void testPassesWithPermittedPath() {
-        assertTrue(streamFilter.test(MODEL_CONTEXT,
+        assertTrue(streamFilter.matches(MODEL_CONTEXT,
             notification(YangInstanceIdentifier.of(new NodeIdentifier(INTERFACES_QNAME),
                 NodeIdentifierWithPredicates.of(INTERFACE_QNAME, NAME_QNAME, "eth1")))));
     }
 
     @Test
     void testFailsWithUnpermittedPath() {
-        assertFalse(streamFilter.test(MODEL_CONTEXT,
+        assertFalse(streamFilter.matches(MODEL_CONTEXT,
             notification(YangInstanceIdentifier.of(INTERFACES_QNAME, QName.create(NS, "foo")))));
     }
 

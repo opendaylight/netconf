@@ -32,7 +32,7 @@ final class DataTreeCandidateSubtreeEventFilter extends EventFilter<List<DataTre
     }
 
     @Override
-    protected boolean test(final EffectiveModelContext modelContext, final List<DataTreeCandidate> event) {
+    public boolean matches(final EffectiveModelContext modelContext, final List<DataTreeCandidate> event) {
         return new SubtreeMatcher(filter, containerOfEvents(event), YangInstanceIdentifier.of()).matches();
     }
 
