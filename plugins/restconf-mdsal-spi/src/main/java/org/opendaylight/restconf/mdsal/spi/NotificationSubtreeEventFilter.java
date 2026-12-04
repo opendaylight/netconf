@@ -33,7 +33,7 @@ public final class NotificationSubtreeEventFilter extends EventFilter<DOMNotific
     }
 
     @Override
-    protected boolean test(final EffectiveModelContext modelContext, final DOMNotification event) {
+    public boolean matches(final EffectiveModelContext modelContext, final DOMNotification event) {
         if (event instanceof DOMNotificationEvent.Rfc7950 instanceNotification) {
             final var path = instanceNotification.path();
             return SubtreeMatcher.permitsPath(filter, path) && match(path, event);
