@@ -88,7 +88,7 @@ public abstract class XPathEventFilter<T> extends EventFilter<T> {
     }
 
     @Override
-    protected final boolean test(final EffectiveModelContext modelContext, final T event) {
+    public final boolean matches(final EffectiveModelContext modelContext, final T event) {
         final Document doc;
         try {
             doc = DBF.newDocumentBuilder().newDocument();
