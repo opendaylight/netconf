@@ -20,14 +20,11 @@ import org.opendaylight.yangtools.yang.model.api.EffectiveModelContext;
  * @see XPathEventFilter
  */
 @NonNullByDefault
-public abstract class EventFilter<T> implements AbstractRestconfStreamRegistry.EventStreamFilter {
-    @Override
-    @SuppressWarnings("unchecked")
-    public final boolean matches(final EffectiveModelContext modelContext, final Object event) {
-        return test(modelContext, (T) event);
-    }
+public abstract class EventFilter<T> {
 
-    protected abstract boolean test(EffectiveModelContext modelContext, T event);
+    // FIXME: deal with modelContext here: we should be operating on DatabindContext, but also filters should be updated
+    //        to current databind via FilterExpression
+    public abstract boolean matches(EffectiveModelContext modelContext, T event);
 
     @Override
     public final String toString() {
