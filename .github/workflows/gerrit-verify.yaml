@@ -105,7 +105,7 @@ jobs:
       gerrit_refspec: ${{ inputs.GERRIT_REFSPEC }}
       gerrit_project: ${{ inputs.GERRIT_PROJECT }}
       gerrit_branch: ${{ inputs.GERRIT_BRANCH }}
-      tox_envs: '["docs", "docs-linkcheck"]'
+      tox_envs: '["docs", "docs-linkcheck", "gitlint"]'
       # docs-linkcheck follows arbitrary external links, which the
       # shared allow-list cannot enumerate.
       harden_runner_egress: "audit"
