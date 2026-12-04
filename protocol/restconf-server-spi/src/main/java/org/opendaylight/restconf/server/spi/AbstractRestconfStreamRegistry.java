@@ -447,9 +447,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
 
         @Override
         public List<String> receiversNames() {
-            return receivers.stream()
-                .map(Rfc8639Subscriber::receiverName)
-                .toList();
+            return receivers.stream().map(Rfc8639Subscriber::receiverName).sorted().toList();
         }
 
         @Override
