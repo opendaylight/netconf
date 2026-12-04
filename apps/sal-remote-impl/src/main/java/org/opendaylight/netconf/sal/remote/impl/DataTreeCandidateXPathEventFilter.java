@@ -15,6 +15,7 @@ import javax.xml.transform.dom.DOMResult;
 import javax.xml.xpath.XPathExpressionException;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.opendaylight.restconf.server.spi.XPathEventFilter;
+import org.opendaylight.restconf.server.spi.XPathFilterExpression;
 import org.opendaylight.yang.gen.v1.urn.opendaylight.params.xml.ns.yang.controller.md.sal.remote.rev140114.data.changed.notification.DataChangeEvent;
 import org.opendaylight.yangtools.yang.data.codec.xml.XMLStreamNormalizedNodeStreamWriter;
 import org.opendaylight.yangtools.yang.data.tree.api.DataTreeCandidate;
@@ -24,6 +25,10 @@ import org.w3c.dom.Document;
 @NonNullByDefault
 final class DataTreeCandidateXPathEventFilter extends XPathEventFilter<List<DataTreeCandidate>> {
     private static final String DATA_CHANGE_EVENT_ELEMENT = DataChangeEvent.QNAME.getLocalName();
+
+    DataTreeCandidateXPathEventFilter(final XPathFilterExpression expression) {
+        super(expression);
+    }
 
     DataTreeCandidateXPathEventFilter(final String expression) throws XPathExpressionException {
         super(expression);

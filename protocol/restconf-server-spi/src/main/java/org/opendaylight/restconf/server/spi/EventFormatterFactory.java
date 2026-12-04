@@ -11,7 +11,6 @@ import static java.util.Objects.requireNonNull;
 
 import javax.xml.xpath.XPathExpressionException;
 import org.eclipse.jdt.annotation.NonNullByDefault;
-import org.opendaylight.yangtools.databind.RequestException;
 
 @NonNullByDefault
 public abstract non-sealed class EventFormatterFactory<T> extends EventFilterFactory<T> {
@@ -26,15 +25,6 @@ public abstract non-sealed class EventFormatterFactory<T> extends EventFilterFac
     }
 
     public abstract EventFormatter<T> newFormatter(TextParameters textParamaters);
-
-    @Override
-    public EventFilter<T> newFilter(final XPathFilterExpression expression) throws RequestException {
-        try {
-            return newXPathFilter(expression.xpath().getValue());
-        } catch (XPathExpressionException e) {
-            throw new RequestException("Failed to create filter", e);
-        }
-    }
 
     /**
      * Create a new {@link XPathEventFilter}.

@@ -51,7 +51,7 @@ public sealed interface FilterExpression permits SubtreeFilterExpression, XPathF
         return switch (definition) {
             case SubscriptionFilter.SubtreeDefinition subtree ->
                 SubtreeFilterExpression.ofDefinition(databind, subtree);
-            case SubscriptionFilter.XPathDefinition(var xpath) -> new XPathFilterExpression(databind, xpath);
+            case SubscriptionFilter.XPathDefinition xpath -> XPathFilterExpression.ofDefinition(databind, xpath);
         };
     }
 }

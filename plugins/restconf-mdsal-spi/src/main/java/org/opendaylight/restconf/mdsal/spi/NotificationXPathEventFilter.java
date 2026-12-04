@@ -16,6 +16,7 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.opendaylight.mdsal.dom.api.DOMEvent;
 import org.opendaylight.mdsal.dom.api.DOMNotification;
 import org.opendaylight.restconf.server.spi.XPathEventFilter;
+import org.opendaylight.restconf.server.spi.XPathFilterExpression;
 import org.opendaylight.yangtools.yang.data.codec.xml.XMLStreamNormalizedNodeStreamWriter;
 import org.opendaylight.yangtools.yang.model.api.EffectiveModelContext;
 import org.w3c.dom.Document;
@@ -25,6 +26,10 @@ import org.w3c.dom.Document;
  */
 @NonNullByDefault
 public final class NotificationXPathEventFilter extends XPathEventFilter<DOMNotification> {
+    public NotificationXPathEventFilter(final XPathFilterExpression expression) {
+        super(expression);
+    }
+
     public NotificationXPathEventFilter(final String expression) throws XPathExpressionException {
         super(expression);
     }

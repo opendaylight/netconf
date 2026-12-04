@@ -12,6 +12,7 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.opendaylight.mdsal.dom.api.DOMNotification;
 import org.opendaylight.restconf.server.spi.EventFormatterFactory;
 import org.opendaylight.restconf.server.spi.SubtreeFilterExpression;
+import org.opendaylight.restconf.server.spi.XPathFilterExpression;
 
 @NonNullByDefault
 public abstract class NotificationFormatterFactory extends EventFormatterFactory<DOMNotification> {
@@ -22,6 +23,11 @@ public abstract class NotificationFormatterFactory extends EventFormatterFactory
     @Override
     public final NotificationSubtreeEventFilter newFilter(final SubtreeFilterExpression expression) {
         return new NotificationSubtreeEventFilter(expression.filter());
+    }
+
+    @Override
+    public final NotificationXPathEventFilter newFilter(final XPathFilterExpression expression) {
+        return new NotificationXPathEventFilter(expression);
     }
 
     @Override

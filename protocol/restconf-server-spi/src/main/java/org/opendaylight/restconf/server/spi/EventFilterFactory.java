@@ -8,7 +8,6 @@
 package org.opendaylight.restconf.server.spi;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
-import org.opendaylight.yangtools.databind.RequestException;
 
 /**
  * A factory for {@link EventFilter}s.
@@ -18,8 +17,7 @@ import org.opendaylight.yangtools.databind.RequestException;
 @NonNullByDefault
 public abstract sealed class EventFilterFactory<T> permits EventFormatterFactory {
 
-    // FIXME: no throws once both cases cannot throw
-    public final EventFilter<T> newFilter(final FilterExpression expression) throws RequestException {
+    public final EventFilter<T> newFilter(final FilterExpression expression) {
         return switch (expression) {
             case SubtreeFilterExpression subtree -> newFilter(subtree);
             case XPathFilterExpression xpath -> newFilter(xpath);
@@ -28,6 +26,5 @@ public abstract sealed class EventFilterFactory<T> permits EventFormatterFactory
 
     public abstract EventFilter<T> newFilter(SubtreeFilterExpression expression);
 
-    // FIXME: do not throw once we do not need to parse the expression
-    public abstract EventFilter<T> newFilter(XPathFilterExpression expression) throws RequestException;
+    public abstract EventFilter<T> newFilter(XPathFilterExpression expression);
 }
