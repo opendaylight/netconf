@@ -14,7 +14,6 @@ import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.opendaylight.restconf.server.spi.AbstractRestconfStreamRegistry.EventStreamFilter;
 import org.opendaylight.restconf.server.spi.RestconfStream.Sender;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscriptions.subscription.receivers.Receiver;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscriptions.subscription.receivers.Receiver.State;
@@ -80,7 +79,7 @@ abstract sealed class Subscriber<T> extends AbstractRegistration {
         private State receiverState;
 
         Rfc8639Subscriber(final RestconfStream<T> stream, final Sender sender, final EventFormatter<T> formatter,
-                final EventStreamFilter filter, final String receiverName, final State receiverState) {
+                final EventFilter<T> filter, final String receiverName, final State receiverState) {
             super(stream, sender, formatter, filter);
             this.receiverName = requireNonNull(receiverName);
             this.receiverState = requireNonNull(receiverState);
@@ -146,17 +145,17 @@ abstract sealed class Subscriber<T> extends AbstractRegistration {
     private final EventFormatter<T> formatter;
     private final Sender sender;
 
-    private EventStreamFilter filter;
+    private EventFilter<T> filter;
 
     Subscriber(final RestconfStream<T> stream, final Sender sender, final EventFormatter<T> formatter,
-            final EventStreamFilter filter) {
+            final EventFilter<T> filter) {
         this.stream = requireNonNull(stream);
         this.sender = requireNonNull(sender);
         this.formatter = requireNonNull(formatter);
         this.filter = requireNonNull(filter);
     }
 
-    final EventStreamFilter filter() {
+    final EventFilter<T> filter() {
         return filter;
     }
 
@@ -168,8 +167,8 @@ abstract sealed class Subscriber<T> extends AbstractRegistration {
         return sender;
     }
 
-    final void setFilter(final EventStreamFilter newFilter) {
-        this.filter = requireNonNull(newFilter);
+    final void setFilter(final EventFilter<T> newFilter) {
+        filter = requireNonNull(newFilter);
     }
 
     /**

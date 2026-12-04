@@ -10,7 +10,6 @@ package org.opendaylight.restconf.server.spi;
 import static java.util.Objects.requireNonNull;
 import static org.opendaylight.yang.svc.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.YangModuleInfoImpl.qnameOf;
 
-import com.google.common.annotations.Beta;
 import com.google.common.base.MoreObjects.ToStringHelper;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.util.concurrent.FutureCallback;
@@ -86,15 +85,6 @@ import org.slf4j.LoggerFactory;
  * Reference base class for {@link RestconfStream.Registry} implementations.
  */
 public abstract class AbstractRestconfStreamRegistry implements RestconfStream.Registry {
-    /**
-     * An Event Stream Filter.
-     */
-    @Beta
-    @NonNullByDefault
-    public interface EventStreamFilter {
-        boolean matches(EffectiveModelContext modelContext, Object event);
-    }
-
     @NonNullByDefault
     private sealed interface FilterImpl extends Immutable {
 
@@ -103,7 +93,6 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
         FilterExpression expr();
     }
 
-    // FIXME: merge with EventStreamFilter
     @NonNullByDefault
     private record InlineFilter(SubscriptionFilter.Definition spec, FilterExpression expr) implements FilterImpl {
         InlineFilter {

@@ -30,7 +30,6 @@ import org.opendaylight.netconf.databind.SubscriptionFilter;
 import org.opendaylight.restconf.server.api.EventStreamGetParams;
 import org.opendaylight.restconf.server.api.ServerRequest;
 import org.opendaylight.restconf.server.api.TransportSession;
-import org.opendaylight.restconf.server.spi.AbstractRestconfStreamRegistry.EventStreamFilter;
 import org.opendaylight.restconf.server.spi.Subscriber.Rfc8040Subscriber;
 import org.opendaylight.restconf.server.spi.Subscriber.Rfc8639Subscriber;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.Encoding;
@@ -541,7 +540,7 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
 
     @NonNullByDefault
     @Nullable Rfc8639Subscriber<T> addSubscriber(final Sender handler, final String receiverName, final QName encoding,
-            final EventFormatter<T> formatter, final @Nullable EventStreamFilter filter, final State state) {
+            final EventFormatter<T> formatter, final @Nullable EventFilter<T> filter, final State state) {
         return addSubscriber(new Rfc8639Subscriber<>(this, handler, formatter,
             filter != null ? filter : AcceptingEventFilter.instance(), receiverName, state));
     }
