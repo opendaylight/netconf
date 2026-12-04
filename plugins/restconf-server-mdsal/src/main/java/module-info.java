@@ -5,8 +5,12 @@
  * terms of the Eclipse Public License v1.0 which accompanies this distribution,
  * and is available at http://www.eclipse.org/legal/epl-v10.html
  */
+/**
+ * RESTCONF server implementation on top of MD-SAL.
+ */
 module org.opendaylight.restconf.server.mdsal {
     exports org.opendaylight.restconf.server.mdsal;
+    exports org.opendaylight.restconf.server.mdsal.dagger;
 
     requires transitive org.opendaylight.restconf.mdsal.spi;
     requires transitive org.opendaylight.restconf.server.api;
@@ -21,11 +25,12 @@ module org.opendaylight.restconf.server.mdsal {
     requires org.slf4j;
 
     // Annotation-only dependencies
-    requires static transitive java.annotation;
-    requires static transitive javax.inject;
     requires static transitive org.eclipse.jdt.annotation;
     requires static com.github.spotbugs.annotations;
     requires static com.google.errorprone.annotations;
+    requires static dagger;
+    requires static javax.inject;
+    requires static jakarta.inject;
     requires static org.osgi.annotation.bundle;
     requires static org.osgi.service.component.annotations;
 }
