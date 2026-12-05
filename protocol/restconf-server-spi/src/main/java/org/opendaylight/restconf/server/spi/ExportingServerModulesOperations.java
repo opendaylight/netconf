@@ -10,7 +10,7 @@ package org.opendaylight.restconf.server.spi;
 import static java.util.Objects.requireNonNull;
 
 import com.google.common.io.CharSource;
-import java.util.Optional;
+import java.util.Objects;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 import org.opendaylight.restconf.server.api.ModulesGetResult;
@@ -57,8 +57,8 @@ public final class ExportingServerModulesOperations implements ServerModulesOper
             final BiFunction<ModuleEffectiveStatement, SubmoduleEffectiveStatement, CharSource> submoduleCtor) {
         // If the source identifies a module, things are easy
         final var name = source.name().getLocalName();
-        final var optRevision = Optional.ofNullable(source.revision());
-        final var optModule = modelContext.findModule(name, optRevision);
+        final var revision = source.revision();
+        final var optModule = modelContext.findModule(name, revision);
         if (optModule.isPresent()) {
             request.completeWith(new ModulesGetResult(
                 moduleCtor.apply(optModule.orElseThrow().asEffectiveStatement())));
@@ -68,7 +68,8 @@ public final class ExportingServerModulesOperations implements ServerModulesOper
         // The source could be a submodule, which we need to hunt down
         for (var module : modelContext.getModules()) {
             for (var submodule : module.getSubmodules()) {
-                if (name.equals(submodule.getName()) && optRevision.equals(submodule.getRevision())) {
+                if (name.equals(submodule.getName())
+                    && Objects.equals(revision, submodule.getQNameModule().revision())) {
                     request.completeWith(new ModulesGetResult(submoduleCtor.apply(module.asEffectiveStatement(),
                         submodule.asEffectiveStatement())));
                     return;
@@ -77,7 +78,9 @@ public final class ExportingServerModulesOperations implements ServerModulesOper
         }
 
         final var sb = new StringBuilder().append("Source ").append(source.name().getLocalName());
-        optRevision.ifPresent(rev -> sb.append('@').append(rev));
+        if (revision != null) {
+            sb.append('@').append(revision);
+        }
         sb.append(" not found");
         request.failWith(new RequestException(ErrorType.APPLICATION, ErrorTag.DATA_MISSING, sb.toString()));
     }
