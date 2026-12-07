@@ -91,6 +91,24 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "e866f69f_7dae1dbb",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 7
+      },
+      "lineNbr": 18,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-07T12:26:15Z",
+      "side": 1,
+      "message": "This catch covers only IllegalStateException, but tryDecode() can also throw IllegalArgumentException from Netty.\n\naggregateChunks() calls chunk.addComponent(). CompositeByteBuf.addComponent0() has an overflow check:\n\ncheckForOverflow(capacity(), readableBytes)\n  -\u003e IllegalArgumentException(\"Can\u0027t increase by ... as capacity(...) would overflow 2147483647\")\n\ncheckChunkSize() limits each chunk, but nothing limits how many chunks one message has. A peer that keeps sending \\n#4096\\n... without \\n##\\n makes chunk grow past Integer.MAX_VALUE. When that happens:\n\n- addComponent0() releases only the new piece.\n- resetDecoder() is skipped, so chunk keeps up to 2 GiB of earlier components.\n- state stays at DATA.\n\nThat memory is only freed later, in handlerRemoved0().\n\nPlease don\u0027t widen the catch to RuntimeException (checkstyle IllegalCatch). Turn the overflow into our own framing error instead, so that the IllegalStateException-only catch covers every case:\n\nprivate void aggregateChunks(final ByteBuf newChunk) {\n    final var size \u003d newChunk.readableBytes();\n    if (chunk.writerIndex() \u003e Integer.MAX_VALUE - size) {\n        newChunk.release();\n        throw new IllegalStateException(\"Message size exceeds \" + Integer.MAX_VALUE);\n    }\n    chunk.addComponent(true, newChunk);\n}\n\naddComponent(true, ...) also updates the writerIndex, so the manual writerIndex() fix-up can go.\n\nA configurable maximum message size, well below 2 GiB, would be even better. That could be a follow-up under NETCONF-1694.",
+      "parentUuid": "01c256d9_a84cc783",
+      "revId": "86fa67b02fbd277d198b180c275d88fdfbbd7349",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "ab1e4a43_4f5eed30",
         "filename": "protocol/netconf-codec/src/test/java/org/opendaylight/netconf/codec/ChunkedFrameDecoderTest.java",
         "patchSetId": 7
