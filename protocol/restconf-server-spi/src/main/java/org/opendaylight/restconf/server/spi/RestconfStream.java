@@ -197,7 +197,7 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
          * @throws NullPointerException if {@code request}, {@code id} or {@code filter} is {@code null}
          */
         @NonNullByDefault
-        void modifySubscription(ServerRequest<Subscription> request, Uint32 id, SubscriptionFilter filter,
+        void modifySubscription(ServerRequest<Subscription<?>> request, Uint32 id, SubscriptionFilter filter,
                 @Nullable Instant stopTime);
 
         /**
@@ -206,14 +206,16 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
          * @param id subscription ID
          * @return A {@link Subscription}, or {@code null} if the stream with specified name does not exist.
          */
-        @Nullable Subscription lookupSubscription(Uint32 id);
+        @Nullable Subscription<?> lookupSubscription(Uint32 id);
     }
 
     /**
      * A handle to a RFC8639 subscription.
+     *
+     * @param <E> Type of processed events
      */
     @Beta
-    public abstract static class Subscription {
+    public abstract static class Subscription<E> {
         @SuppressFBWarnings(value = "UWF_UNWRITTEN_FIELD",
             justification = "https://github.com/spotbugs/spotbugs/issues/2749")
         private volatile QName terminated;
