@@ -16,6 +16,24 @@
       "message": "Please move this method at bottom of this class.",
       "revId": "ec82207b156c47beb2f0765cac466e47416dc5b4",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "450ffbfa_7c7348a2",
+        "filename": "protocol/restconf-server/src/main/java/org/opendaylight/restconf/server/RestconfSession.java",
+        "patchSetId": 8
+      },
+      "lineNbr": 88,
+      "author": {
+        "id": 9173
+      },
+      "writtenOn": "2026-12-07T12:18:42Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "3c1c724f_de9983b3",
+      "revId": "ec82207b156c47beb2f0765cac466e47416dc5b4",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }

@@ -22,6 +22,30 @@
       },
       "revId": "e41f71dcd5ebf00df9a66645527f2e239da635a2",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "f7f4d400_8d1b7d22",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/Http1RequestDispatcher.java",
+        "patchSetId": 8
+      },
+      "lineNbr": 116,
+      "author": {
+        "id": 9173
+      },
+      "writtenOn": "2026-12-07T12:18:42Z",
+      "side": 0,
+      "message": "Done",
+      "parentUuid": "9037438f_52ab9231",
+      "range": {
+        "startLine": 115,
+        "startChar": 4,
+        "endLine": 116,
+        "endChar": 111
+      },
+      "revId": "e41f71dcd5ebf00df9a66645527f2e239da635a2",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
