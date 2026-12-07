@@ -3,6 +3,23 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "e7c5ae3e_362082f0",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 46
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-07T17:50:01Z",
+      "side": 1,
+      "message": "Four separate changes in one commit: (1) moving ResponseHandler out to\n  SseStreamHandler, (2) the line buffering and HTTP/1 leak fix, (3) the\n  SseUtils colon fix, (4) the new HTTP/3 service. Mixing a refactor with\n  behaviour changes goes against the \"one logical change per commit\"\n  convention.",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "af2316de_3486b859",
         "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/ClientHttp1SseHandler.java",
         "patchSetId": 46
