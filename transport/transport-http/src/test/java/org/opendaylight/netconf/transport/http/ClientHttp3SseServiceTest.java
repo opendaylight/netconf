@@ -42,7 +42,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.opendaylight.netconf.transport.api.TransportChannelListener;
 import org.opendaylight.netconf.transport.tcp.BootstrapFactory;
-import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev260717.http3.client.grouping.quic.under.http.quic.quic.QuicClientParametersBuilder;
+import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev261207.http3.client.grouping.quic.under.http.QuicClientParametersBuilder;
 
 /**
  * Tests {@link ClientHttp3SseService} against a plain Netty HTTP/3 server, which streams an SSE event every 20 ms.
