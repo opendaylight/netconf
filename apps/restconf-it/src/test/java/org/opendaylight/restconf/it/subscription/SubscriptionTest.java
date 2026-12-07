@@ -92,7 +92,7 @@ public class SubscriptionTest extends AbstractNotificationSubscriptionTest {
      * @param stopTime expected stop time
      * @param sentRecords number of expected sent notifications
      */
-    private static void validateToOperationalOutput(final RestconfStream.Subscription subscription,
+    private static void validateToOperationalOutput(final RestconfStream.Subscription<?> subscription,
             final Instant stopTime, final int sentRecords) {
         final var receivers = subscription.receiversNames();
         assertEquals(3, receivers.size());
