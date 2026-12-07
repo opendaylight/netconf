@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "00b82e7b_d8d461a6",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-07T17:04:27Z",
+      "side": 1,
+      "message": "IIRC we have augmenting something similar to this model, since we have NETCONF 13 we can maybe change revision...",
+      "revId": "375ffa5afadf404781cbb2c58b2d18245db3cefd",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
