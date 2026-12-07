@@ -27,10 +27,7 @@ import org.opendaylight.yangtools.yang.common.Uint32;
  */
 @VisibleForTesting
 public abstract class Rfc8639Subscription<T> extends RestconfStream.Subscription<T> {
-    private final @NonNull RestconfStream<T> stream;
-    private final @NonNull Uint32 id;
     private final @NonNull QName encoding;
-    private final @NonNull String receiverName;
     private final @NonNull TransportSession session;
 
     private @NonNull SubscriptionState state = SubscriptionState.ACTIVE;
@@ -38,32 +35,15 @@ public abstract class Rfc8639Subscription<T> extends RestconfStream.Subscription
 
     Rfc8639Subscription(final Uint32 id, final QName encoding, final RestconfStream<T> stream,
             final String receiverName, final TransportSession session, final @Nullable Instant stopTime) {
-        this.id = requireNonNull(id);
+        super(stream, id, receiverName);
         this.encoding = requireNonNull(encoding);
-        this.stream = requireNonNull(stream);
-        this.receiverName = requireNonNull(receiverName);
         this.session = requireNonNull(session);
         this.stopTime = stopTime;
     }
 
     @Override
-    public final Uint32 id() {
-        return id;
-    }
-
-    @Override
     public final QName encoding() {
         return encoding;
-    }
-
-    @Override
-    public final String streamName() {
-        return stream.name();
-    }
-
-    @Override
-    public final String receiverName() {
-        return receiverName;
     }
 
     @Override
@@ -79,13 +59,6 @@ public abstract class Rfc8639Subscription<T> extends RestconfStream.Subscription
     @Override
     public final @Nullable Instant stopTime() {
         return stopTime;
-    }
-
-    /**
-     * {@return the {@link RestconfStream}}
-     */
-    final @NonNull RestconfStream<T> stream() {
-        return stream;
     }
 
     @Override
@@ -114,10 +87,10 @@ public abstract class Rfc8639Subscription<T> extends RestconfStream.Subscription
 
     @Override
     protected final ToStringHelper addToStringAttributes(final ToStringHelper helper) {
-        helper.add("id", id)
+        helper.add("id", id())
             .add("encoding", encoding)
             .add("stream", streamName())
-            .add("receiver", receiverName)
+            .add("receiver", receiverName())
             .add("filter", filterSpec());
         if (stopTime != null) {
             helper.add("stopTime", stopTime);
