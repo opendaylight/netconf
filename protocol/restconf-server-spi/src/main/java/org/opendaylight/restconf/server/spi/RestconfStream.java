@@ -543,9 +543,9 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
     }
 
     @NonNullByDefault
-    @Nullable Rfc8639Subscriber<T> addSubscriber(final Sender handler, final String receiverName, final QName encoding,
+    @Nullable Rfc8639Receiver<T> addSubscriber(final Sender handler, final String receiverName, final QName encoding,
             final EventFormatter<T> formatter, final @Nullable EventFilter<T> filter, final State state) {
-        return addSubscriber(new Rfc8639Subscriber<>(handler, formatter,
+        return addSubscriber(new Rfc8639Receiver<>(handler, formatter,
             filter != null ? filter : AcceptingEventFilter.instance(), receiverName, state));
     }
 

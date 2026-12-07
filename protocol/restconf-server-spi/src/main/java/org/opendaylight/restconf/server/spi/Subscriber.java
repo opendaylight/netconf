@@ -18,7 +18,7 @@ import org.eclipse.jdt.annotation.Nullable;
  * @param <T> event type
  */
 @NonNullByDefault
-abstract sealed class Subscriber<T> permits Rfc8040Subscriber, Rfc8639Subscriber {
+abstract sealed class Subscriber<T> permits Rfc8040Subscriber, Rfc8639Receiver {
     private final EventFormatter<T> formatter;
 
     Subscriber(final EventFormatter<T> formatter) {
