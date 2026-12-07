@@ -7,8 +7,6 @@
  */
 package org.opendaylight.restconf.server.spi;
 
-import static java.util.Objects.requireNonNull;
-
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 
@@ -19,17 +17,10 @@ import org.eclipse.jdt.annotation.Nullable;
  */
 @NonNullByDefault
 abstract sealed class Subscriber<T> permits Rfc8040Subscriber, Rfc8639Receiver {
-    private final EventFormatter<T> formatter;
-
-    Subscriber(final EventFormatter<T> formatter) {
-        this.formatter = requireNonNull(formatter);
-    }
 
     abstract EventFilter<T> filter();
 
-    final EventFormatter<T> formatter() {
-        return formatter;
-    }
+    abstract EventFormatter<T> formatter();
 
     /**
      * Method to send data message to subscriber.

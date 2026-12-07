@@ -24,8 +24,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * A {@link Subscriber} established via the <a href="https://www.rfc-editor.org/rfc/rfc8639#section-2.6">RFC8639</a>
- * mechanism.
+ * A receiver established via the <a href="https://www.rfc-editor.org/rfc/rfc8639#section-2.6">RFC8639</a> mechanism.
  *
  * @param <T> event type
  */
@@ -46,6 +45,7 @@ final class Rfc8639Receiver<T> extends Subscriber<T> {
         }
     }
 
+    private final EventFormatter<T> formatter;
     private final String receiverName;
     private final Sender sender;
 
@@ -59,8 +59,8 @@ final class Rfc8639Receiver<T> extends Subscriber<T> {
 
     Rfc8639Receiver(final Sender sender, final EventFormatter<T> formatter, final EventFilter<T> filter,
             final String receiverName, final State receiverState) {
-        super(formatter);
         this.sender = requireNonNull(sender);
+        this.formatter = requireNonNull(formatter);
         this.receiverName = requireNonNull(receiverName);
         this.receiverState = requireNonNull(receiverState);
         this.filter = requireNonNull(filter);
@@ -69,6 +69,11 @@ final class Rfc8639Receiver<T> extends Subscriber<T> {
     @Override
     EventFilter<T> filter() {
         return filter;
+    }
+
+    @Override
+    EventFormatter<T> formatter() {
+        return formatter;
     }
 
     void setFilter(final EventFilter<T> newFilter) {

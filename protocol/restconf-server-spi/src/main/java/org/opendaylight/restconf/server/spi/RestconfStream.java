@@ -533,7 +533,7 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
 
         // Lockless add of a subscriber. If we observe a null this stream is dead before the new subscriber could be
         // added.
-        final var added = addSubscriber(new Rfc8040Subscriber<>(handler, formatter, filter));
+        final var added = addSubscriber(new Rfc8040Subscriber<>(formatter, filter, handler));
         return added == null ? null : new AbstractRegistration() {
             @Override
             protected void removeRegistration() {

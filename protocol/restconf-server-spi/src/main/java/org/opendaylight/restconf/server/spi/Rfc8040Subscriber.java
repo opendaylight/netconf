@@ -21,18 +21,24 @@ import org.opendaylight.restconf.server.spi.RestconfStream.Sender;
  */
 @NonNullByDefault
 final class Rfc8040Subscriber<T> extends Subscriber<T> {
-    private final Sender sender;
+    private final EventFormatter<T> formatter;
     private final EventFilter<T> filter;
+    private final Sender sender;
 
-    Rfc8040Subscriber(final Sender sender, final EventFormatter<T> formatter, final EventFilter<T> filter) {
-        super(formatter);
-        this.sender = requireNonNull(sender);
+    Rfc8040Subscriber(final EventFormatter<T> formatter, final EventFilter<T> filter, final Sender sender) {
+        this.formatter = requireNonNull(formatter);
         this.filter = requireNonNull(filter);
+        this.sender = requireNonNull(sender);
     }
 
     @Override
     EventFilter<T> filter() {
         return filter;
+    }
+
+    @Override
+    EventFormatter<T> formatter() {
+        return formatter;
     }
 
     @Override
