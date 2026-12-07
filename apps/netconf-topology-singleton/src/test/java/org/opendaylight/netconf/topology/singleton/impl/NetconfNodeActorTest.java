@@ -29,6 +29,7 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.opendaylight.mdsal.common.api.LogicalDatastoreType.CONFIGURATION;
 import static org.opendaylight.mdsal.common.api.LogicalDatastoreType.OPERATIONAL;
@@ -90,12 +91,22 @@ import org.opendaylight.netconf.topology.singleton.impl.utils.ClusteringActionEx
 import org.opendaylight.netconf.topology.singleton.impl.utils.ClusteringRpcException;
 import org.opendaylight.netconf.topology.singleton.impl.utils.NetconfTopologySetup;
 import org.opendaylight.netconf.topology.singleton.messages.AskForMasterMountPoint;
+import org.opendaylight.netconf.topology.singleton.messages.ContainerNodeMessage;
 import org.opendaylight.netconf.topology.singleton.messages.CreateInitialMasterActorData;
 import org.opendaylight.netconf.topology.singleton.messages.MasterActorDataInitialized;
+import org.opendaylight.netconf.topology.singleton.messages.NormalizedNodeMessage;
 import org.opendaylight.netconf.topology.singleton.messages.NotMasterException;
 import org.opendaylight.netconf.topology.singleton.messages.RefreshSetupMasterActorData;
 import org.opendaylight.netconf.topology.singleton.messages.RegisterMountPoint;
+import org.opendaylight.netconf.topology.singleton.messages.SchemaPathMessage;
 import org.opendaylight.netconf.topology.singleton.messages.UnregisterSlaveMountPoint;
+import org.opendaylight.netconf.topology.singleton.messages.action.InvokeActionMessage;
+import org.opendaylight.netconf.topology.singleton.messages.netconf.NetconfDataTreeServiceRequest;
+import org.opendaylight.netconf.topology.singleton.messages.rpc.InvokeRpcMessage;
+import org.opendaylight.netconf.topology.singleton.messages.transactions.EmptyResultResponse;
+import org.opendaylight.netconf.topology.singleton.messages.transactions.NewReadTransactionRequest;
+import org.opendaylight.netconf.topology.singleton.messages.transactions.NewReadWriteTransactionRequest;
+import org.opendaylight.netconf.topology.singleton.messages.transactions.NewWriteTransactionRequest;
 import org.opendaylight.restconf.api.QueryParameters;
 import org.opendaylight.restconf.api.query.ContentParam;
 import org.opendaylight.restconf.api.query.DepthParam;
@@ -761,6 +772,68 @@ class NetconfNodeActorTest extends AbstractBaseSchemasTest {
         verify(dataStoreService, timeout(1000)).replace(emptyPath, contNode);
         // FIXME: commit should not be called after unsuccessful replace operation.
         verify(dataStoreService, timeout(1000)).commit();
+    }
+
+    @Test
+    void testNetconfDataTreeServiceRequestBeforeMasterInitialized() {
+        // Without master data there is no dataStoreService to back the actor with.
+        masterRef.tell(new NetconfDataTreeServiceRequest(), testKit.getRef());
+        final var notMaster = testKit.expectMsgClass(Failure.class);
+        assertInstanceOf(NotMasterException.class, notMaster.cause());
+
+        initializeMaster(List.of());
+        masterRef.tell(new NetconfDataTreeServiceRequest(), testKit.getRef());
+        assertInstanceOf(ActorRef.class, testKit.expectMsgClass(Success.class).status());
+    }
+
+    @Test
+    void testNewTransactionRequestsBeforeMasterInitialized() {
+        // Without master data there is no deviceDataBroker to back a transaction with.
+        final var requests = List.of(new NewReadTransactionRequest(), new NewWriteTransactionRequest(),
+            new NewReadWriteTransactionRequest());
+        for (var request : requests) {
+            masterRef.tell(request, testKit.getRef());
+            final var notMaster = testKit.expectMsgClass(Failure.class);
+            assertInstanceOf(NotMasterException.class, notMaster.cause(), request.toString());
+        }
+        verifyNoInteractions(mockDOMDataBroker);
+
+        doReturn(mock(DOMDataTreeReadTransaction.class)).when(mockDOMDataBroker).newReadOnlyTransaction();
+        doReturn(mock(DOMDataTreeWriteTransaction.class)).when(mockDOMDataBroker).newWriteOnlyTransaction();
+        doReturn(mock(DOMDataTreeReadWriteTransaction.class)).when(mockDOMDataBroker).newReadWriteTransaction();
+        initializeMaster(List.of());
+        for (var request : requests) {
+            masterRef.tell(request, testKit.getRef());
+            assertInstanceOf(ActorRef.class, testKit.expectMsgClass(Success.class).status(), request.toString());
+        }
+    }
+
+    @Test
+    void testRpcAndActionRequestsBeforeMasterInitialized() {
+        // Without master data there are no device RPC and action services to invoke.
+        final var qname = QName.create("test", "2019-08-16", "TestQname");
+        final var input = ImmutableNodes.newContainerBuilder().withNodeIdentifier(new NodeIdentifier(qname)).build();
+        final var requests = List.of(
+            new InvokeRpcMessage(new SchemaPathMessage(qname), new NormalizedNodeMessage(YangInstanceIdentifier.of(),
+                input)),
+            new InvokeActionMessage(new SchemaPathMessage(Absolute.of(qname)), new ContainerNodeMessage(input),
+                DOMDataTreeIdentifier.of(OPERATIONAL, YangInstanceIdentifier.of(qname))));
+        for (var request : requests) {
+            masterRef.tell(request, testKit.getRef());
+            final var notMaster = testKit.expectMsgClass(Failure.class);
+            assertInstanceOf(NotMasterException.class, notMaster.cause(), request.toString());
+        }
+        verifyNoInteractions(mockRpc, mockDOMActionService);
+
+        doReturn(mockDOMRpcService).when(mockRpc).domRpcService();
+        doReturn(FluentFutures.immediateNullFluentFuture()).when(mockDOMRpcService).invokeRpc(any(), any());
+        doReturn(FluentFutures.immediateNullFluentFuture()).when(mockDOMActionService)
+            .invokeAction(any(), any(), any());
+        initializeMaster(List.of());
+        for (var request : requests) {
+            masterRef.tell(request, testKit.getRef());
+            testKit.expectMsgClass(EmptyResultResponse.class);
+        }
     }
 
     private ActorRef registerSlaveMountPoint() {

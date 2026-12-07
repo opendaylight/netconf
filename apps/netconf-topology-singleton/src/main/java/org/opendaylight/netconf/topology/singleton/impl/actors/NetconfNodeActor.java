@@ -141,6 +141,15 @@ public class NetconfNodeActor extends AbstractUntypedActor {
             }
         } else if (message instanceof YangTextSchemaSourceRequest yangTextSchemaSourceRequest) { // master
             sendYangTextSchemaSourceProxy(yangTextSchemaSourceRequest.getSourceIdentifier(), sender());
+        } else if (deviceDataBroker == null && (message instanceof NewReadTransactionRequest
+                || message instanceof NewWriteTransactionRequest
+                || message instanceof NewReadWriteTransactionRequest
+                || message instanceof InvokeRpcMessage
+                || message instanceof InvokeActionMessage)) {
+            // only master contains reference to deviceDataBroker, which is set together with readTxActor and the
+            // device's RPC and action services, never serve a transaction, RPC or action without them
+            LOG.warn("{}: Received {} but we don't appear to be the master", id, message);
+            sender().tell(new Failure(new NotMasterException(self())), self());
         } else if (message instanceof NewReadTransactionRequest) { // master
             sender().tell(new Success(readTxActor), self());
         } else if (message instanceof NewWriteTransactionRequest) { // master
@@ -176,10 +185,16 @@ public class NetconfNodeActor extends AbstractUntypedActor {
             actorResponseWaitTime = refreshSlave.getActorResponseWaitTime();
             id = refreshSlave.getId();
             schemaProvider = refreshSlave.getSetup().getDeviceSchemaProvider();
-        } else if (message instanceof NetconfDataTreeServiceRequest) {
-            final var netconfActor = context().actorOf(NetconfDataTreeServiceActor.props(dataStoreService,
-                writeTxIdleTimeout));
-            sender().tell(new Success(netconfActor), self());
+        } else if (message instanceof NetconfDataTreeServiceRequest) { // master
+            // only master contains reference to dataStoreService, never create an actor without it
+            if (dataStoreService != null) {
+                final var netconfActor = context().actorOf(NetconfDataTreeServiceActor.props(dataStoreService,
+                    writeTxIdleTimeout));
+                sender().tell(new Success(netconfActor), self());
+            } else {
+                LOG.warn("{}: Received {} but we don't appear to be the master", id, message);
+                sender().tell(new Failure(new NotMasterException(self())), self());
+            }
         }
     }
 
