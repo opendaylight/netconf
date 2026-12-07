@@ -29,18 +29,18 @@ import org.slf4j.LoggerFactory;
  *
  * @param <T> event type
  */
-// FIXME: this really is a 'receiver' and the 'Subscriber' part should be held by Subscription
+// FIXME: do not implement subscriber and update documentation
 @NonNullByDefault
-final class Rfc8639Subscriber<T> extends Subscriber<T> {
-    private static final Logger LOG = LoggerFactory.getLogger(Rfc8639Subscriber.class);
+final class Rfc8639Receiver<T> extends Subscriber<T> {
+    private static final Logger LOG = LoggerFactory.getLogger(Rfc8639Receiver.class);
     private static final VarHandle EER_VH;
     private static final VarHandle SER_VH;
 
     static {
         final var lookup = MethodHandles.lookup();
         try {
-            EER_VH = lookup.findVarHandle(Rfc8639Subscriber.class, "excludedEventRecords", long.class);
-            SER_VH = lookup.findVarHandle(Rfc8639Subscriber.class, "sentEventRecords", long.class);
+            EER_VH = lookup.findVarHandle(Rfc8639Receiver.class, "excludedEventRecords", long.class);
+            SER_VH = lookup.findVarHandle(Rfc8639Receiver.class, "sentEventRecords", long.class);
         } catch (NoSuchFieldException | IllegalAccessException e) {
             throw new ExceptionInInitializerError(e);
         }
@@ -57,7 +57,7 @@ final class Rfc8639Subscriber<T> extends Subscriber<T> {
     @SuppressFBWarnings(value = "UUF_UNUSED_FIELD")
     private long sentEventRecords;
 
-    Rfc8639Subscriber(final Sender sender, final EventFormatter<T> formatter, final EventFilter<T> filter,
+    Rfc8639Receiver(final Sender sender, final EventFormatter<T> formatter, final EventFilter<T> filter,
             final String receiverName, final State receiverState) {
         super(formatter);
         this.sender = requireNonNull(sender);
