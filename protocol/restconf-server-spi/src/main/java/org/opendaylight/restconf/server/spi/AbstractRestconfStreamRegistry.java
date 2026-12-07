@@ -122,8 +122,6 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
      */
     private final class DynSubscription<E> extends Rfc8639Subscription<E> {
         private final Set<Rfc8639Receiver<E>> receivers = ConcurrentHashMap.newKeySet();
-        private final @NonNull EventFilterFactory<E> filterFactory;
-        private final @NonNull EventFormatter<E> eventFormatter;
 
         private @Nullable EventFilter<E> eventFilter;
         private @Nullable FilterImpl filter;
@@ -131,11 +129,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
         DynSubscription(final Uint32 id, final QName encoding, final RestconfStream<E> stream,
                 final String receiverName, final TransportSession session, final @Nullable FilterImpl filter,
                 final @Nullable Instant stopTime) throws UnsupportedEncodingException {
-            super(id, encoding, stream, receiverName, session, stopTime);
-
-            final var tmp = stream.getFactory(encoding);
-            eventFormatter = tmp.getFormatter(TextParameters.EMPTY);
-            filterFactory = tmp;
+            super(stream, encoding, id, receiverName, session, stopTime);
             setFilter(filter);
         }
 

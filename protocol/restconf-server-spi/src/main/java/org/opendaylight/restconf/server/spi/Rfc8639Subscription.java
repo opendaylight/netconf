@@ -10,11 +10,10 @@ package org.opendaylight.restconf.server.spi;
 import static java.util.Objects.requireNonNull;
 
 import com.google.common.annotations.VisibleForTesting;
-import com.google.common.base.MoreObjects.ToStringHelper;
+import java.io.UnsupportedEncodingException;
 import java.time.Instant;
 import org.eclipse.jdt.annotation.NonNull;
 import org.eclipse.jdt.annotation.Nullable;
-import org.opendaylight.netconf.databind.SubscriptionFilter;
 import org.opendaylight.restconf.server.api.TransportSession;
 import org.opendaylight.restconf.server.spi.RestconfStream.SubscriptionState;
 import org.opendaylight.yangtools.yang.common.QName;
@@ -27,23 +26,17 @@ import org.opendaylight.yangtools.yang.common.Uint32;
  */
 @VisibleForTesting
 public abstract class Rfc8639Subscription<E> extends RestconfStream.Subscription<E> {
-    private final @NonNull QName encoding;
     private final @NonNull TransportSession session;
 
     private @NonNull SubscriptionState state = SubscriptionState.ACTIVE;
     private @Nullable Instant stopTime;
 
-    Rfc8639Subscription(final Uint32 id, final QName encoding, final RestconfStream<E> stream,
-            final String receiverName, final TransportSession session, final @Nullable Instant stopTime) {
-        super(stream, id, receiverName);
-        this.encoding = requireNonNull(encoding);
+    Rfc8639Subscription(final RestconfStream<E> stream, final QName encoding, final Uint32 id,
+            final String receiverName, final TransportSession session, final @Nullable Instant stopTime)
+                throws UnsupportedEncodingException {
+        super(stream, encoding, id, receiverName);
         this.session = requireNonNull(session);
         this.stopTime = stopTime;
-    }
-
-    @Override
-    public final QName encoding() {
-        return encoding;
     }
 
     @Override
@@ -69,8 +62,6 @@ public abstract class Rfc8639Subscription<E> extends RestconfStream.Subscription
         state = newState;
     }
 
-    abstract SubscriptionFilter.@Nullable Definition filterSpec();
-
     @Override
     protected void stopTimeReached()  {
         if (state != SubscriptionState.END) {
@@ -84,17 +75,4 @@ public abstract class Rfc8639Subscription<E> extends RestconfStream.Subscription
     }
 
     abstract void stopTimeRemoveSubscription();
-
-    @Override
-    protected final ToStringHelper addToStringAttributes(final ToStringHelper helper) {
-        helper.add("id", id())
-            .add("encoding", encoding)
-            .add("stream", streamName())
-            .add("receiver", receiverName())
-            .add("filter", filterSpec());
-        if (stopTime != null) {
-            helper.add("stopTime", stopTime);
-        }
-        return super.addToStringAttributes(helper);
-    }
 }
