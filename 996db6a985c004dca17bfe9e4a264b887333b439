@@ -20,6 +20,23 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "a11d40ff_95142f06",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 46
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-07T17:56:16Z",
+      "side": 1,
+      "message": "Finding: Fields without @NonNull\nI cited: SseStreamHandler.java:570-573 ❌\nCorrect location: SseStreamHandler.java:36-39\n────────────────────────────────────────\nFinding: handlerRemoved no longer abstract\nI cited: ClientHttp1SseHandler.java:175\nCorrect location: ✅ correct\n────────────────────────────────────────\nFinding: Failure reported twice\nI cited: ClientHttp3SseService.java:369-370 ❌\nCorrect location: ClientHttp3SseService.java:76-77",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "af2316de_3486b859",
         "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/ClientHttp1SseHandler.java",
         "patchSetId": 46
