@@ -86,6 +86,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "17851f1c_b4475790",
+        "filename": "apps/restconf-it/src/test/java/org/opendaylight/restconf/it/server/StreamingRequestE2ETest.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 101,
+      "author": {
+        "id": 9173
+      },
+      "writtenOn": "2026-12-07T12:18:33Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "b50846ab_2a99c9c2",
+      "revId": "c20fa69e1f6b7f40b36fef05ea525ff618414380",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "99879e94_049ce904",
@@ -103,6 +121,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "73eafeb5_68b69b9e",
+        "filename": "transport/transport-http/src/test/java/org/opendaylight/netconf/transport/http/Http1StreamingIntegrationTest.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 272,
+      "author": {
+        "id": 9173
+      },
+      "writtenOn": "2026-12-07T12:18:33Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "99879e94_049ce904",
+      "revId": "c20fa69e1f6b7f40b36fef05ea525ff618414380",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "c5afbe21_797887aa",
@@ -116,6 +152,24 @@
       "writtenOn": "2026-11-26T08:36:44Z",
       "side": 1,
       "message": "Please move this method below the test methods.",
+      "revId": "c20fa69e1f6b7f40b36fef05ea525ff618414380",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "1de0165e_579737af",
+        "filename": "transport/transport-http/src/test/java/org/opendaylight/netconf/transport/http/Http1StreamingIntegrationTest.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 645,
+      "author": {
+        "id": 9173
+      },
+      "writtenOn": "2026-12-07T12:18:33Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "c5afbe21_797887aa",
       "revId": "c20fa69e1f6b7f40b36fef05ea525ff618414380",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -143,6 +197,30 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "b8948c3b_6c571f0d",
+        "filename": "transport/transport-http/src/test/java/org/opendaylight/netconf/transport/http/Http1StreamingPipelineTest.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 60,
+      "author": {
+        "id": 9173
+      },
+      "writtenOn": "2026-12-07T12:18:33Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "b50bedeb_a471dd16",
+      "range": {
+        "startLine": 60,
+        "startChar": 11,
+        "endLine": 60,
+        "endChar": 38
+      },
+      "revId": "c20fa69e1f6b7f40b36fef05ea525ff618414380",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "952d5b49_15f293b3",
@@ -156,6 +234,24 @@
       "writtenOn": "2026-11-26T08:36:44Z",
       "side": 1,
       "message": "This class builds the same server pipeline as Http1StreamingIntegrationTest (HTTPScheme.initializeServerPipeline() plus PipelinedHTTPServerSession), only fed by EmbeddedChannel.writeInbound() instead of a socket. Several scenarios are tested in both, e.g. clientDisconnectWakesBlockedConsumer vs clientDisconnectFailsPendingUpload, or chunkedBodyOverLimitIsRejectedWith413 vs chunkedUploadOverLimitIsRejectedWith413. What does each class cover that the other does not? If the difference is only the transport, could the duplicated scenarios stay in one of them?",
+      "revId": "c20fa69e1f6b7f40b36fef05ea525ff618414380",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "b5b6bab1_a053d189",
+        "filename": "transport/transport-http/src/test/java/org/opendaylight/netconf/transport/http/Http1StreamingPipelineTest.java",
+        "patchSetId": 5
+      },
+      "lineNbr": 72,
+      "author": {
+        "id": 9173
+      },
+      "writtenOn": "2026-12-07T12:18:33Z",
+      "side": 1,
+      "message": "I removed the duplicate blocked-reader disconnect and standalone 413 tests from Http1StreamingIntegrationTest. Http1StreamingPipelineTest keeps those cases because EmbeddedChannel lets us wait until the reader is blocked, inspect buffer release immediately, and verify that a rejected upload produces only one response.\nHttp1StreamingIntegrationTest keeps the cases that exercise real connections, including TLS, connection reuse and closure, and concurrent uploads. It still checks that a 413 closes the offending connection while uploads on other connections complete.",
+      "parentUuid": "952d5b49_15f293b3",
       "revId": "c20fa69e1f6b7f40b36fef05ea525ff618414380",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
