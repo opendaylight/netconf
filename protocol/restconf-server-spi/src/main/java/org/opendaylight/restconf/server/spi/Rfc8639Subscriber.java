@@ -49,18 +49,30 @@ final class Rfc8639Subscriber<T> extends Subscriber<T> {
     private final String receiverName;
     private final Sender sender;
 
+    private EventFilter<T> filter;
+    private State receiverState;
+
     @SuppressFBWarnings(value = "UUF_UNUSED_FIELD")
     private long excludedEventRecords;
     @SuppressFBWarnings(value = "UUF_UNUSED_FIELD")
     private long sentEventRecords;
-    private State receiverState;
 
     Rfc8639Subscriber(final Sender sender, final EventFormatter<T> formatter, final EventFilter<T> filter,
             final String receiverName, final State receiverState) {
-        super(formatter, filter);
+        super(formatter);
         this.sender = requireNonNull(sender);
         this.receiverName = requireNonNull(receiverName);
         this.receiverState = requireNonNull(receiverState);
+        this.filter = requireNonNull(filter);
+    }
+
+    @Override
+    EventFilter<T> filter() {
+        return filter;
+    }
+
+    void setFilter(final EventFilter<T> newFilter) {
+        filter = requireNonNull(newFilter);
     }
 
     /**
