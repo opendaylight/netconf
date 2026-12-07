@@ -510,9 +510,8 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
      * @throws UnsupportedEncodingException if {@code encoding} is not supported
      * @throws XPathExpressionException if requested filter is not valid
      */
-    @NonNullByDefault
-    public @Nullable Registration addSubscriber(final Sender handler, final QName encoding,
-            final EventStreamGetParams params) throws UnsupportedEncodingException, XPathExpressionException {
+    public @Nullable Registration addSubscriber(final @NonNull Sender handler, final @NonNull QName encoding,
+            final @NonNull EventStreamGetParams params) throws UnsupportedEncodingException, XPathExpressionException {
         final var factory = getFactory(encoding);
         final var startTime = params.startTime();
         if (startTime != null) {
