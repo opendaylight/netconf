@@ -11,7 +11,6 @@ import static java.util.Objects.requireNonNull;
 
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.opendaylight.restconf.server.spi.RestconfStream.Sender;
 
 /**
  * A single subscriber to an {@link RestconfStream}.
@@ -21,12 +20,10 @@ import org.opendaylight.restconf.server.spi.RestconfStream.Sender;
 @NonNullByDefault
 abstract sealed class Subscriber<T> permits Rfc8040Subscriber, Rfc8639Subscriber {
     private final EventFormatter<T> formatter;
-    private final Sender sender;
 
     private EventFilter<T> filter;
 
-    Subscriber(final Sender sender, final EventFormatter<T> formatter, final EventFilter<T> filter) {
-        this.sender = requireNonNull(sender);
+    Subscriber(final EventFormatter<T> formatter, final EventFilter<T> filter) {
         this.formatter = requireNonNull(formatter);
         this.filter = requireNonNull(filter);
     }
@@ -37,10 +34,6 @@ abstract sealed class Subscriber<T> permits Rfc8040Subscriber, Rfc8639Subscriber
 
     final EventFormatter<T> formatter() {
         return formatter;
-    }
-
-    final Sender sender() {
-        return sender;
     }
 
     final void setFilter(final EventFilter<T> newFilter) {
@@ -54,7 +47,5 @@ abstract sealed class Subscriber<T> permits Rfc8040Subscriber, Rfc8639Subscriber
      */
     abstract void sendDataMessage(@Nullable String data);
 
-    final void endOfStream() {
-        sender.endOfStream();
-    }
+    abstract void endOfStream();
 }

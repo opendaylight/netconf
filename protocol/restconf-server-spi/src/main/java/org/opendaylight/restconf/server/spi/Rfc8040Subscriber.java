@@ -7,6 +7,8 @@
  */
 package org.opendaylight.restconf.server.spi;
 
+import static java.util.Objects.requireNonNull;
+
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.opendaylight.restconf.server.spi.RestconfStream.Sender;
@@ -19,14 +21,22 @@ import org.opendaylight.restconf.server.spi.RestconfStream.Sender;
  */
 @NonNullByDefault
 final class Rfc8040Subscriber<T> extends Subscriber<T> {
+    private final Sender sender;
+
     Rfc8040Subscriber(final Sender sender, final EventFormatter<T> formatter, final EventFilter<T> filter) {
-        super(sender, formatter, filter);
+        super(formatter, filter);
+        this.sender = requireNonNull(sender);
     }
 
     @Override
     void sendDataMessage(final @Nullable String data) {
         if (data != null) {
-            sender().sendDataMessage(data);
+            sender.sendDataMessage(data);
         }
+    }
+
+    @Override
+    void endOfStream() {
+        sender.endOfStream();
     }
 }
