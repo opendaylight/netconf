@@ -17,6 +17,8 @@ import org.eclipse.jdt.annotation.Nullable;
 import org.opendaylight.restconf.server.spi.RestconfStream.Sender;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscriptions.subscription.receivers.Receiver;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscriptions.subscription.receivers.Receiver.State;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscriptions.subscription.receivers.ReceiverBuilder;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.yang.types.rev130715.ZeroBasedCounter64;
 import org.opendaylight.yangtools.yang.common.Uint64;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -27,6 +29,7 @@ import org.slf4j.LoggerFactory;
  *
  * @param <T> event type
  */
+// FIXME: this really is a 'receiver' and the 'Subscriber' part should be held by Subscription
 @NonNullByDefault
 final class Rfc8639Subscriber<T> extends Subscriber<T> {
     private static final Logger LOG = LoggerFactory.getLogger(Rfc8639Subscriber.class);
@@ -87,6 +90,15 @@ final class Rfc8639Subscriber<T> extends Subscriber<T> {
             vh = EER_VH;
         }
         vh.getAndAdd(this, 1L);
+    }
+
+    Receiver toOperational() {
+        return new ReceiverBuilder()
+            .setName(receiverName)
+            .setState(receiverState)
+            .setSentEventRecords(new ZeroBasedCounter64(sentEventRecords()))
+            .setExcludedEventRecords(new ZeroBasedCounter64(excludedEventRecords()))
+            .build();
     }
 
     String receiverName() {
