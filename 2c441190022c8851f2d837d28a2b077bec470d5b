@@ -18,6 +18,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "094a9121_88a46962",
+        "filename": "protocol/restconf-server/src/test/java/org/opendaylight/restconf/server/RestconfStreamingLifecycleTest.java",
+        "patchSetId": 8
+      },
+      "lineNbr": 106,
+      "author": {
+        "id": 9173
+      },
+      "writtenOn": "2026-12-07T12:18:45Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "8661cda4_1732c3f9",
+      "revId": "2c441190022c8851f2d837d28a2b077bec470d5b",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "33f21cf6_7724bc39",
@@ -31,6 +49,24 @@
       "writtenOn": "2026-11-25T13:34:54Z",
       "side": 1,
       "message": "first sentence\nempty line\n\u003cp\u003eparagraph",
+      "revId": "2c441190022c8851f2d837d28a2b077bec470d5b",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ae0f5f8c_6d7d91e0",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/Http1RequestDispatcher.java",
+        "patchSetId": 8
+      },
+      "lineNbr": 122,
+      "author": {
+        "id": 9173
+      },
+      "writtenOn": "2026-12-07T12:18:45Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "33f21cf6_7724bc39",
       "revId": "2c441190022c8851f2d837d28a2b077bec470d5b",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -52,6 +88,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "e1b90ca7_1aec22f3",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/Http1RequestDispatcher.java",
+        "patchSetId": 8
+      },
+      "lineNbr": 140,
+      "author": {
+        "id": 9173
+      },
+      "writtenOn": "2026-12-07T12:18:45Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "505a5561_ecb29efc",
+      "revId": "2c441190022c8851f2d837d28a2b077bec470d5b",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "ffd7ca20_3c08ef5c",
@@ -65,6 +119,30 @@
       "writtenOn": "2026-11-25T13:34:54Z",
       "side": 1,
       "message": "var?",
+      "range": {
+        "startLine": 311,
+        "startChar": 13,
+        "endLine": 311,
+        "endChar": 17
+      },
+      "revId": "2c441190022c8851f2d837d28a2b077bec470d5b",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "28c798fb_b9981057",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/Http1RequestDispatcher.java",
+        "patchSetId": 8
+      },
+      "lineNbr": 311,
+      "author": {
+        "id": 9173
+      },
+      "writtenOn": "2026-12-07T12:18:45Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "ffd7ca20_3c08ef5c",
       "range": {
         "startLine": 311,
         "startChar": 13,
