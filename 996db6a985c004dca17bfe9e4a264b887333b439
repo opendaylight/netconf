@@ -84,6 +84,23 @@
       "message": "unrelated change..",
       "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "2aa1efb7_06dd4a34",
+        "filename": "transport/transport-http/src/test/java/org/opendaylight/netconf/transport/http/SseLineBufferTest.java",
+        "patchSetId": 46
+      },
+      "lineNbr": 53,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-07T17:11:37Z",
+      "side": 1,
+      "message": "so, what do we test?",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
