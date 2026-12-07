@@ -17,7 +17,6 @@ import org.eclipse.jdt.annotation.Nullable;
 import org.opendaylight.restconf.server.spi.RestconfStream.Sender;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscriptions.subscription.receivers.Receiver;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscriptions.subscription.receivers.Receiver.State;
-import org.opendaylight.yangtools.concepts.AbstractRegistration;
 import org.opendaylight.yangtools.yang.common.Uint64;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -28,7 +27,7 @@ import org.slf4j.LoggerFactory;
  * @param <T> event type
  */
 @NonNullByDefault
-abstract sealed class Subscriber<T> extends AbstractRegistration {
+abstract sealed class Subscriber<T> {
     /**
      * A {@link Subscriber} established via the <a href="https://www.rfc-editor.org/rfc/rfc8040#section-6.3">RFC8040</a>
      * mechanism.
@@ -36,9 +35,8 @@ abstract sealed class Subscriber<T> extends AbstractRegistration {
      * @param <T> event type
      */
     static final class Rfc8040Subscriber<T> extends Subscriber<T> {
-        Rfc8040Subscriber(final RestconfStream<T> stream, final Sender sender, final EventFormatter<T> formatter,
-                final EventFilter<T> filter) {
-            super(stream, sender, formatter, filter);
+        Rfc8040Subscriber(final Sender sender, final EventFormatter<T> formatter, final EventFilter<T> filter) {
+            super(sender, formatter, filter);
         }
 
         @Override
@@ -78,9 +76,9 @@ abstract sealed class Subscriber<T> extends AbstractRegistration {
         private long sentEventRecords;
         private State receiverState;
 
-        Rfc8639Subscriber(final RestconfStream<T> stream, final Sender sender, final EventFormatter<T> formatter,
-                final EventFilter<T> filter, final String receiverName, final State receiverState) {
-            super(stream, sender, formatter, filter);
+        Rfc8639Subscriber(final Sender sender, final EventFormatter<T> formatter, final EventFilter<T> filter,
+                final String receiverName, final State receiverState) {
+            super(sender, formatter, filter);
             this.receiverName = requireNonNull(receiverName);
             this.receiverState = requireNonNull(receiverState);
         }
@@ -141,15 +139,12 @@ abstract sealed class Subscriber<T> extends AbstractRegistration {
         }
     }
 
-    private final RestconfStream<T> stream;
     private final EventFormatter<T> formatter;
     private final Sender sender;
 
     private EventFilter<T> filter;
 
-    Subscriber(final RestconfStream<T> stream, final Sender sender, final EventFormatter<T> formatter,
-            final EventFilter<T> filter) {
-        this.stream = requireNonNull(stream);
+    Subscriber(final Sender sender, final EventFormatter<T> formatter, final EventFilter<T> filter) {
         this.sender = requireNonNull(sender);
         this.formatter = requireNonNull(formatter);
         this.filter = requireNonNull(filter);
@@ -180,10 +175,5 @@ abstract sealed class Subscriber<T> extends AbstractRegistration {
 
     final void endOfStream() {
         sender.endOfStream();
-    }
-
-    @Override
-    protected final void removeRegistration() {
-        stream.removeSubscriber(this);
     }
 }
