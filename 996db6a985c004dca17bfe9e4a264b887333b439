@@ -1,0 +1,89 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "af2316de_3486b859",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/ClientHttp1SseHandler.java",
+        "patchSetId": 46
+      },
+      "lineNbr": 75,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-07T17:10:31Z",
+      "side": 1,
+      "message": "unrelated changes, is it a bug - do we need to backport a fix to Titanium?",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "f01b4b6e_28a89266",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/ClientHttp1SseHandler.java",
+        "patchSetId": 46
+      },
+      "lineNbr": 130,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-07T17:10:31Z",
+      "side": 1,
+      "message": "unrelated change..",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "7ce70173_77106376",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/ClientHttp1SseHandler.java",
+        "patchSetId": 46
+      },
+      "lineNbr": 175,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-07T17:10:31Z",
+      "side": 1,
+      "message": "why?",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "bb94d64a_46e8e55a",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/ClientHttp1SseService.java",
+        "patchSetId": 46
+      },
+      "lineNbr": 45,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-07T17:10:31Z",
+      "side": 1,
+      "message": "is it bug or feature?",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "212b2f23_64fa33ab",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/SseUtils.java",
+        "patchSetId": 46
+      },
+      "lineNbr": 121,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-07T17:10:31Z",
+      "side": 1,
+      "message": "unrelated change..",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
