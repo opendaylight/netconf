@@ -555,7 +555,7 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
             final var next = observed.add(subscriber);
             final var witness = (Subscribers<T>) SUBSCRIBERS_VH.compareAndExchangeRelease(this, observed, next);
             if (witness == observed) {
-                LOG.debug("Subscriber {} is added.", subscriber.sender());
+                LOG.debug("Subscriber {} is added.", subscriber);
                 if (observed instanceof Subscribers.Empty) {
                     // We have became non-empty, start the source
                     startSource();
