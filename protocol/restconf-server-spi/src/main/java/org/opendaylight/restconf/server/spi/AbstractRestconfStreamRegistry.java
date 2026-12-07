@@ -120,15 +120,15 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
      * Internal implementation
      * of a <a href="https://www.rfc-editor.org/rfc/rfc8639#section-2.4">dynamic subscription</a>.
      */
-    private final class DynSubscription<T> extends Rfc8639Subscription<RestconfStream<T>> {
-        private final Set<Rfc8639Receiver<T>> receivers = ConcurrentHashMap.newKeySet();
-        private final @NonNull EventFilterFactory<T> filterFactory;
-        private final @NonNull EventFormatter<T> eventFormatter;
+    private final class DynSubscription<E> extends Rfc8639Subscription<E> {
+        private final Set<Rfc8639Receiver<E>> receivers = ConcurrentHashMap.newKeySet();
+        private final @NonNull EventFilterFactory<E> filterFactory;
+        private final @NonNull EventFormatter<E> eventFormatter;
 
-        private @Nullable EventFilter<T> eventFilter;
+        private @Nullable EventFilter<E> eventFilter;
         private @Nullable FilterImpl filter;
 
-        DynSubscription(final Uint32 id, final QName encoding, final RestconfStream<T> stream,
+        DynSubscription(final Uint32 id, final QName encoding, final RestconfStream<E> stream,
                 final String receiverName, final TransportSession session, final @Nullable FilterImpl filter,
                 final @Nullable Instant stopTime) throws UnsupportedEncodingException {
             super(id, encoding, stream, receiverName, session, stopTime);
@@ -191,7 +191,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
             }, MoreExecutors.directExecutor());
         }
 
-        private void removeReceiver(final Rfc8639Receiver<T> receiver) {
+        private void removeReceiver(final Rfc8639Receiver<E> receiver) {
             receivers.remove(receiver);
             stream().removeSubscriber(receiver);
             updateOperationalDatastore();
@@ -394,7 +394,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
         }
 
         void setFilter(final @Nullable FilterImpl newFilter) {
-            final EventFilter<T> streamFilter;
+            final EventFilter<E> streamFilter;
             if (newFilter != null) {
                 filter = newFilter;
                 eventFilter = streamFilter = filterFactory.newFilter(newFilter.expr());
@@ -654,7 +654,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
     protected abstract @NonNull ListenableFuture<Void> deleteStream(@NonNull String streamName);
 
     @Override
-    public final Subscription lookupSubscription(final Uint32 id) {
+    public final Subscription<?> lookupSubscription(final Uint32 id) {
         return subscriptions.get(requireNonNull(id));
     }
 
@@ -726,7 +726,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
     }
 
     @Override
-    public void modifySubscription(final ServerRequest<Subscription> request, final Uint32 id,
+    public void modifySubscription(final ServerRequest<Subscription<?>> request, final Uint32 id,
             final SubscriptionFilter filter, final Instant stopTime) {
         final var subscription = subscriptions.get(id);
         if (subscription == null) {
