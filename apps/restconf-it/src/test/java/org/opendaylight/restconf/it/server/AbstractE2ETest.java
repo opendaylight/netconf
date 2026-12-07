@@ -63,7 +63,7 @@ import org.opendaylight.yang.gen.v1.example.action.rev240919.root.ExampleAction;
 import org.opendaylight.yang.gen.v1.example.action.rev240919.root.ExampleActionInput;
 import org.opendaylight.yang.gen.v1.example.action.rev240919.root.ExampleActionOutput;
 import org.opendaylight.yang.gen.v1.example.action.rev240919.root.ExampleActionOutputBuilder;
-import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208.HttpClientStackGrouping;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222.HttpClientStackGrouping;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.IetfSubscribedNotificationsData;
 import org.opendaylight.yangtools.binding.DataObjectIdentifier;
 import org.opendaylight.yangtools.binding.generator.impl.DefaultBindingRuntimeGenerator;
