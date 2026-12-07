@@ -214,35 +214,40 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
      *
      * @param <T> Type of processed events
      */
+    // FIXME: rename to Rfc8639Subscription
     @Beta
     public abstract static class Subscription<T> {
         // FIXME: hide these two as the dust settles
         final @NonNull EventFilterFactory<T> filterFactory;
         final @NonNull EventFormatter<T> eventFormatter;
         private final @NonNull RestconfStream<T> stream;
-        private final @NonNull QName encoding;
+        private final @NonNull TransportSession session;
         private final @NonNull String receiverName;
+        private final @NonNull QName encoding;
         private final @NonNull Uint32 id;
 
         @SuppressFBWarnings(value = "UWF_UNWRITTEN_FIELD",
             justification = "https://github.com/spotbugs/spotbugs/issues/2749")
         private volatile QName terminated;
+        private @NonNull SubscriptionState state = SubscriptionState.ACTIVE;
+        private @Nullable Instant stopTime;
 
         // TODO: collect factory+encoding+formatter into a DTO that is separately allocated, moving the throws
         //       declaration there
         private Subscription(final RestconfStream<T> stream, final EventFormatterFactory<T> factory,
-                final QName encoding, final Uint32 id, final String receiverName) {
+                final QName encoding, final Uint32 id, final String receiverName, final TransportSession session) {
             this.stream = requireNonNull(stream);
             filterFactory = requireNonNull(factory);
             this.encoding = requireNonNull(encoding);
             this.id = requireNonNull(id);
             this.receiverName = requireNonNull(receiverName);
+            this.session = requireNonNull(session);
             eventFormatter = factory.getFormatter(TextParameters.EMPTY);
         }
 
-        Subscription(final RestconfStream<T> stream, final QName encoding, final Uint32 id, final String receiverName)
-                throws UnsupportedEncodingException {
-            this(stream, stream.getFactory(encoding), encoding, id, receiverName);
+        Subscription(final RestconfStream<T> stream, final QName encoding, final Uint32 id, final String receiverName,
+                final TransportSession session) throws UnsupportedEncodingException {
+            this(stream, stream.getFactory(encoding), encoding, id, receiverName, session);
         }
 
         /**
@@ -297,7 +302,9 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
          * {@return the {@code subscription state}}
          */
         @NonNullByDefault
-        public abstract SubscriptionState state();
+        public final SubscriptionState state() {
+            return state;
+        }
 
         /**
          * Sets the {@code subscription state}.
@@ -306,18 +313,32 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
          * @throws IllegalStateException if the subscription cannot be moved to the new state
          */
         @NonNullByDefault
-        abstract void setState(SubscriptionState newState);
+        final void setState(final SubscriptionState newState) {
+            if (!state.canMoveTo(newState)) {
+                throw new IllegalStateException("Cannot transition from " + state + " to " + newState);
+            }
+            state = newState;
+        }
 
         /**
          * {@return the {@code subscription session}}
          */
+        // FIXME: do we need to leak this?
         @NonNullByDefault
-        public abstract TransportSession session();
+        public final TransportSession session() {
+            return session;
+        }
 
         /**
          * {@return the {@code subscription stop time}}
          */
-        public abstract @Nullable Instant stopTime();
+        public final @Nullable Instant stopTime() {
+            return stopTime;
+        }
+
+        final void setStopTime(final @Nullable Instant newStopTime) {
+            stopTime = newStopTime;
+        }
 
         /**
          * {@return the list of receivers}
@@ -393,7 +414,14 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
          */
         protected abstract void terminateInternal(QName reason);
 
-        protected abstract void stopTimeReached();
+        final void stopTimeReached()  {
+            if (state != SubscriptionState.END) {
+                setState(SubscriptionState.END);
+                stopSubscription();
+            }
+        }
+
+        abstract void stopSubscription();
 
         @Nullable QName terminated() {
             return (QName) TERMINATED_VH.getVolatile(this);
@@ -404,13 +432,17 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
 
         abstract void resumeSubscription();
 
+        /**
+         * {@return the operational state of this subscription in Binding format}
+         */
+        @NonNullByDefault
+        public abstract org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909
+            .subscriptions.Subscription toOperational();
+
         @Override
         public final String toString() {
             return addToStringAttributes(MoreObjects.toStringHelper(this).omitNullValues()).toString();
         }
-
-        public abstract org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909
-            .subscriptions.Subscription toOperational();
 
         @NonNullByDefault
         protected ToStringHelper addToStringAttributes(final ToStringHelper helper) {
@@ -420,9 +452,9 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
                 .add("stream", streamName())
                 .add("receiver", receiverName)
                 .add("filter", filterSpec());
-            final var stopTime = stopTime();
-            if (stopTime != null) {
-                helper.add("stopTime", stopTime);
+            final var st = stopTime;
+            if (st != null) {
+                helper.add("stopTime", st);
             }
             return helper.add("terminated", terminated);
         }
