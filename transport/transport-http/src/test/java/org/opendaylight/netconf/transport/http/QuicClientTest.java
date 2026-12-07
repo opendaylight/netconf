@@ -28,16 +28,17 @@ import org.opendaylight.netconf.transport.api.TransportChannelListener;
 import org.opendaylight.netconf.transport.api.UnsupportedConfigurationException;
 import org.opendaylight.netconf.transport.crypto.CMSCertificateParser;
 import org.opendaylight.netconf.transport.tcp.BootstrapFactory;
-import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208.http.client.identity.grouping.client.identity.auth.type.Basic;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222.http.client.identity.grouping.client.identity.auth.type.Basic;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222.http.client.stack.grouping.transport.Quic;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222.http.client.stack.grouping.transport.QuicBuilder;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222.http.client.stack.grouping.transport.quic.quic.TlsClientParametersBuilder;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.tls.client.rev241010.tls.client.grouping.ClientIdentityBuilder;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.tls.client.rev241010.tls.client.grouping.HelloParamsBuilder;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.tls.client.rev241010.tls.client.grouping.KeepalivesBuilder;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.truststore.rev241010.inline.or.truststore.certs.grouping.inline.or.truststore.Inline;
-import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev260717.http3.client.grouping.quic.under.http.Quic;
-import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev260717.http3.client.grouping.quic.under.http.QuicBuilder;
-import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev260717.http3.client.grouping.quic.under.http.quic.quic.QuicClientParameters;
-import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev260717.http3.client.grouping.quic.under.http.quic.quic.QuicClientParametersBuilder;
-import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev260717.http3.client.grouping.quic.under.http.quic.quic.TlsClientParametersBuilder;
+import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev261207.http3.client.grouping.QuicUnderHttp;
+import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev261207.http3.client.grouping.quic.under.http.QuicClientParameters;
+import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev261207.http3.client.grouping.quic.under.http.QuicClientParametersBuilder;
 import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.quic.common.rev260415.Varint;
 import org.opendaylight.yangtools.yang.common.Uint32;
 import org.opendaylight.yangtools.yang.common.Uint64;
@@ -78,7 +79,7 @@ class QuicClientTest {
         assertEquals(HOST, udpParams.getRemoteAddress().getIpAddress().getIpv4Address().getValue());
         assertEquals(PORT, udpParams.getRemotePort().getValue().toJava());
 
-        final var quicParams = quic.getQuicClientParameters();
+        final var quicParams = quic.augmentation(QuicUnderHttp.class).getQuicClientParameters();
         assertEquals(INITIAL_MAX_DATA, quicParams.getInitialMaxData().getValue());
         assertEquals(INITIAL_MAX_STREAM_DATA_BIDI, quicParams.getInitialMaxStreamDataBidiRemote().getValue());
         assertEquals(INITIAL_MAX_STREAMS_BIDI, quicParams.getInitialMaxStreamsBidi());
@@ -205,8 +206,8 @@ class QuicClientTest {
         final var tls = new TlsClientParametersBuilder(quic.getTlsClientParameters());
         customizer.accept(tls);
         final var clientConfig = new HttpClientStackConfiguration(new QuicBuilder()
-            .setQuic(new org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev260717.http3.client
-                .grouping.quic.under.http.quic.QuicBuilder(quic).setTlsClientParameters(tls.build()).build())
+            .setQuic(new org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222.http
+                .client.stack.grouping.transport.quic.QuicBuilder(quic).setTlsClientParameters(tls.build()).build())
             .build());
 
         final var ex = assertThrows(UnsupportedConfigurationException.class,

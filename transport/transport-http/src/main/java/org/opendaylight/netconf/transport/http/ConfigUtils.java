@@ -15,11 +15,15 @@ import org.eclipse.jdt.annotation.NonNull;
 import org.eclipse.jdt.annotation.Nullable;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.crypto.types.rev241010.TrustAnchorCertCms;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.crypto.types.rev241010.password.grouping.password.type.CleartextPasswordBuilder;
-import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208.http.client.identity.grouping.ClientIdentity;
-import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208.http.client.identity.grouping.ClientIdentityBuilder;
-import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208.http.client.identity.grouping.client.identity.auth.type.basic.BasicBuilder;
-import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208.http.client.stack.grouping.Transport;
-import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208.http.client.stack.grouping.transport.tcp.tcp.TcpClientParametersBuilder;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222.http.client.identity.grouping.ClientIdentity;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222.http.client.identity.grouping.ClientIdentityBuilder;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222.http.client.identity.grouping.client.identity.auth.type.basic.BasicBuilder;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222.http.client.stack.grouping.Transport;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222.http.client.stack.grouping.transport.QuicBuilder;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222.http.client.stack.grouping.transport.quic.quic.HttpClientParametersBuilder;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222.http.client.stack.grouping.transport.quic.quic.TlsClientParametersBuilder;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222.http.client.stack.grouping.transport.quic.quic.UdpClientParametersBuilder;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222.http.client.stack.grouping.transport.tcp.tcp.TcpClientParametersBuilder;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.inet.types.rev130715.Host;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.inet.types.rev130715.IetfInetUtil;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.inet.types.rev130715.PortNumber;
@@ -29,10 +33,8 @@ import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.tls.client.
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.truststore.rev241010.inline.or.truststore.certs.grouping.inline.or.truststore.InlineBuilder;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.truststore.rev241010.inline.or.truststore.certs.grouping.inline.or.truststore.inline.InlineDefinitionBuilder;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.truststore.rev241010.inline.or.truststore.certs.grouping.inline.or.truststore.inline.inline.definition.CertificateBuilder;
-import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev260717.http3.client.grouping.quic.under.http.QuicBuilder;
-import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev260717.http3.client.grouping.quic.under.http.quic.quic.QuicClientParameters;
-import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev260717.http3.client.grouping.quic.under.http.quic.quic.TlsClientParametersBuilder;
-import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev260717.http3.client.grouping.quic.under.http.quic.quic.UdpClientParametersBuilder;
+import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev261207.http3.client.grouping.QuicUnderHttpBuilder;
+import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev261207.http3.client.grouping.quic.under.http.QuicClientParameters;
 import org.opendaylight.yangtools.binding.util.BindingMap;
 import org.opendaylight.yangtools.yang.common.Uint16;
 
@@ -71,7 +73,7 @@ public final class ConfigUtils {
                 .setRemoteAddress(new Host(IetfInetUtil.ipAddressFor(requireNonNull(host))))
                 .setRemotePort(new PortNumber(Uint16.valueOf(port)))
                 .build(),
-            new org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208
+            new org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222
                 .http.client.stack.grouping.transport.tcp.tcp.HttpClientParametersBuilder()
                 .setClientIdentity(clientIdentity(username, password))
                 .build());
@@ -85,15 +87,15 @@ public final class ConfigUtils {
      * @return transport configuration
      */
     public static Transport clientTransportTcp(
-            final org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208
+            final org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222
                 .http.client.stack.grouping.transport.tcp.tcp.@NonNull TcpClientParameters tcpParams,
-            final org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208
+            final org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222
                 .http.client.stack.grouping.transport.tcp.tcp.@Nullable HttpClientParameters httpParams) {
 
-        final var tcp = new org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208
+        final var tcp = new org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222
             .http.client.stack.grouping.transport.tcp.TcpBuilder()
             .setTcpClientParameters(tcpParams).setHttpClientParameters(httpParams).build();
-        return new org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208
+        return new org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222
             .http.client.stack.grouping.transport.TcpBuilder().setTcp(tcp).build();
     }
 
@@ -123,14 +125,14 @@ public final class ConfigUtils {
     public static Transport clientTransportTls(final @NonNull String host, final int port,
             final @NonNull Certificate certificate, final @Nullable String username, final @Nullable String password) {
 
-        final var tcpParams = new org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208
+        final var tcpParams = new org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222
             .http.client.stack.grouping.transport.tls.tls.TcpClientParametersBuilder()
             .setRemoteAddress(new Host(IetfInetUtil.ipAddressFor(requireNonNull(host))))
             .setRemotePort(new PortNumber(Uint16.valueOf(port))).build();
-        final var tlsParams = new org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208
+        final var tlsParams = new org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222
             .http.client.stack.grouping.transport.tls.tls.TlsClientParametersBuilder()
             .setServerAuthentication(serverAuthentication(requireNonNull(certificate))).build();
-        final var httpParams = new org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208
+        final var httpParams = new org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222
             .http.client.stack.grouping.transport.tls.tls.HttpClientParametersBuilder()
             .setClientIdentity(clientIdentity(username, password)).build();
         return clientTransportTls(tcpParams, tlsParams, httpParams);
@@ -145,15 +147,15 @@ public final class ConfigUtils {
      * @return transport configuration
      */
     public static Transport clientTransportTls(
-            final org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208
+            final org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222
                 .http.client.stack.grouping.transport.tls.tls.@NonNull TcpClientParameters tcpParams,
-            final org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208
+            final org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222
                 .http.client.stack.grouping.transport.tls.tls.@NonNull TlsClientParameters tlsParams,
-            final org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208
+            final org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222
                 .http.client.stack.grouping.transport.tls.tls.@Nullable HttpClientParameters httpParams) {
-        return new org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208
+        return new org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222
             .http.client.stack.grouping.transport.TlsBuilder()
-            .setTls(new org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208.http.client
+            .setTls(new org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222.http.client
                 .stack.grouping.transport.tls.TlsBuilder()
                 .setTcpClientParameters(tcpParams)
                 .setTlsClientParameters(tlsParams)
@@ -180,8 +182,8 @@ public final class ConfigUtils {
             final @NonNull Certificate certificate, final @NonNull QuicClientParameters quicClientParameters,
             final @Nullable String username, final @Nullable String password) {
         return new QuicBuilder()
-            .setQuic(new org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev260717.http3.client
-                .grouping.quic.under.http.quic.QuicBuilder()
+            .setQuic(new org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222.http
+                .client.stack.grouping.transport.quic.QuicBuilder()
                 .setUdpClientParameters(new UdpClientParametersBuilder()
                     .setRemoteAddress(new Host(IetfInetUtil.ipAddressFor(requireNonNull(host))))
                     .setRemotePort(new PortNumber(Uint16.valueOf(port)))
@@ -189,11 +191,12 @@ public final class ConfigUtils {
                 .setTlsClientParameters(new TlsClientParametersBuilder()
                     .setServerAuthentication(serverAuthentication(requireNonNull(certificate)))
                     .build())
-                .setHttpClientParameters(new org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client
-                    .rev260717.http3.client.grouping.quic.under.http.quic.quic.HttpClientParametersBuilder()
+                .setHttpClientParameters(new HttpClientParametersBuilder()
                     .setClientIdentity(clientIdentity(username, password))
                     .build())
-                .setQuicClientParameters(requireNonNull(quicClientParameters))
+                .addAugmentation(new QuicUnderHttpBuilder()
+                    .setQuicClientParameters(requireNonNull(quicClientParameters))
+                    .build())
                 .build())
             .build();
     }
@@ -204,7 +207,7 @@ public final class ConfigUtils {
             return null;
         }
         return new ClientIdentityBuilder()
-            .setAuthType(new org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240208
+            .setAuthType(new org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.http.client.rev240222
                 .http.client.identity.grouping.client.identity.auth.type.BasicBuilder()
                 .setBasic(new BasicBuilder()
                     .setUserId(username)
