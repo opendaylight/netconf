@@ -120,17 +120,15 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
      * Internal implementation
      * of a <a href="https://www.rfc-editor.org/rfc/rfc8639#section-2.4">dynamic subscription</a>.
      */
-    private final class DynSubscription<E> extends Rfc8639Subscription<E> {
+    private final class DynSubscription<E> extends RestconfStream.Subscription<E> {
         private final Set<Rfc8639Receiver<E>> receivers = ConcurrentHashMap.newKeySet();
 
         private @Nullable EventFilter<E> eventFilter;
         private @Nullable FilterImpl filter;
 
         DynSubscription(final Uint32 id, final QName encoding, final RestconfStream<E> stream,
-                final String receiverName, final TransportSession session, final @Nullable FilterImpl filter,
-                final @Nullable Instant stopTime) throws UnsupportedEncodingException {
-            super(stream, encoding, id, receiverName, session, stopTime);
-            setFilter(filter);
+                final String receiverName, final TransportSession session) throws UnsupportedEncodingException {
+            super(stream, encoding, id, receiverName, session);
         }
 
         @Override
@@ -298,7 +296,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
         }
 
         @Override
-        void stopTimeRemoveSubscription() {
+        void stopSubscription() {
             final var id = id();
             LOG.debug("Subscription {} terminated after configured stop-time was reached", id);
             deleteSubscription(id, NoSuchSubscription.QNAME);
@@ -687,11 +685,14 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
         final var receiverName = newReceiverName(session.description(), request.principal());
         final DynSubscription<?> subscription;
         try {
-            subscription = new DynSubscription<>(id, encoding, stream, receiverName, session, filterImpl, stopTime);
+            subscription = new DynSubscription<>(id, encoding, stream, receiverName, session);
         } catch (UnsupportedEncodingException e) {
             request.failWith(new RequestException(e));
             return;
         }
+
+        subscription.setStopTime(stopTime);
+        subscription.setFilter(filterImpl);
 
         Futures.addCallback(createSubscription(id, streamName, encoding, receiverName, stopTime),
             new FutureCallback<>() {
