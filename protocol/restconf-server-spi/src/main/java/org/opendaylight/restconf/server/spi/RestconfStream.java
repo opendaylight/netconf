@@ -216,25 +216,38 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
      */
     @Beta
     public abstract static class Subscription<E> {
+        private final @NonNull RestconfStream<E> stream;
+        private final @NonNull String receiverName;
+        private final @NonNull Uint32 id;
+
         @SuppressFBWarnings(value = "UWF_UNWRITTEN_FIELD",
             justification = "https://github.com/spotbugs/spotbugs/issues/2749")
         private volatile QName terminated;
 
-        /**
-         * Returns the {@code subscription id}.
-         *
-         * @return the {@code subscription id}
-         */
-        @NonNullByDefault
-        public abstract Uint32 id();
+        Subscription(final RestconfStream<E> stream, final Uint32 id, final String receiverName) {
+            this.stream = requireNonNull(stream);
+            this.id = requireNonNull(id);
+            this.receiverName = requireNonNull(receiverName);
+        }
 
         /**
-         * Returns the {@code receiver name}.
-         *
-         * @return the {@code receiver name}
+         * {@return the {@code subscription id}}
          */
         @NonNullByDefault
-        public abstract String receiverName();
+        public final Uint32 id() {
+            return id;
+        }
+
+        /**
+         * {@return the {@code receiver name}}
+         */
+        // FIXME: better name: this is used for reporting the operational state while there are no subscribers, when
+        //        this name is used.
+        //        clarify the contract and the implementation
+        @NonNullByDefault
+        public final String receiverName() {
+            return receiverName;
+        }
 
         /**
          * Returns the encoding.
@@ -245,10 +258,20 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
         public abstract QName encoding();
 
         /**
+         * {@return the {@link RestconfStream}}
+         */
+        @NonNullByDefault
+        final RestconfStream<E> stream() {
+            return stream;
+        }
+
+        /**
          * {@return the {@code stream name}}
          */
         @NonNullByDefault
-        public abstract String streamName();
+        public final String streamName() {
+            return stream.name;
+        }
 
         /**
          * {@return the {@code subscription state}}
