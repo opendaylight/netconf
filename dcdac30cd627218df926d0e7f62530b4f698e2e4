@@ -54,6 +54,23 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "74b79006_689a9b30",
+        "filename": "apps/restconf-nb/src/main/java/org/opendaylight/restconf/nb/rfc8040/OSGiNorthbound.java",
+        "patchSetId": 18
+      },
+      "lineNbr": 268,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-07T17:40:34Z",
+      "side": 1,
+      "message": "can we consider ping or small NETCONF message as probe timeout?\nSee: https://www.rfc-editor.org/rfc/rfc9000.html#name-idle-timeout",
+      "revId": "dcdac30cd627218df926d0e7f62530b4f698e2e4",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "d3c0142e_891b4623",
         "filename": "apps/restconf-nb/src/main/java/org/opendaylight/restconf/nb/rfc8040/OSGiNorthbound.java",
         "patchSetId": 18
