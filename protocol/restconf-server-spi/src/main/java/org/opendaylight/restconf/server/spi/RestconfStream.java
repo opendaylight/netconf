@@ -216,7 +216,11 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
      */
     @Beta
     public abstract static class Subscription<E> {
+        // FIXME: hide these two as the dust settles
+        final @NonNull EventFilterFactory<E> filterFactory;
+        final @NonNull EventFormatter<E> eventFormatter;
         private final @NonNull RestconfStream<E> stream;
+        private final @NonNull QName encoding;
         private final @NonNull String receiverName;
         private final @NonNull Uint32 id;
 
@@ -224,10 +228,21 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
             justification = "https://github.com/spotbugs/spotbugs/issues/2749")
         private volatile QName terminated;
 
-        Subscription(final RestconfStream<E> stream, final Uint32 id, final String receiverName) {
+        // TODO: collect factory+encoding+formatter into a DTO that is separately allocated, moving the throws
+        //       declaration there
+        private Subscription(final RestconfStream<E> stream, final EventFormatterFactory<E> factory,
+                final QName encoding, final Uint32 id, final String receiverName) {
             this.stream = requireNonNull(stream);
+            filterFactory = requireNonNull(factory);
+            this.encoding = requireNonNull(encoding);
             this.id = requireNonNull(id);
             this.receiverName = requireNonNull(receiverName);
+            eventFormatter = factory.getFormatter(TextParameters.EMPTY);
+        }
+
+        Subscription(final RestconfStream<E> stream, final QName encoding, final Uint32 id, final String receiverName)
+                throws UnsupportedEncodingException {
+            this(stream, stream.getFactory(encoding), encoding, id, receiverName);
         }
 
         /**
@@ -250,12 +265,12 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
         }
 
         /**
-         * Returns the encoding.
-         *
-         * @return the encoding
+         * {@return the event encoding}
          */
         @NonNullByDefault
-        public abstract QName encoding();
+        public final QName encoding() {
+            return encoding;
+        }
 
         /**
          * {@return the {@link RestconfStream}}
@@ -272,6 +287,11 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
         public final String streamName() {
             return stream.name;
         }
+
+        /**
+         * {@return the filter specification of this session}
+         */
+        abstract SubscriptionFilter.@Nullable Definition filterSpec();
 
         /**
          * {@return the {@code subscription state}}
@@ -394,6 +414,16 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
 
         @NonNullByDefault
         protected ToStringHelper addToStringAttributes(final ToStringHelper helper) {
+            helper
+                .add("id", id)
+                .add("encoding", encoding)
+                .add("stream", streamName())
+                .add("receiver", receiverName)
+                .add("filter", filterSpec());
+            final var stopTime = stopTime();
+            if (stopTime != null) {
+                helper.add("stopTime", stopTime);
+            }
             return helper.add("terminated", terminated);
         }
     }
