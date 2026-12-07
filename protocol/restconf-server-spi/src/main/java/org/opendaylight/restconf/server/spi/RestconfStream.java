@@ -34,6 +34,7 @@ import org.opendaylight.restconf.server.spi.Subscriber.Rfc8040Subscriber;
 import org.opendaylight.restconf.server.spi.Subscriber.Rfc8639Subscriber;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.Encoding;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscriptions.subscription.receivers.Receiver.State;
+import org.opendaylight.yangtools.concepts.AbstractRegistration;
 import org.opendaylight.yangtools.concepts.Registration;
 import org.opendaylight.yangtools.databind.RequestException;
 import org.opendaylight.yangtools.yang.common.Empty;
@@ -535,13 +536,19 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
 
         // Lockless add of a subscriber. If we observe a null this stream is dead before the new subscriber could be
         // added.
-        return addSubscriber(new Rfc8040Subscriber<>(this, handler, formatter, filter));
+        final var added = addSubscriber(new Rfc8040Subscriber<>(handler, formatter, filter));
+        return added == null ? null : new AbstractRegistration() {
+            @Override
+            protected void removeRegistration() {
+                removeSubscriber(added);
+            }
+        };
     }
 
     @NonNullByDefault
     @Nullable Rfc8639Subscriber<T> addSubscriber(final Sender handler, final String receiverName, final QName encoding,
             final EventFormatter<T> formatter, final @Nullable EventFilter<T> filter, final State state) {
-        return addSubscriber(new Rfc8639Subscriber<>(this, handler, formatter,
+        return addSubscriber(new Rfc8639Subscriber<>(handler, formatter,
             filter != null ? filter : AcceptingEventFilter.instance(), receiverName, state));
     }
 

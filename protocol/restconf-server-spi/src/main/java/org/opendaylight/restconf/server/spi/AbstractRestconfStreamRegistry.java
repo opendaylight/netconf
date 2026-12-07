@@ -188,15 +188,15 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
                 @Override
                 public void onFailure(final Throwable cause) {
                     receivers.remove(newSubscriber);
-                    newSubscriber.close();
+                    stream().removeSubscriber(newSubscriber);
                     request.failWith(new RequestException(cause));
                 }
             }, MoreExecutors.directExecutor());
         }
 
-        private void removeReceiver(final Rfc8639Subscriber<?> subscriber) {
+        private void removeReceiver(final Rfc8639Subscriber<T> subscriber) {
             receivers.remove(subscriber);
-            subscriber.close();
+            stream().removeSubscriber(subscriber);
             updateOperationalDatastore();
         }
 
