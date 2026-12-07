@@ -22,10 +22,12 @@ import org.opendaylight.yangtools.yang.common.Uint32;
 
 /**
  * Abstract base class for {@link RestconfStream.Subscription}s.
+ *
+ * @param <T> Type of processed events
  */
 @VisibleForTesting
-public abstract class Rfc8639Subscription<S extends RestconfStream<?>> extends RestconfStream.Subscription {
-    private final @NonNull S stream;
+public abstract class Rfc8639Subscription<T> extends RestconfStream.Subscription<T> {
+    private final @NonNull RestconfStream<T> stream;
     private final @NonNull Uint32 id;
     private final @NonNull QName encoding;
     private final @NonNull String receiverName;
@@ -34,8 +36,8 @@ public abstract class Rfc8639Subscription<S extends RestconfStream<?>> extends R
     private @NonNull SubscriptionState state = SubscriptionState.ACTIVE;
     private @Nullable Instant stopTime;
 
-    Rfc8639Subscription(final Uint32 id, final QName encoding, final S stream, final String receiverName,
-            final TransportSession session, final @Nullable Instant stopTime) {
+    Rfc8639Subscription(final Uint32 id, final QName encoding, final RestconfStream<T> stream,
+            final String receiverName, final TransportSession session, final @Nullable Instant stopTime) {
         this.id = requireNonNull(id);
         this.encoding = requireNonNull(encoding);
         this.stream = requireNonNull(stream);
@@ -82,7 +84,7 @@ public abstract class Rfc8639Subscription<S extends RestconfStream<?>> extends R
     /**
      * {@return the {@link RestconfStream}}
      */
-    final @NonNull S stream() {
+    final @NonNull RestconfStream<T> stream() {
         return stream;
     }
 
