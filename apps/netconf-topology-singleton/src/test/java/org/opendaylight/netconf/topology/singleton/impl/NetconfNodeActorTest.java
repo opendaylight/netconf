@@ -29,6 +29,7 @@ import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.opendaylight.mdsal.common.api.LogicalDatastoreType.CONFIGURATION;
 import static org.opendaylight.mdsal.common.api.LogicalDatastoreType.OPERATIONAL;
@@ -96,6 +97,10 @@ import org.opendaylight.netconf.topology.singleton.messages.NotMasterException;
 import org.opendaylight.netconf.topology.singleton.messages.RefreshSetupMasterActorData;
 import org.opendaylight.netconf.topology.singleton.messages.RegisterMountPoint;
 import org.opendaylight.netconf.topology.singleton.messages.UnregisterSlaveMountPoint;
+import org.opendaylight.netconf.topology.singleton.messages.netconf.NetconfDataTreeServiceRequest;
+import org.opendaylight.netconf.topology.singleton.messages.transactions.NewReadTransactionRequest;
+import org.opendaylight.netconf.topology.singleton.messages.transactions.NewReadWriteTransactionRequest;
+import org.opendaylight.netconf.topology.singleton.messages.transactions.NewWriteTransactionRequest;
 import org.opendaylight.restconf.api.QueryParameters;
 import org.opendaylight.restconf.api.query.ContentParam;
 import org.opendaylight.restconf.api.query.DepthParam;
@@ -761,6 +766,40 @@ class NetconfNodeActorTest extends AbstractBaseSchemasTest {
         verify(dataStoreService, timeout(1000)).replace(emptyPath, contNode);
         // FIXME: commit should not be called after unsuccessful replace operation.
         verify(dataStoreService, timeout(1000)).commit();
+    }
+
+    @Test
+    void testNetconfDataTreeServiceRequestBeforeMasterInitialized() {
+        // Without master data there is no dataStoreService to back the actor with.
+        masterRef.tell(new NetconfDataTreeServiceRequest(), testKit.getRef());
+        final var notMaster = testKit.expectMsgClass(Failure.class);
+        assertInstanceOf(NotMasterException.class, notMaster.cause());
+
+        initializeMaster(List.of());
+        masterRef.tell(new NetconfDataTreeServiceRequest(), testKit.getRef());
+        assertInstanceOf(ActorRef.class, testKit.expectMsgClass(Success.class).status());
+    }
+
+    @Test
+    void testNewTransactionRequestsBeforeMasterInitialized() {
+        // Without master data there is no deviceDataBroker to back a transaction with.
+        final var requests = List.of(new NewReadTransactionRequest(), new NewWriteTransactionRequest(),
+            new NewReadWriteTransactionRequest());
+        for (var request : requests) {
+            masterRef.tell(request, testKit.getRef());
+            final var notMaster = testKit.expectMsgClass(Failure.class);
+            assertInstanceOf(NotMasterException.class, notMaster.cause(), request.toString());
+        }
+        verifyNoInteractions(mockDOMDataBroker);
+
+        doReturn(mock(DOMDataTreeReadTransaction.class)).when(mockDOMDataBroker).newReadOnlyTransaction();
+        doReturn(mock(DOMDataTreeWriteTransaction.class)).when(mockDOMDataBroker).newWriteOnlyTransaction();
+        doReturn(mock(DOMDataTreeReadWriteTransaction.class)).when(mockDOMDataBroker).newReadWriteTransaction();
+        initializeMaster(List.of());
+        for (var request : requests) {
+            masterRef.tell(request, testKit.getRef());
+            assertInstanceOf(ActorRef.class, testKit.expectMsgClass(Success.class).status(), request.toString());
+        }
     }
 
     private ActorRef registerSlaveMountPoint() {
