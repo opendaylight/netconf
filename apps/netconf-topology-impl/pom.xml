@@ -97,11 +97,13 @@
             <artifactId>org.osgi.service.component.annotations</artifactId>
         </dependency>
 
+        <!-- Used in dependencies, hence required transitively, but also referenced in tests -->
         <dependency>
             <groupId>com.google.guava</groupId>
             <artifactId>guava</artifactId>
-            <scope>test</scope>
+            <scope>provided</scope>
         </dependency>
+
         <dependency>
             <groupId>org.opendaylight.yangtools</groupId>
             <artifactId>yang-common</artifactId>
