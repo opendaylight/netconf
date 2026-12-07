@@ -56,9 +56,7 @@ import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscriptions.subscription.ReceiversBuilder;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscriptions.subscription.receivers.Receiver;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscriptions.subscription.receivers.Receiver.State;
-import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscriptions.subscription.receivers.ReceiverBuilder;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.yang.types.rev130715.DateAndTime;
-import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.yang.types.rev130715.ZeroBasedCounter64;
 import org.opendaylight.yangtools.binding.util.BindingMap;
 import org.opendaylight.yangtools.concepts.AbstractRegistration;
 import org.opendaylight.yangtools.concepts.Immutable;
@@ -442,18 +440,12 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
                 .setId(new SubscriptionId(id()))
                 .setEncoding(encoding)
                 .setReceivers(new ReceiversBuilder()
-                    .setReceiver(receivers.stream()
-                        .map(receiver -> new ReceiverBuilder()
-                            .setName(receiver.receiverName())
-                            .setState(receiver.receiverState())
-                            .setSentEventRecords(new ZeroBasedCounter64(receiver.sentEventRecords()))
-                            .setExcludedEventRecords(new ZeroBasedCounter64(receiver.excludedEventRecords()))
-                            .build())
-                        .collect(BindingMap.toMap()))
+                    .setReceiver(receivers.stream().map(Rfc8639Subscriber::toOperational).collect(BindingMap.toMap()))
                     .build());
 
-            if (stopTime() != null) {
-                subscriptionBuilder.setStopTime(new DateAndTime(stopTime().toString()));
+            final var stopTime = stopTime();
+            if (stopTime != null) {
+                subscriptionBuilder.setStopTime(new DateAndTime(stopTime.toString()));
             }
             return subscriptionBuilder.build();
         }
