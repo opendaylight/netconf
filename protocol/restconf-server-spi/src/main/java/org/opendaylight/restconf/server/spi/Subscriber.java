@@ -21,23 +21,14 @@ import org.eclipse.jdt.annotation.Nullable;
 abstract sealed class Subscriber<T> permits Rfc8040Subscriber, Rfc8639Subscriber {
     private final EventFormatter<T> formatter;
 
-    private EventFilter<T> filter;
-
-    Subscriber(final EventFormatter<T> formatter, final EventFilter<T> filter) {
+    Subscriber(final EventFormatter<T> formatter) {
         this.formatter = requireNonNull(formatter);
-        this.filter = requireNonNull(filter);
     }
 
-    final EventFilter<T> filter() {
-        return filter;
-    }
+    abstract EventFilter<T> filter();
 
     final EventFormatter<T> formatter() {
         return formatter;
-    }
-
-    final void setFilter(final EventFilter<T> newFilter) {
-        filter = requireNonNull(newFilter);
     }
 
     /**
