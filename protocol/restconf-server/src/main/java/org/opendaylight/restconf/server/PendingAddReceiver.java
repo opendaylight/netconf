@@ -25,12 +25,12 @@ import org.opendaylight.yangtools.concepts.Registration;
  */
 @NonNullByDefault
 final class PendingAddReceiver extends PendingRequestWithoutBody<Registration> {
-    private final Subscription subscription;
+    private final Subscription<?> subscription;
     private final ChannelSender sender;
     private final int sseHeartbeatIntervalMillis;
 
     PendingAddReceiver(final EndpointInvariants invariants, final TransportSession session, final URI targetUri,
-            final @Nullable Principal principal, final Subscription subscription, final ChannelSender sender,
+            final @Nullable Principal principal, final Subscription<?> subscription, final ChannelSender sender,
             final int sseHeartbeatIntervalMillis) {
         super(invariants, session, targetUri, principal);
         this.subscription = requireNonNull(subscription);
