@@ -88,6 +88,74 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "94af6641_1b9cddc9",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/ClientHttp3SseService.java",
+        "patchSetId": 46
+      },
+      "lineNbr": 76,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-07T17:54:47Z",
+      "side": 1,
+      "message": "Failures are reported twice: LOG.error and then callback.onStartFailure.\n  The same pattern already exists in ClientHttp2SseService.",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "d1439eb8_1d92b273",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/SseLineBuffer.java",
+        "patchSetId": 46
+      },
+      "lineNbr": 57,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-07T17:54:47Z",
+      "side": 1,
+      "message": "When last \u003d\u003d true and a line is pending, length covers all the remaining\n  content, not just one line. A final piece with many short lines totalling\n  more than 10 MiB throws TooLongFrameException even though no line is too\n  long. The limit check also counts the line terminator bytes.",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "7e98f1bf_3d43589b",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/SseStreamHandler.java",
+        "patchSetId": 46
+      },
+      "lineNbr": 36,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-07T17:54:47Z",
+      "side": 1,
+      "message": "Fields lost their @NonNull annotations compared with the removed\n  ResponseHandler. EventStreamService.StartCallback is written out in full,\n  while ClientHttp1SseHandler imports StartCallback.",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "1f82865e_8eaef68d",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/SseStreamHandler.java",
+        "patchSetId": 46
+      },
+      "lineNbr": 126,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-07T17:54:47Z",
+      "side": 1,
+      "message": "SseStreamHandler.java:126-138 vs. ClientHttp1SseHandler.java:130-135\nIssue: An over-long line is handled differently per protocol. HTTP/1 catches\n  the exception and logs WARN. HTTP/2 and HTTP/3 let it reach exceptionCaught\n  and log ERROR with a stack trace. Both close the stream.",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "212b2f23_64fa33ab",
         "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/SseUtils.java",
         "patchSetId": 46
