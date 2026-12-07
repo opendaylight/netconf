@@ -73,6 +73,24 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "01c256d9_a84cc783",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 7
+      },
+      "lineNbr": 18,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-07T12:22:01Z",
+      "side": 1,
+      "message": "Our own code only throws ISE, but tryDecode() also calls Netty, and Netty can throw other runtime exceptions. For example, in.readBytes(...) allocates a buffer, and both readBytes/readByte and chunk.addComponent(...) throw IllegalReferenceCountException/IndexOutOfBoundsException if a buffer is in a bad state. There is also the case null -\u003e throw new NullPointerException() branch, and a future change to tryDecode() could add any exception.",
+      "parentUuid": "35304422_22faf0ce",
+      "revId": "86fa67b02fbd277d198b180c275d88fdfbbd7349",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "ab1e4a43_4f5eed30",
         "filename": "protocol/netconf-codec/src/test/java/org/opendaylight/netconf/codec/ChunkedFrameDecoderTest.java",
         "patchSetId": 7
