@@ -47,6 +47,7 @@ final class Rfc8639Subscriber<T> extends Subscriber<T> {
     }
 
     private final String receiverName;
+    private final Sender sender;
 
     @SuppressFBWarnings(value = "UUF_UNUSED_FIELD")
     private long excludedEventRecords;
@@ -56,7 +57,8 @@ final class Rfc8639Subscriber<T> extends Subscriber<T> {
 
     Rfc8639Subscriber(final Sender sender, final EventFormatter<T> formatter, final EventFilter<T> filter,
             final String receiverName, final State receiverState) {
-        super(sender, formatter, filter);
+        super(formatter, filter);
+        this.sender = requireNonNull(sender);
         this.receiverName = requireNonNull(receiverName);
         this.receiverState = requireNonNull(receiverState);
     }
@@ -84,12 +86,17 @@ final class Rfc8639Subscriber<T> extends Subscriber<T> {
     void sendMessage(final @Nullable String data) {
         final VarHandle vh;
         if (data != null) {
-            sender().sendDataMessage(data);
+            sender.sendDataMessage(data);
             vh = SER_VH;
         } else {
             vh = EER_VH;
         }
         vh.getAndAdd(this, 1L);
+    }
+
+    @Override
+    void endOfStream() {
+        sender.endOfStream();
     }
 
     Receiver toOperational() {
