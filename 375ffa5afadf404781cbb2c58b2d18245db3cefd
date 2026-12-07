@@ -16,6 +16,23 @@
       "message": "IIRC we have augmenting something similar to this model, since we have NETCONF 13 we can maybe change revision...",
       "revId": "375ffa5afadf404781cbb2c58b2d18245db3cefd",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c3042632_7f1fbf27",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-07T17:06:30Z",
+      "side": 1,
+      "message": "The patch was c1f1275d7e \"Augment http-client-stack-grouping\" (NETCONF-1637, 2026-07-17). Because our ietf-http-client was older than draft-18, it copied the draft-18 quic case into odl-http-client.yang, along with its own quic-supported feature. A follow-up, 044c5c780b \"Add QUIC support to HTTPClient\", then made the Java code use it: HTTPClient.connectQuic(), ConfigUtils.clientTransportQuic() and OdlHttpClientFeatureProvider.\n\nYour bump commit already removes it. HEAD is now 375ffa5afa, so it looks like the commit was amended or rebased again; it is still \"Bump ietf-http-client to 2024-02-22\". The commit:\n- drops the copied case quic and the odl quic-supported feature from odl-http-client.yang\n- deletes OdlHttpClientFeatureProvider\n- moves HTTPClient, ConfigUtils and QuicClientTest to the upstream ietf-http-client quic case and feature\n\nUse the forward change you already have, not git revert. Both patches are in v12.0.0–v12.0.2, so the model needs a new revision rather than disappearing (hence 2026-12-07). A revert would also break the HTTP/3 client code that 044c5c780b built on top.\n\nOne small piece stays on purpose. odl-http-client still adds quic-client-parameters (the QUIC flow-control settings) to the upstream case. Draft-18 has nothing like it, and HTTPClient reads it. The server side does the same thing in odl-http-server. It would only go away if IETF modelled QUIC transport parameters itself.",
+      "revId": "375ffa5afadf404781cbb2c58b2d18245db3cefd",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
