@@ -295,11 +295,15 @@ public abstract sealed class Rfc8639Subscription<T> extends Subscriber<T>
     final void sendDataMessage(final @Nullable String data) {
         if (data != null) {
             sendEvent(data);
-        } else {
+        } else if (state == SubscriptionState.ACTIVE) {
+            // events dropped by filter() while we are not active have not been filtered and must not be accounted for
             excludeEvent();
         }
     }
 
+    /**
+     * An event has been excluded by {@link #eventFilter()} while subscription is {@link SubscriptionState#ACTIVE}.
+     */
     abstract void excludeEvent();
 
     @NonNullByDefault
