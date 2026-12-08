@@ -711,7 +711,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
 
         if (subscription == null) {
             request.failWith(new RequestException(ErrorType.APPLICATION, ErrorTag.INVALID_VALUE,
-                "%s refers to an stream", streamName));
+                "%s refers to a terminated stream", streamName));
             return;
         }
 
