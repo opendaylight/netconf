@@ -20,6 +20,24 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "45f2be31_17fc535f",
+        "filename": "protocol/restconf-server-spi/src/main/java/org/opendaylight/restconf/server/spi/AbstractRestconfStreamRegistry.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 124,
+      "author": {
+        "id": 649
+      },
+      "writtenOn": "2026-12-08T14:05:04Z",
+      "side": 1,
+      "message": "that is fine: the fix is for a follow-up investgation",
+      "parentUuid": "a6ac913e_176bee7a",
+      "revId": "1e18a1960c734487d7033ae136f614c2e1ecbf40",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "1bc7e2ef_bead3397",
         "filename": "protocol/restconf-server-spi/src/main/java/org/opendaylight/restconf/server/spi/AbstractRestconfStreamRegistry.java",
         "patchSetId": 11
@@ -31,6 +49,24 @@
       "writtenOn": "2026-12-08T14:02:48Z",
       "side": 1,
       "message": "no other change?",
+      "revId": "1e18a1960c734487d7033ae136f614c2e1ecbf40",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "5f5f7e43_c758ed3b",
+        "filename": "protocol/restconf-server-spi/src/main/java/org/opendaylight/restconf/server/spi/AbstractRestconfStreamRegistry.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 279,
+      "author": {
+        "id": 649
+      },
+      "writtenOn": "2026-12-08T14:05:04Z",
+      "side": 1,
+      "message": "that\u0027s it",
+      "parentUuid": "1bc7e2ef_bead3397",
       "revId": "1e18a1960c734487d7033ae136f614c2e1ecbf40",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
