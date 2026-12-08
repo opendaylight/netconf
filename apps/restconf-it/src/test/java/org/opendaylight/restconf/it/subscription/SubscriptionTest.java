@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.opendaylight.netconf.common.mdsal.DOMNotificationEvent;
 import org.opendaylight.restconf.api.MediaTypes;
-import org.opendaylight.restconf.server.spi.RestconfStream;
+import org.opendaylight.restconf.server.spi.Rfc8639Subscription;
 import org.opendaylight.yang.gen.v1.http.netconfcentral.org.ns.toaster.rev091120.ToasterRestocked;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.EncodeJson$I;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.SubscriptionId;
@@ -92,7 +92,7 @@ public class SubscriptionTest extends AbstractNotificationSubscriptionTest {
      * @param stopTime expected stop time
      * @param sentRecords number of expected sent notifications
      */
-    private static void validateToOperationalOutput(final RestconfStream.Subscription<?> subscription,
+    private static void validateToOperationalOutput(final Rfc8639Subscription<?> subscription,
             final Instant stopTime, final int sentRecords) {
         final var receivers = subscription.receiversNames();
         assertEquals(3, receivers.size());
