@@ -16,7 +16,7 @@ import org.eclipse.jdt.annotation.Nullable;
  * @param <T> event type
  */
 @NonNullByDefault
-abstract sealed class Subscriber<T> permits RestconfStream.Subscription, Rfc8040Subscriber {
+abstract sealed class Subscriber<T> permits Rfc8639Subscription, Rfc8040Subscriber {
     // FIXME: these two are related and should observe changes EffectiveModelContext/DatabindingContext
     abstract EventFilter<T> filter();
 
