@@ -18,6 +18,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "aff356a6_e0b292e2",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 12
+      },
+      "lineNbr": 10,
+      "author": {
+        "id": 649
+      },
+      "writtenOn": "2026-12-08T14:47:53Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "169e25db_579361c5",
+      "revId": "b09010ed8cdfb28bc5d32048628d81ce17ab1e65",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "755d5e33_f2d66145",
@@ -35,6 +53,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "cfb5d49a_b72ed158",
+        "filename": "protocol/restconf-server-spi/src/main/java/org/opendaylight/restconf/server/spi/Rfc8639Subscription.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 43,
+      "author": {
+        "id": 649
+      },
+      "writtenOn": "2026-12-08T14:47:53Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "755d5e33_f2d66145",
+      "revId": "b09010ed8cdfb28bc5d32048628d81ce17ab1e65",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "c4d92a04_2388e96f",
@@ -48,6 +84,24 @@
       "writtenOn": "2026-12-08T14:06:23Z",
       "side": 1,
       "message": "could be reworked to private?",
+      "revId": "b09010ed8cdfb28bc5d32048628d81ce17ab1e65",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "61708fc0_8f98494d",
+        "filename": "protocol/restconf-server-spi/src/main/java/org/opendaylight/restconf/server/spi/Rfc8639Subscription.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 58,
+      "author": {
+        "id": 649
+      },
+      "writtenOn": "2026-12-08T14:47:53Z",
+      "side": 1,
+      "message": "eventFormatter: done\nfilterFactory: not without moving stuff from DynSubscription",
+      "parentUuid": "c4d92a04_2388e96f",
       "revId": "b09010ed8cdfb28bc5d32048628d81ce17ab1e65",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
