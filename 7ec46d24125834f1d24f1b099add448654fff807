@@ -16,6 +16,108 @@
       "message": "recheck",
       "revId": "7ec46d24125834f1d24f1b099add448654fff807",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "bbb02c3c_64bd71ea",
+        "filename": "apps/restconf-it/src/test/java/org/opendaylight/restconf/it/server/StreamingRequestE2ETest.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 113,
+      "author": {
+        "id": 8324
+      },
+      "writtenOn": "2026-12-08T11:30:43Z",
+      "side": 1,
+      "message": "A document missing its closing brace can never parse, so this test passes even if a disconnect were treated as a normal end of body. Could it send the complete document without the final 0 chunk instead? As far as I can tell JsonParserStream stops at the closing brace without reading to EOF, so that version would show the artist being created before the request ends. Am I missing an EOF check somewhere?",
+      "revId": "7ec46d24125834f1d24f1b099add448654fff807",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "84726b7c_b36a8858",
+        "filename": "transport/transport-http/src/test/java/org/opendaylight/netconf/transport/http/Http1StreamingIntegrationTest.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 90,
+      "author": {
+        "id": 8324
+      },
+      "writtenOn": "2026-12-08T11:30:43Z",
+      "side": 1,
+      "message": "BodyHandler, TestRequest, closeAggregated, digest, digestResponse, digestText, CHUNKED_HEAD, LAST_CHUN, CHUNK and LARGE_PAYLOAD are copied verbatim between two classes in the same package. How about moving it to a single package-private StreamingTestSupport helper and use that instead? Please consider.",
+      "revId": "7ec46d24125834f1d24f1b099add448654fff807",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "47ff4f33_26b39cd9",
+        "filename": "transport/transport-http/src/test/java/org/opendaylight/netconf/transport/http/Http1StreamingIntegrationTest.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 901,
+      "author": {
+        "id": 8324
+      },
+      "writtenOn": "2026-12-08T11:30:43Z",
+      "side": 1,
+      "message": ".formatted()",
+      "revId": "7ec46d24125834f1d24f1b099add448654fff807",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "b57034ab_214b0147",
+        "filename": "transport/transport-http/src/test/java/org/opendaylight/netconf/transport/http/Http1StreamingPipelineTest.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 130,
+      "author": {
+        "id": 8324
+      },
+      "writtenOn": "2026-12-08T11:30:43Z",
+      "side": 1,
+      "message": "AssertionError is not an Exception, so a failed assertion inside a consumer escapes to the executor\u0027s uncaught handler and only shows up as a WARN log. The test then fails later with a TimeoutException or \"consumer did not finish\". Could TestRequest record AssertionErrors and have afterEach assert that none were seen? The same applies to Http1StreamingIntegrationTest.execute().",
+      "revId": "7ec46d24125834f1d24f1b099add448654fff807",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "14c68805_d22d0f59",
+        "filename": "transport/transport-http/src/test/java/org/opendaylight/netconf/transport/http/Http1StreamingPipelineTest.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 325,
+      "author": {
+        "id": 8324
+      },
+      "writtenOn": "2026-12-08T11:30:43Z",
+      "side": 1,
+      "message": "If this assert fails, how do we tell which of the two conditions caused it?",
+      "revId": "7ec46d24125834f1d24f1b099add448654fff807",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "04e4f3cf_ae521aea",
+        "filename": "transport/transport-http/src/test/java/org/opendaylight/netconf/transport/http/Http1StreamingPipelineTest.java",
+        "patchSetId": 7
+      },
+      "lineNbr": 661,
+      "author": {
+        "id": 8324
+      },
+      "writtenOn": "2026-12-08T11:30:43Z",
+      "side": 1,
+      "message": "use .formatted()",
+      "revId": "7ec46d24125834f1d24f1b099add448654fff807",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
