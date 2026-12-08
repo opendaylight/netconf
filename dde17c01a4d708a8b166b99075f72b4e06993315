@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c432a7dd_d09a57d7",
+        "filename": "protocol/netconf-client/src/main/java/org/opendaylight/netconf/client/NetconfClientFactoryImpl.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 59,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-08T17:53:57Z",
+      "side": 1,
+      "message": "(NetconfTimer, KeystoreAccess) and (NetconfTimer, SSHTransportStackFactory) are overloads of the same arity, so new\n  NetconfClientFactoryImpl(timer, null) no longer compiles. NoKeystoreAccessTest:70 already needs a (KeystoreAccess) null cast. No caller is\n  broken today.",
+      "revId": "dde17c01a4d708a8b166b99075f72b4e06993315",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
