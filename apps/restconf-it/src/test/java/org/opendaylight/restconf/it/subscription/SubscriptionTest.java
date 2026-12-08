@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.opendaylight.netconf.common.mdsal.DOMNotificationEvent;
 import org.opendaylight.restconf.api.MediaTypes;
+import org.opendaylight.restconf.server.spi.RestconfStream.SubscriptionState;
 import org.opendaylight.restconf.server.spi.Rfc8639Subscription;
 import org.opendaylight.yang.gen.v1.http.netconfcentral.org.ns.toaster.rev091120.ToasterRestocked;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.EncodeJson$I;
@@ -83,6 +84,48 @@ public class SubscriptionTest extends AbstractNotificationSubscriptionTest {
         Awaitility.await().atMost(2, TimeUnit.SECONDS).until(listener::readNext, Objects::nonNull);
 
         validateToOperationalOutput(subscription, stopTime, 1);
+    }
+
+    /**
+     * Tests that events dropped while a subscription is suspended are not reported as excluded.
+     *
+     * <p>RFC8639 {@code excluded-event-records} counts only event records removed by a filter.
+     */
+    @Test
+    void testSuspendedSubscriptionDoesNotCountExcluded() throws Exception {
+        final var suspendedId = establishNetconfSubscription();
+        startSubscriptionStream(String.valueOf(suspendedId));
+        final var witnessId = establishNetconfSubscription();
+        final var witness = startSubscriptionStream(String.valueOf(witnessId));
+
+        final var suspended = streamRegistry().lookupSubscription(suspendedId);
+        Assertions.assertNotNull(suspended);
+        suspended.suspendSubscription(QName.create(ToasterRestocked.QNAME, "test-reason"));
+        Awaitility.await().atMost(2, TimeUnit.SECONDS)
+            .until(suspended::state, state -> state == SubscriptionState.SUSPENDED);
+
+        publishService().putNotification(new DOMNotificationEvent.Rfc6020(ImmutableNodes.newContainerBuilder()
+            .withNodeIdentifier(YangInstanceIdentifier.NodeIdentifier.create(ToasterRestocked.QNAME))
+            .withChild(ImmutableNodes.leafNode(QName.create(ToasterRestocked.QNAME, "amountOfBread"), 10))
+            .build(), Instant.now()));
+        Awaitility.await().atMost(2, TimeUnit.SECONDS).until(witness::readNext, Objects::nonNull);
+
+        final var receivers = suspended.toOperational().nonnullReceivers().nonnullReceiver().values();
+        assertEquals(1, receivers.size());
+        assertEquals(new ZeroBasedCounter64(Uint64.ZERO), receivers.iterator().next().getExcludedEventRecords());
+    }
+
+    private Uint32 establishNetconfSubscription() throws Exception {
+        final var response = invokeRequestKeepClient(HttpMethod.POST, ESTABLISH_SUBSCRIPTION_URI,
+            MediaTypes.APPLICATION_YANG_DATA_JSON, MediaTypes.APPLICATION_YANG_DATA_JSON, """
+            {
+              "input": {
+                "stream": "NETCONF",
+                "encoding": "encode-json"
+              }
+            }""");
+        assertEquals(HttpResponseStatus.OK, response.status());
+        return Uint32.valueOf(extractSubscriptionId(response));
     }
 
     /**
