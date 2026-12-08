@@ -27,6 +27,7 @@ import org.opendaylight.mdsal.dom.api.DOMDataBroker;
 import org.opendaylight.mdsal.dom.api.DOMDataTreeWriteTransaction;
 import org.opendaylight.restconf.server.api.TransportSession;
 import org.opendaylight.restconf.server.api.testlib.CompletingServerRequest;
+import org.opendaylight.restconf.server.spi.DynamicSubscription;
 import org.opendaylight.restconf.server.spi.OperationInput;
 import org.opendaylight.restconf.server.spi.RestconfStream;
 import org.opendaylight.restconf.server.spi.RestconfStream.SubscriptionState;
@@ -69,7 +70,7 @@ class DeleteSubscriptionRpcTest {
     @Mock
     private RestconfStream.Registry streamRegistry;
     @Mock
-    private RestconfStream.Subscription<?> subscription;
+    private DynamicSubscription<?> subscription;
     @Captor
     private ArgumentCaptor<RequestException> response;
 

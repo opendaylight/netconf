@@ -44,7 +44,6 @@ import org.opendaylight.restconf.server.api.ServerRequest;
 import org.opendaylight.restconf.server.api.TransportSession;
 import org.opendaylight.restconf.server.spi.RestconfStream.Sender;
 import org.opendaylight.restconf.server.spi.RestconfStream.Source;
-import org.opendaylight.restconf.server.spi.RestconfStream.Subscription;
 import org.opendaylight.restconf.server.spi.RestconfStream.SubscriptionState;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.EncodeJson$I;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.EncodeXml$I;
@@ -52,6 +51,7 @@ import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.FilterUnavailable;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.NoSuchSubscription;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.SubscriptionId;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscriptions.Subscription;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscriptions.SubscriptionBuilder;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscriptions.subscription.ReceiversBuilder;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscriptions.subscription.receivers.Receiver;
@@ -120,13 +120,15 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
      * Internal implementation
      * of a <a href="https://www.rfc-editor.org/rfc/rfc8639#section-2.4">dynamic subscription</a>.
      */
-    private final class DynSubscription<T> extends RestconfStream.Subscription<T> {
+    private final class DynSubscription<T> extends DynamicSubscription<T> {
         // FIXME: use a map? can receiver names conflict over async operations?
+        // FIXME: move to Rfc8639Subscription
         private final Set<Rfc8639Receiver<T>> receivers = ConcurrentHashMap.newKeySet();
 
         private @NonNull EventFilter<T> eventFilter = AcceptingEventFilter.instance();
         private @Nullable FilterImpl filter;
 
+        @NonNullByDefault
         DynSubscription(final Uint32 id, final QName encoding, final RestconfStream<T> stream,
                 final String receiverName, final TransportSession session) throws UnsupportedEncodingException {
             super(stream, encoding, id, receiverName, session);
@@ -434,8 +436,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
         }
 
         @Override
-        public org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909
-                .subscriptions.Subscription toOperational() {
+        public Subscription toOperational() {
             final Encoding encoding;
             if (EncodeXml$I.QNAME.equals(encoding())) {
                 encoding = EncodeXml$I.VALUE;
@@ -663,7 +664,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
     protected abstract @NonNull ListenableFuture<Void> deleteStream(@NonNull String streamName);
 
     @Override
-    public final Subscription<?> lookupSubscription(final Uint32 id) {
+    public final Rfc8639Subscription<?> lookupSubscription(final Uint32 id) {
         return subscriptions.get(requireNonNull(id));
     }
 
@@ -752,7 +753,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
     }
 
     @Override
-    public void modifySubscription(final ServerRequest<Subscription<?>> request, final Uint32 id,
+    public void modifySubscription(final ServerRequest<Rfc8639Subscription<?>> request, final Uint32 id,
             final SubscriptionFilter filter, final Instant stopTime) {
         final var subscription = subscriptions.get(id);
         if (subscription == null) {
