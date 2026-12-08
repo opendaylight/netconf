@@ -18,6 +18,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "db132a3c_5c21636b",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 26
+      },
+      "lineNbr": 12,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-08T12:57:50Z",
+      "side": 1,
+      "message": "It does not. This is dealed with in NETCONF-1665 is the proxy not waiting for edit replies, fixed in 127237 and 125179.",
+      "parentUuid": "d4817ee5_a79fc538",
+      "revId": "3d27cecd284a2904104f0a15ac3983115d976f09",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "c868f520_1ffcffdd",
@@ -31,6 +49,24 @@
       "writtenOn": "2026-12-02T13:22:31Z",
       "side": 1,
       "message": "why do we need it?",
+      "revId": "3d27cecd284a2904104f0a15ac3983115d976f09",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e86f2a4e_68d53ca7",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 26
+      },
+      "lineNbr": 26,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-08T12:57:50Z",
+      "side": 1,
+      "message": "Moved out of this change into its own change,\nafter that fix, no request should reach NetconfNodeActor before CreateInitialMasterActorData",
+      "parentUuid": "c868f520_1ffcffdd",
       "revId": "3d27cecd284a2904104f0a15ac3983115d976f09",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -52,6 +88,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "0d17983f_1e6f19a9",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 26
+      },
+      "lineNbr": 30,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-08T12:57:50Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "c84c061f_a3f5c163",
+      "revId": "3d27cecd284a2904104f0a15ac3983115d976f09",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "3f624e8a_ed6ddeaa",
@@ -65,6 +119,24 @@
       "writtenOn": "2026-12-02T13:23:44Z",
       "side": 1,
       "message": "consider replacing after(), timeouts() with better usage of TestProbe",
+      "revId": "3d27cecd284a2904104f0a15ac3983115d976f09",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "6e253740_d39e1f9d",
+        "filename": "apps/netconf-topology-singleton/src/test/java/org/opendaylight/netconf/topology/singleton/impl/MasterSalFacadeTest.java",
+        "patchSetId": 26
+      },
+      "lineNbr": 209,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-08T12:57:50Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "3f624e8a_ed6ddeaa",
       "revId": "3d27cecd284a2904104f0a15ac3983115d976f09",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
