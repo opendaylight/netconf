@@ -1,0 +1,55 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "169e25db_579361c5",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 12
+      },
+      "lineNbr": 10,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-08T14:06:23Z",
+      "side": 1,
+      "message": "configured",
+      "revId": "b09010ed8cdfb28bc5d32048628d81ce17ab1e65",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "755d5e33_f2d66145",
+        "filename": "protocol/restconf-server-spi/src/main/java/org/opendaylight/restconf/server/spi/Rfc8639Subscription.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 43,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-08T14:06:23Z",
+      "side": 1,
+      "message": "not needed line",
+      "revId": "b09010ed8cdfb28bc5d32048628d81ce17ab1e65",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c4d92a04_2388e96f",
+        "filename": "protocol/restconf-server-spi/src/main/java/org/opendaylight/restconf/server/spi/Rfc8639Subscription.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 58,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-08T14:06:23Z",
+      "side": 1,
+      "message": "could be reworked to private?",
+      "revId": "b09010ed8cdfb28bc5d32048628d81ce17ab1e65",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
