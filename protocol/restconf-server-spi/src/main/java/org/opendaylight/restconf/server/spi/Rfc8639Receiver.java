@@ -13,7 +13,6 @@ import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
 import org.eclipse.jdt.annotation.NonNullByDefault;
-import org.eclipse.jdt.annotation.Nullable;
 import org.opendaylight.restconf.server.spi.RestconfStream.Sender;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscriptions.subscription.receivers.Receiver;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscriptions.subscription.receivers.Receiver.State;
@@ -30,7 +29,7 @@ import org.slf4j.LoggerFactory;
  */
 // FIXME: do not implement subscriber and update documentation
 @NonNullByDefault
-final class Rfc8639Receiver<T> extends Subscriber<T> {
+final class Rfc8639Receiver<T> {
     private static final Logger LOG = LoggerFactory.getLogger(Rfc8639Receiver.class);
     private static final VarHandle EER_VH;
     private static final VarHandle SER_VH;
@@ -45,11 +44,9 @@ final class Rfc8639Receiver<T> extends Subscriber<T> {
         }
     }
 
-    private final EventFormatter<T> formatter;
     private final String receiverName;
     private final Sender sender;
 
-    private EventFilter<T> filter;
     private State receiverState;
 
     @SuppressFBWarnings(value = "UUF_UNUSED_FIELD")
@@ -57,36 +54,18 @@ final class Rfc8639Receiver<T> extends Subscriber<T> {
     @SuppressFBWarnings(value = "UUF_UNUSED_FIELD")
     private long sentEventRecords;
 
-    Rfc8639Receiver(final Sender sender, final EventFormatter<T> formatter, final EventFilter<T> filter,
-            final String receiverName, final State receiverState) {
+    Rfc8639Receiver(final Sender sender, final String receiverName, final State receiverState) {
         this.sender = requireNonNull(sender);
-        this.formatter = requireNonNull(formatter);
         this.receiverName = requireNonNull(receiverName);
         this.receiverState = requireNonNull(receiverState);
-        this.filter = requireNonNull(filter);
     }
 
-    @Override
-    EventFilter<T> filter() {
-        return filter;
+    void onExcluded() {
+        EER_VH.getAndAdd(this, 1L);
     }
 
-    @Override
-    EventFormatter<T> formatter() {
-        return formatter;
-    }
-
-    void setFilter(final EventFilter<T> newFilter) {
-        filter = requireNonNull(newFilter);
-    }
-
-    /**
-     * {@inheritDoc}
-     *
-     * <p>This implementation sends data only if receiver state is {@code Active}, otherwise data is not send.
-     */
-    @Override
-    void sendDataMessage(final @Nullable String data) {
+    // FIXME: improve state-keeping guarantees w.r.t. DynSubscription.receivers
+    void onEvent(final String data) {
         if (receiverState() == Receiver.State.Active) {
             LOG.debug("Receiver {} is active, sending data", receiverName);
             sendMessage(data);
@@ -95,25 +74,18 @@ final class Rfc8639Receiver<T> extends Subscriber<T> {
         }
     }
 
+    void onEnd() {
+        sender.endOfStream();
+    }
+
     /**
      * This method sends data regardless of subscription state.
      *
      * @param data Data to send.
      */
-    void sendMessage(final @Nullable String data) {
-        final VarHandle vh;
-        if (data != null) {
-            sender.sendDataMessage(data);
-            vh = SER_VH;
-        } else {
-            vh = EER_VH;
-        }
-        vh.getAndAdd(this, 1L);
-    }
-
-    @Override
-    void endOfStream() {
-        sender.endOfStream();
+    void sendMessage(final String data) {
+        sender.sendDataMessage(data);
+        SER_VH.getAndAdd(this, 1L);
     }
 
     Receiver toOperational() {

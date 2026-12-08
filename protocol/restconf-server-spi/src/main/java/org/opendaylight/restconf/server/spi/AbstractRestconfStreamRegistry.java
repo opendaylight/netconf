@@ -120,13 +120,14 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
      * Internal implementation
      * of a <a href="https://www.rfc-editor.org/rfc/rfc8639#section-2.4">dynamic subscription</a>.
      */
-    private final class DynSubscription<E> extends RestconfStream.Subscription<E> {
-        private final Set<Rfc8639Receiver<E>> receivers = ConcurrentHashMap.newKeySet();
+    private final class DynSubscription<T> extends RestconfStream.Subscription<T> {
+        // FIXME: use a map? can receiver names conflict over async operations?
+        private final Set<Rfc8639Receiver<T>> receivers = ConcurrentHashMap.newKeySet();
 
-        private @Nullable EventFilter<E> eventFilter;
+        private @NonNull EventFilter<T> eventFilter = AcceptingEventFilter.instance();
         private @Nullable FilterImpl filter;
 
-        DynSubscription(final Uint32 id, final QName encoding, final RestconfStream<E> stream,
+        DynSubscription(final Uint32 id, final QName encoding, final RestconfStream<T> stream,
                 final String receiverName, final TransportSession session) throws UnsupportedEncodingException {
             super(stream, encoding, id, receiverName, session);
         }
@@ -154,38 +155,30 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
                 return;
             }
 
-            final var newReceiver = stream()
-                .addSubscriber(sender, newReceiverName(session.description(), request.principal()), encoding(),
-                    eventFormatter, eventFilter, receiverState);
-            if (newReceiver == null) {
-                request.failWith(new RequestException("Subscription stream terminated"));
-                return;
-            }
-
-            receivers.add(newReceiver);
+            final var receiver = new Rfc8639Receiver<T>(sender,
+                newReceiverName(session.description(), request.principal()), receiverState);
+            receivers.add(receiver);
             Futures.addCallback(updateOperationalDatastore(), new FutureCallback<>() {
                 @Override
                 public void onSuccess(final Void result) {
                     request.completeWith(new AbstractRegistration() {
                         @Override
                         protected void removeRegistration() {
-                            removeReceiver(newReceiver);
+                            removeReceiver(receiver);
                         }
                     });
                 }
 
                 @Override
                 public void onFailure(final Throwable cause) {
-                    receivers.remove(newReceiver);
-                    stream().removeSubscriber(newReceiver);
+                    receivers.remove(receiver);
                     request.failWith(new RequestException(cause));
                 }
             }, MoreExecutors.directExecutor());
         }
 
-        private void removeReceiver(final Rfc8639Receiver<E> receiver) {
+        private void removeReceiver(final Rfc8639Receiver<T> receiver) {
             receivers.remove(receiver);
-            stream().removeSubscriber(receiver);
             updateOperationalDatastore();
         }
 
@@ -243,9 +236,9 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
                 @Override
                 public void onSuccess(final Void result) {
                     LOG.debug("Subscription {} terminated", id);
-                    subscriptions.remove(id, DynSubscription.this);
+                    finishTerminate(DynSubscription.this);
                     subscriptionRemoved(id);
-                    receivers.forEach(Rfc8639Receiver::endOfStream);
+                    receivers.forEach(Rfc8639Receiver::onEnd);
                     request.completeWith(Empty.value());
                 }
 
@@ -269,9 +262,9 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
                 @Override
                 public void onSuccess(final Void result) {
                     LOG.debug("Subscription {} terminated internally", id);
-                    subscriptions.remove(id, DynSubscription.this);
+                    finishTerminate(DynSubscription.this);
                     subscriptionRemoved(id);
-                    receivers.forEach(Rfc8639Receiver::endOfStream);
+                    receivers.forEach(Rfc8639Receiver::onEnd);
                 }
 
                 @Override
@@ -283,7 +276,7 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
 
         @Override
         public void publishStateNotif(final String message) {
-            for (final var receiver : receivers) {
+            for (var receiver : receivers) {
                 receiver.sendMessage(message);
             }
         }
@@ -307,16 +300,23 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
                 @Override
                 public void onSuccess(final Void result) {
                     LOG.debug("Subscription {} cleaned up", id);
-                    receivers.forEach(Rfc8639Receiver::endOfStream);
-                    subscriptions.remove(id);
+                    receivers.forEach(Rfc8639Receiver::onEnd);
+                    finishDeleteSubscription(id);
                 }
 
                 @Override
                 public void onFailure(final Throwable cause) {
                     LOG.warn("Subscription {} failed to clean up", id, cause);
-                    subscriptions.remove(id);
+                    finishDeleteSubscription(id);
                 }
             }, MoreExecutors.directExecutor());
+        }
+
+        private void finishDeleteSubscription(final Uint32 id) {
+            final var subscription = subscriptions.remove(id);
+            if (subscription != null) {
+                subscription.unsubscribe();
+            }
         }
 
         /**
@@ -385,19 +385,36 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
             }
         }
 
+        @Override
+        EventFilter<T> eventFilter() {
+            // no sense in evaluating the filter if there are no subscribers
+            // FIXME: we should also be be checking subscription state, right?
+            return receivers.isEmpty() ? RejectingEventFilter.instance() : eventFilter;
+        }
+
+        @Override
+        void excludeEvent() {
+            receivers.forEach(Rfc8639Receiver::onExcluded);
+        }
+
+        @Override
+        void sendEvent(final String data) {
+            receivers.forEach(recv -> recv.onEvent(data));
+        }
+
+        @Override
+        void endOfStream() {
+            // FIXME: unsubscribe and trigger transition to ended
+            receivers.forEach(Rfc8639Receiver::onEnd);
+        }
+
         void setFilter(final @Nullable FilterImpl newFilter) {
-            final EventFilter<E> streamFilter;
             if (newFilter != null) {
                 filter = newFilter;
-                eventFilter = streamFilter = filterFactory.newFilter(newFilter.expr());
+                eventFilter = filterFactory.newFilter(newFilter.expr());
             } else {
                 filter = null;
-                eventFilter = null;
-                streamFilter = AcceptingEventFilter.instance();
-            }
-
-            for (final var receiver : receivers) {
-                receiver.setFilter(streamFilter);
+                eventFilter = AcceptingEventFilter.instance();
             }
         }
 
@@ -685,14 +702,17 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
         final var receiverName = newReceiverName(session.description(), request.principal());
         final DynSubscription<?> subscription;
         try {
-            subscription = new DynSubscription<>(id, encoding, stream, receiverName, session);
+            subscription = newDynamicSubscription(stream, encoding, id, receiverName, session, filterImpl, stopTime);
         } catch (UnsupportedEncodingException e) {
             request.failWith(new RequestException(e));
             return;
         }
 
-        subscription.setStopTime(stopTime);
-        subscription.setFilter(filterImpl);
+        if (subscription == null) {
+            request.failWith(new RequestException(ErrorType.APPLICATION, ErrorTag.INVALID_VALUE,
+                "%s refers to an stream", streamName));
+            return;
+        }
 
         Futures.addCallback(createSubscription(id, streamName, encoding, receiverName, stopTime),
             new FutureCallback<>() {
@@ -708,9 +728,20 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
 
                 @Override
                 public void onFailure(final Throwable cause) {
+                    subscription.unsubscribe();
                     request.failWith(new RequestException(cause));
                 }
             }, MoreExecutors.directExecutor());
+    }
+
+    private <T> @Nullable DynSubscription<T> newDynamicSubscription(final RestconfStream<T> stream,
+            final QName encoding, final Uint32 id, final String receiverName, final TransportSession session,
+            final @Nullable FilterImpl filter, final @Nullable Instant stopTime)
+                throws UnsupportedEncodingException {
+        final var subscription = new DynSubscription<>(id, encoding, stream, receiverName, session);
+        subscription.setFilter(filter);
+        subscription.setStopTime(stopTime);
+        return stream.addSubscriber(subscription) ? subscription : null;
     }
 
     @NonNullByDefault
@@ -837,6 +868,12 @@ public abstract class AbstractRestconfStreamRegistry implements RestconfStream.R
                 stopTimeTask.cancel(false);
                 stopTimeTask = null;
             }
+        }
+    }
+
+    private void finishTerminate(final DynSubscription<?> subscription) {
+        if (subscriptions.remove(subscription.id(), subscription)) {
+            subscription.unsubscribe();
         }
     }
 
