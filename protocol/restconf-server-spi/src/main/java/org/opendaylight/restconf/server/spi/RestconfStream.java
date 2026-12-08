@@ -31,7 +31,6 @@ import org.opendaylight.restconf.server.api.EventStreamGetParams;
 import org.opendaylight.restconf.server.api.ServerRequest;
 import org.opendaylight.restconf.server.api.TransportSession;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.Encoding;
-import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909.subscriptions.subscription.receivers.Receiver.State;
 import org.opendaylight.yangtools.concepts.AbstractRegistration;
 import org.opendaylight.yangtools.concepts.Registration;
 import org.opendaylight.yangtools.databind.RequestException;
@@ -214,9 +213,10 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
      *
      * @param <T> Type of processed events
      */
-    // FIXME: rename to Rfc8639Subscription
+    // FIXME: rename to Rfc8639Subscription to avoid ambiguity
+    // FIXME: sealed and permit DynamicSubscription and (unimplemented) ConfiguredSubscription
     @Beta
-    public abstract static class Subscription<T> {
+    public abstract static non-sealed class Subscription<T> extends Subscriber<T> {
         // FIXME: hide these two as the dust settles
         final @NonNull EventFilterFactory<T> filterFactory;
         final @NonNull EventFormatter<T> eventFormatter;
@@ -346,6 +346,10 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
         @VisibleForTesting
         public abstract List<String> receiversNames();
 
+        final void unsubscribe() {
+            stream.removeSubscriber(this);
+        }
+
         /**
          * Add a new receiver with this subscription, forwarding events to the specified {@link Sender}.
          *
@@ -438,6 +442,33 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
         @NonNullByDefault
         public abstract org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.notifications.rev190909
             .subscriptions.Subscription toOperational();
+
+        @Override
+        final EventFormatter<T> formatter() {
+            return eventFormatter;
+        }
+
+        @Override
+        final EventFilter<T> filter() {
+            return state == SubscriptionState.ACTIVE ? eventFilter() : RejectingEventFilter.instance();
+        }
+
+        @NonNullByDefault
+        abstract EventFilter<T> eventFilter();
+
+        @Override
+        final void sendDataMessage(final @Nullable String data) {
+            if (data != null) {
+                sendEvent(data);
+            } else {
+                excludeEvent();
+            }
+        }
+
+        abstract void excludeEvent();
+
+        @NonNullByDefault
+        abstract void sendEvent(String data);
 
         @Override
         public final String toString() {
@@ -620,23 +651,21 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
 
         // Lockless add of a subscriber. If we observe a null this stream is dead before the new subscriber could be
         // added.
-        final var added = addSubscriber(new Rfc8040Subscriber<>(formatter, filter, handler));
-        return added == null ? null : new AbstractRegistration() {
+        final var subscriber = new Rfc8040Subscriber<>(formatter, filter, handler);
+        return !addSubscriber(subscriber) ? null : new AbstractRegistration() {
             @Override
             protected void removeRegistration() {
-                removeSubscriber(added);
+                removeSubscriber(subscriber);
+            }
+
+            @Override
+            protected ToStringHelper addToStringAttributes(final ToStringHelper helper) {
+                return super.addToStringAttributes(helper.add("subscriber", subscriber));
             }
         };
     }
 
-    @NonNullByDefault
-    @Nullable Rfc8639Receiver<T> addSubscriber(final Sender handler, final String receiverName, final QName encoding,
-            final EventFormatter<T> formatter, final @Nullable EventFilter<T> filter, final State state) {
-        return addSubscriber(new Rfc8639Receiver<>(handler, formatter,
-            filter != null ? filter : AcceptingEventFilter.instance(), receiverName, state));
-    }
-
-    private <S extends Subscriber<T>> @Nullable S addSubscriber(final @NonNull S subscriber) {
+    boolean addSubscriber(final Subscriber<T> subscriber) {
         var observed = acquireSubscribers();
         while (observed != null) {
             final var next = observed.add(subscriber);
@@ -647,14 +676,14 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
                     // We have became non-empty, start the source
                     startSource();
                 }
-                return subscriber;
+                return true;
             }
 
             // We have raced: retry the operation
             observed = witness;
         }
 
-        return null;
+        return false;
     }
 
     /**
