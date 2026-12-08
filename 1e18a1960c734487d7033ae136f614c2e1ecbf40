@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "a6ac913e_176bee7a",
+        "filename": "protocol/restconf-server-spi/src/main/java/org/opendaylight/restconf/server/spi/AbstractRestconfStreamRegistry.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 124,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-08T14:02:48Z",
+      "side": 1,
+      "message": "do not remember, I would expect that every H/2 or H/3 (child) stream has its own receiver..",
+      "revId": "1e18a1960c734487d7033ae136f614c2e1ecbf40",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "1bc7e2ef_bead3397",
+        "filename": "protocol/restconf-server-spi/src/main/java/org/opendaylight/restconf/server/spi/AbstractRestconfStreamRegistry.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 279,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-08T14:02:48Z",
+      "side": 1,
+      "message": "no other change?",
+      "revId": "1e18a1960c734487d7033ae136f614c2e1ecbf40",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
