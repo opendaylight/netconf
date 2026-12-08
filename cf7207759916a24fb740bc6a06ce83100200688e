@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "f4c6961d_0312a795",
+        "filename": "transport/transport-ssh/pom.xml",
+        "patchSetId": 7
+      },
+      "lineNbr": 125,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-08T17:53:50Z",
+      "side": 1,
+      "message": "keystore-api is added at compile scope and then listed in ignoredNonTestScopedDependencies. Only CentralKeystoreTest uses it; nothing\n  in main code imports keystore.api.\n\nDeclare it \u003cscope\u003etest\u003c/scope\u003e and drop the ignoredNonTestScopedDependencies entry. The main code still gets it transitively through transport-keystore.",
+      "revId": "cf7207759916a24fb740bc6a06ce83100200688e",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
