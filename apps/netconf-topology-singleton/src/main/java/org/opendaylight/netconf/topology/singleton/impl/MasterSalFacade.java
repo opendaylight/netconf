@@ -157,7 +157,7 @@ class MasterSalFacade implements RemoteDeviceHandler, AutoCloseable {
         }
         if (failure != null) {
             LOG.error("{}: CreateInitialMasterActorData to {} failed", id, masterActorRef, failure);
-            failRegistration(generation);
+            failRegistration(generation, failure);
             return;
         }
 
@@ -168,7 +168,7 @@ class MasterSalFacade implements RemoteDeviceHandler, AutoCloseable {
         } catch (RuntimeException e) {
             // We are running as a callback, nobody else would ever see this
             LOG.error("{}: Failed to register master mount point", id, e);
-            failRegistration(generation);
+            failRegistration(generation, e);
             return;
         }
 
@@ -215,13 +215,15 @@ class MasterSalFacade implements RemoteDeviceHandler, AutoCloseable {
     }
 
     /**
-     * Drop the notifications held for a mount point which could not be registered.
+     * Drop the notifications held for a mount point which could not be registered, and report the device as failed.
      *
-     * <p>There is nowhere to publish them, and they would otherwise keep being held until the device disconnects.
+     * <p>The device session stays up, so NetconfDevice will not reconnect on its own. Reporting the device as failed
+     * lets the operator see that it has no mount point.
      */
-    private synchronized void failRegistration(final long generation) {
+    private synchronized void failRegistration(final long generation, final Throwable cause) {
         if (generation == connectionGeneration) {
             heldNotifications = null;
+            datastoreAdapter.setDeviceAsFailed(cause);
         }
     }
 

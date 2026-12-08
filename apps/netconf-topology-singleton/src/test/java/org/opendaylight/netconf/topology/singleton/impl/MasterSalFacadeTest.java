@@ -263,7 +263,7 @@ class MasterSalFacadeTest {
     }
 
     @Test
-    void testMasterInitFailureSkipsRegistration() {
+    void testMasterInitFailureMarksDeviceFailed() {
         facade.onDeviceConnected(deviceSchema, sessionPreferences, services, null);
         masterActor.expectMsgClass(CreateInitialMasterActorData.class);
         facade.onNotification(notification);
@@ -271,8 +271,9 @@ class MasterSalFacadeTest {
 
         masterActor.reply(new Status.Failure(new IllegalStateException("master initialization failed")));
 
-        // Without an initialized master actor there is no mount point. The held notification is dropped with nowhere
-        // to publish it to.
+        // The session stays up, so the device has to be reported as failed for the operator to notice it has no mount
+        // point. The held notification is dropped with nowhere to publish it to.
+        verifyFailedWritten();
         verify(mountPointService, never()).createMountPoint(any(YangInstanceIdentifier.class));
         verifyConnectedWritten(never());
         assertFalse(facade.holdsNotifications());
@@ -283,7 +284,7 @@ class MasterSalFacadeTest {
     }
 
     @Test
-    void testRegistrationFailureSkipsRegistration() {
+    void testRegistrationFailureMarksDeviceFailed() {
         doThrow(new IllegalStateException("registration failed")).when(mountPointBuilder).register();
 
         facade.onDeviceConnected(deviceSchema, sessionPreferences, services, null);
@@ -293,9 +294,10 @@ class MasterSalFacadeTest {
 
         masterActor.reply(new MasterActorDataInitialized());
 
-        // The failure happens in a callback, so the facade has to handle it there. The device is not reported as
-        // connected, and the held notification is dropped with nowhere to publish it to.
+        // The failure happens in a callback, so the facade has to handle it there. The session stays up, so the device
+        // has to be reported as failed. The held notification is dropped with nowhere to publish it to.
         verify(mountPointBuilder).register();
+        verifyFailedWritten();
         verifyConnectedWritten(never());
         assertFalse(facade.holdsNotifications());
     }
@@ -416,6 +418,12 @@ class MasterSalFacadeTest {
         facade.close();
         facade = new TestableMasterSalFacade(id, credentials, system, masterActorRef, actorResponseWaitTime,
             mountPointService, dataBroker, false);
+    }
+
+    private void verifyFailedWritten() {
+        verify(writeTx).put(eq(LogicalDatastoreType.OPERATIONAL), any(DataObjectIdentifier.class),
+            argThat((DataObject data) -> data instanceof NetconfNode node
+                && node.getConnectionStatus() == ConnectionStatus.UnableToConnect));
     }
 
     private void verifyConnectedWritten(final VerificationMode mode) {
