@@ -16,6 +16,23 @@
       "message": "IDK, maybe, since 13.0.0?",
       "revId": "435b5926c740e8bc5f77c5ab4ec64b5d2bc7fd3d",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "f923b796_134f85b0",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/NetconfNodeHandler.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 272,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-08T17:54:01Z",
+      "side": 1,
+      "message": "Log only the message at WARN (e.getMessage() or e.toString()) and keep the stack trace at DEBUG. Commit 4 now also puts the reason in the connected-message when the handler gives up.",
+      "revId": "435b5926c740e8bc5f77c5ab4ec64b5d2bc7fd3d",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
