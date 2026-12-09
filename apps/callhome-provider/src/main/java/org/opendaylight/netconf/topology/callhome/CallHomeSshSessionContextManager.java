@@ -40,6 +40,20 @@ public class CallHomeSshSessionContextManager extends AbstractCallHomeSessionCon
     }
 
     /**
+     * Atomically creates and registers a new {@link CallHomeSshSessionContext}, unless a context with the same id is
+     * already registered.
+     *
+     * @param id unique client (device) identifier
+     * @param clientSession SSH session instance
+     * @param sshAlg negotiated SSH algorithms
+     * @return registered context or {@code null} if it was not created
+     */
+    public final @Nullable CallHomeSshSessionContext registerNew(final String id, final ClientSession clientSession,
+            final NegotiatedSshAlg sshAlg) {
+        return registerNew(id, () -> createContext(id, clientSession, sshAlg));
+    }
+
+    /**
      * Builds {@link CallHomeSshSessionContext} based on SSH {@link ClientSession}.
      *
      * <p>The method expected to be overridden in order to inject
@@ -49,7 +63,8 @@ public class CallHomeSshSessionContextManager extends AbstractCallHomeSessionCon
      *
      * @param id unique client (device) identifier
      * @param clientSession SSH session instance
-     * @return created object or {@code null} if it cannot be created for some reason
+     * @return created object or {@code null} if it cannot be created for some reason; the caller is responsible for
+     *         registering or closing the returned object
      */
     public @Nullable CallHomeSshSessionContext createContext(final String id, final ClientSession clientSession,
             final NegotiatedSshAlg sshAlg) {

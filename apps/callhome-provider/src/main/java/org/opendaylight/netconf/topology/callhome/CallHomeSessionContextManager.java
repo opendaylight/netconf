@@ -30,6 +30,7 @@ public interface CallHomeSessionContextManager<T extends CallHomeSessionContext>
      * Registers (maps) new context object.
      *
      * @param context context object associated with new incoming connection
+     * @throws IllegalStateException if a context with the same id is already registered
      */
     void register(T context);
 
@@ -42,9 +43,22 @@ public interface CallHomeSessionContextManager<T extends CallHomeSessionContext>
     @Nullable T findByChannel(@NonNull Channel channel);
 
     /**
-     * Removes session context by id from registry. Connection associated with removed context will be closed if open.
+     * Removes session context by id from registry, whichever context currently holds the id. Connection associated
+     * with removed context will be closed if open.
+     *
+     * <p>This method is meant for administrative removal, e.g. when the device is no longer allowed. Removal driven by
+     * a connection going away should use {@link #remove(CallHomeSessionContext)}, so that a late event of a stale
+     * connection does not remove the context of a connection which has replaced it.
      *
      * @param id unique session context identifier
      */
     void remove(@NonNull String id);
+
+    /**
+     * Removes this particular session context from registry. Does nothing if the context is no longer registered, for
+     * example because it has already been removed. Connection associated with removed context will be closed if open.
+     *
+     * @param context session context to remove
+     */
+    void remove(@NonNull CallHomeSessionContext context);
 }

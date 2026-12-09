@@ -55,16 +55,16 @@ public class CallHomeTlsSessionContextManager extends AbstractCallHomeSessionCon
             return null;
         }
 
-        final var context = createContext(id, channel);
+        // check for an existing context, create and register the new one atomically
+        final var context = registerNew(id, () -> createContext(id, channel));
         if (context == null) {
-            // if there is an issue creating context then the cause expected to be
-            // logged within overridden createContext() method
+            // the cause is expected to be logged by registerNew() or within overridden createContext() method
             return null;
         }
-        register(context);
-        // close callback
+        // close callback, invoked immediately if the channel is already closed
         channel.closeFuture().addListener(ignored -> {
-            remove(id);
+            // identity-based: must not remove a context which has replaced this one
+            remove(context);
             if (context.settableFuture().isDone()) {
                 // disconnect after netconf session established
                 statusRecorder.reportDisconnected(id);
@@ -85,7 +85,8 @@ public class CallHomeTlsSessionContextManager extends AbstractCallHomeSessionCon
      *
      * @param id unique client (device) identifier
      * @param channel netty channel instance
-     * @return created object or {@code null} if it cannot be created for some reason
+     * @return created object or {@code null} if it cannot be created for some reason; the caller is responsible for
+     *         registering or closing the returned object
      */
     public CallHomeTlsSessionContext createContext(final String id, final Channel channel) {
         return new CallHomeTlsSessionContext(id, channel, new SimpleNetconfClientSessionListener(),

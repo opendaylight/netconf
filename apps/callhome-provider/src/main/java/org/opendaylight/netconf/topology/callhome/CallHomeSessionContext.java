@@ -10,11 +10,18 @@ package org.opendaylight.netconf.topology.callhome;
 import com.google.common.util.concurrent.SettableFuture;
 import org.opendaylight.netconf.client.NetconfClientSession;
 import org.opendaylight.netconf.client.NetconfClientSessionListener;
+import org.opendaylight.yangtools.concepts.Registration;
 
 /**
  * Session Context for incoming Call-Home connections.
  */
 public interface CallHomeSessionContext {
+    /**
+     * Registration used by contexts which are not backed by a topology node.
+     */
+    Registration NO_NODE = () -> {
+        // nothing to close
+    };
 
     /**
      * Returns unique identifier of a connected device.
@@ -40,7 +47,7 @@ public interface CallHomeSessionContext {
     SettableFuture<NetconfClientSession> settableFuture();
 
     /**
-     * Terminates current connection.
+     * Terminates current connection and disables the topology node backed by it, if any. Must be idempotent.
      */
     void close();
 }

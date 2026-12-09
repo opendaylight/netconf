@@ -18,8 +18,8 @@ import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentMap;
 import java.util.regex.Pattern;
 import javax.annotation.PreDestroy;
 import javax.inject.Inject;
@@ -204,7 +204,7 @@ public final class CallHomeMountService implements AutoCloseable {
     private static final DataObjectReference<Endpoints> ENDPOINTS_IDENTIFIER = DataObjectReference
         .builder(NetconfCallhomeServer.class).child(Global.class).child(Endpoints.class).build();
 
-    private final ConcurrentMap<String, Registration> nodeRegs = new ConcurrentHashMap<>();
+    private final Set<AbstractCallHomeSessionContextManager<?>> managers = ConcurrentHashMap.newKeySet();
     private final CallHomeTopologyService topologyService;
     private final Configuration config;
     private final Registration allowedDevicesReg;
@@ -273,63 +273,50 @@ public final class CallHomeMountService implements AutoCloseable {
     }
 
     public CallHomeSshSessionContextManager createSshSessionContextManager() {
-        return new CallHomeSshSessionContextManager() {
+        final var manager = new CallHomeSshSessionContextManager() {
             @Override
             public CallHomeSshSessionContext createContext(final String id, final ClientSession clientSession,
                     final NegotiatedSshAlg sshAlg) {
                 final var remoteAddr = clientSession.getRemoteAddress();
                 final var netconfLayer = new NetconfLayer();
-                return enableNode(id, asNode(id, remoteAddr, new ProtocolBuilder().setName(Protocol.Name.SSH)
+                final var reg = topologyService.enableCallHomeNode(asNode(id, remoteAddr, new ProtocolBuilder()
+                    .setName(Protocol.Name.SSH)
                     .setSpecification(new SshCaseBuilder().setSshTransportParameters(sshTransportParameters).build())
-                    .build()), sshAlg, netconfLayer) ? new CallHomeSshSessionContext(id, remoteAddr, clientSession,
-                        netconfLayer.sessionListener, netconfLayer.sessionFuture) : null;
+                    .build()), sshAlg, netconfLayer);
+                return reg == null ? null : new CallHomeSshSessionContext(id, remoteAddr, clientSession,
+                    netconfLayer.sessionListener, netconfLayer.sessionFuture, reg);
             }
 
             @Override
-            public void remove(final String id) {
-                // FIXME: NETCONF-1705 improve synchronization
-                super.remove(id);
-                disableNode(id);
-            }
-
-            @Override
-            public void close() throws Exception {
-                // FIXME: NETCONF-1705 improve synchronization
-                // super.close() does not go through remove(), disable the nodes of the closed contexts here
-                final var ids = List.copyOf(contexts.keySet());
+            public void close() {
+                managers.remove(this);
                 super.close();
-                ids.forEach(CallHomeMountService.this::disableNode);
             }
         };
+        managers.add(manager);
+        return manager;
     }
 
     public CallHomeTlsSessionContextManager createTlsSessionContextManager(final CallHomeTlsAuthProvider authProvider,
             final CallHomeStatusRecorder statusRecorder) {
-        return new CallHomeTlsSessionContextManager(authProvider, statusRecorder) {
+        final var manager = new CallHomeTlsSessionContextManager(authProvider, statusRecorder) {
             @Override
             public CallHomeTlsSessionContext createContext(final String id, final Channel channel) {
                 final var netconfLayer = new NetconfLayer();
-                return enableNode(id, asNode(id, channel.remoteAddress(), TLS_PROTOCOL), null, netconfLayer)
-                    ? new CallHomeTlsSessionContext(id, channel, netconfLayer.sessionListener,
-                        netconfLayer.sessionFuture) : null;
+                final var reg = topologyService.enableCallHomeNode(asNode(id, channel.remoteAddress(), TLS_PROTOCOL),
+                    null, netconfLayer);
+                return reg == null ? null : new CallHomeTlsSessionContext(id, channel, netconfLayer.sessionListener,
+                    netconfLayer.sessionFuture, reg);
             }
 
             @Override
-            public void remove(final String id) {
-                // FIXME: NETCONF-1705 improve synchronization
-                super.remove(id);
-                disableNode(id);
-            }
-
-            @Override
-            public void close() throws Exception {
-                // FIXME: NETCONF-1705 improve synchronization
-                // super.close() does not go through remove(), disable the nodes of the closed contexts here
-                final var ids = List.copyOf(contexts.keySet());
+            public void close() {
+                managers.remove(this);
                 super.close();
-                ids.forEach(CallHomeMountService.this::disableNode);
             }
         };
+        managers.add(manager);
+        return manager;
     }
 
     @VisibleForTesting
@@ -337,33 +324,10 @@ public final class CallHomeMountService implements AutoCloseable {
         for (final var change : changes) {
             final var deletedDevice = change.getRootNode().dataBefore();
             if (deletedDevice != null) {
-                disableNode(deletedDevice.getUniqueId());
+                // drop the connection of the device, which also disables its node
+                final var id = deletedDevice.getUniqueId();
+                managers.forEach(manager -> manager.remove(id));
             }
-        }
-    }
-
-    // FIXME: NETCONF-1705 CallHomeSessionContext should take the registration instead of ID and handle the closing.
-    //  So this shouldn't be needed.
-    private boolean enableNode(final String id, final Node node, final @Nullable NegotiatedSshAlg sshAlg,
-            final NetconfLayer netconfLayer) {
-        final var reg = topologyService.enableCallHomeNode(node, sshAlg, netconfLayer);
-        if (reg == null) {
-            return false;
-        }
-        final var prev = nodeRegs.put(id, reg);
-        if (prev != null) {
-            // the previous node has already been replaced by the topology, this is a no-op
-            prev.close();
-        }
-        return true;
-    }
-
-    // FIXME: NETCONF-1705 CallHomeSessionContext should take the registration instead of ID and handle the closing.
-    //  So this shouldn't be needed.
-    private void disableNode(final String id) {
-        final var reg = nodeRegs.remove(id);
-        if (reg != null) {
-            reg.close();
         }
     }
 
@@ -394,9 +358,8 @@ public final class CallHomeMountService implements AutoCloseable {
     public void close() {
         allowedDevicesReg.close();
         endpointsReg.close();
-        // disable nodes left behind by session context managers which were not closed
-        nodeRegs.values().forEach(Registration::close);
-        nodeRegs.clear();
+        // close connections, and disable their nodes, left behind by session context managers which were not closed
+        List.copyOf(managers).forEach(AbstractCallHomeSessionContextManager::close);
     }
 
     /**
