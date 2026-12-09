@@ -3,6 +3,40 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "5cef9ba3_d8529021",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/NetconfNodeHandler.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 363,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-09T12:16:46Z",
+      "side": 1,
+      "message": "cause.toString() can give us better diagnostic input than just getMessage",
+      "revId": "c6c62ddc71dcd3513a4935dbfb6fb72599144f9d",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e7098676_7d2e83bd",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/NetconfNodeHandler.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 365,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-09T12:16:46Z",
+      "side": 1,
+      "message": "isNullOrEmpty?",
+      "revId": "c6c62ddc71dcd3513a4935dbfb6fb72599144f9d",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "2646a3bb_31682bf9",
         "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/NetconfNodeHandler.java",
         "patchSetId": 11
