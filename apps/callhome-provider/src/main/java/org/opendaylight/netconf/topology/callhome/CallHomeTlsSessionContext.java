@@ -14,20 +14,23 @@ import com.google.common.util.concurrent.SettableFuture;
 import io.netty.channel.Channel;
 import org.opendaylight.netconf.client.NetconfClientSession;
 import org.opendaylight.netconf.client.NetconfClientSessionListener;
+import org.opendaylight.yangtools.concepts.Registration;
 
 public record CallHomeTlsSessionContext(String id, Channel nettyChannel,
-        NetconfClientSessionListener netconfSessionListener, SettableFuture<NetconfClientSession> settableFuture)
-        implements CallHomeSessionContext {
+        NetconfClientSessionListener netconfSessionListener, SettableFuture<NetconfClientSession> settableFuture,
+        Registration nodeRegistration) implements CallHomeSessionContext {
 
     public CallHomeTlsSessionContext {
         requireNonNull(id);
         requireNonNull(nettyChannel);
         requireNonNull(netconfSessionListener);
         requireNonNull(settableFuture);
+        requireNonNull(nodeRegistration);
     }
 
     @Override
     public void close() {
+        nodeRegistration.close();
         if (nettyChannel.isOpen()) {
             nettyChannel.close();
         }

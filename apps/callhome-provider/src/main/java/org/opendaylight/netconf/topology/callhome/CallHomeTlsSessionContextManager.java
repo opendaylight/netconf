@@ -55,17 +55,18 @@ public class CallHomeTlsSessionContextManager extends AbstractCallHomeSessionCon
             return null;
         }
 
-        final var context = createContext(id, channel);
+        // check for an existing context, create and register the new one atomically
+        final var context = registerNew(id, () -> createContext(id, channel));
         if (context == null) {
-            // if there is an issue creating context then the cause expected to be
-            // logged within overridden createContext() method
+            // the cause is expected to be logged by registerNew() or within overridden createContext() method
             return null;
         }
-        register(context);
-        // close callback
+        // close callback, invoked immediately if the channel is already closed
         channel.closeFuture().addListener(ignored -> {
-            remove(id);
-            if (context.settableFuture().isDone()) {
+            // identity-based: must not remove a context which has replaced this one
+            remove(context);
+            // nor report a disconnect over the status of a newer connection of the same device
+            if (!contexts.containsKey(id) && context.settableFuture().isDone()) {
                 // disconnect after netconf session established
                 statusRecorder.reportDisconnected(id);
             }
@@ -81,14 +82,22 @@ public class CallHomeTlsSessionContextManager extends AbstractCallHomeSessionCon
      * <p>The method expected to be overridden in order to inject
      * {@link org.opendaylight.netconf.client.NetconfClientSessionListener NetconfClientSessionListener} and/or
      * {@link SettableFuture} of a {@link org.opendaylight.netconf.client.NetconfClientSession NetconfClientSession}
-     *  to be established on current connection.
+     * to be established on current connection, and the {@link org.opendaylight.yangtools.concepts.Registration
+     * Registration} of the topology node backed by the connection.
+     *
+     * <p>The method is intended to be invoked as the factory of
+     * {@link #registerNew(String, java.util.function.Supplier)}, i.e. while this manager's lock is held, hence it must
+     * not block.
      *
      * @param id unique client (device) identifier
      * @param channel netty channel instance
-     * @return created object or {@code null} if it cannot be created for some reason
+     * @return created object or {@code null} if it cannot be created for some reason, in which case the cause is
+     *         expected to be logged by this method
      */
     public CallHomeTlsSessionContext createContext(final String id, final Channel channel) {
         return new CallHomeTlsSessionContext(id, channel, new SimpleNetconfClientSessionListener(),
-            SettableFuture.create());
+            SettableFuture.create(), () -> {
+                // No-op: not backed by a topology node
+            });
     }
 }
