@@ -37,6 +37,23 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "fe5346c7_31e2dee7",
+        "filename": "plugins/netconf-client-mdsal/src/main/java/org/opendaylight/netconf/client/mdsal/api/CredentialProvider.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 19,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-09T11:53:24Z",
+      "side": 1,
+      "message": "13.0.0?",
+      "revId": "435b5926c740e8bc5f77c5ab4ec64b5d2bc7fd3d",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "b2f75b76_e0d5be36",
         "filename": "plugins/netconf-client-mdsal/src/main/java/org/opendaylight/netconf/client/mdsal/api/CredentialProvider.java",
         "patchSetId": 12
