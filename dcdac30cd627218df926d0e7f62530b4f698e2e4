@@ -18,6 +18,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "bf600400_b664a768",
+        "filename": "apps/restconf-it/src/test/java/org/opendaylight/restconf/it/subscription/http3/NotificationSubscriptionIdleTimeoutHttp3Test.java",
+        "patchSetId": 18
+      },
+      "lineNbr": 25,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-09T11:24:35Z",
+      "side": 1,
+      "message": "No, the idle timeout counts time without traffic, and the 1 s heartbeat resets it, so the connection stays open. Without the heartbeat it would close after 3 s.",
+      "parentUuid": "21271d16_6a50aafb",
+      "revId": "dcdac30cd627218df926d0e7f62530b4f698e2e4",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "42952a7b_b941a806",
