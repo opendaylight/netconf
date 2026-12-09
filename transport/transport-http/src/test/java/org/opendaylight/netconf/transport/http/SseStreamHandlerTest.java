@@ -53,7 +53,7 @@ class SseStreamHandlerTest {
     }
 
     /**
-     * An event larger than a DATA frame arrives as several HttpContents, split in the middle of a line.
+     * An event larger than a QUIC packet arrives as several HttpContents, split in the middle of a line.
      */
     @Test
     void largeEventSplitIntoPacketSizedContents() {
@@ -93,7 +93,7 @@ class SseStreamHandlerTest {
     }
 
     /**
-     * HTTP/2 delivers interim responses as a FullHttpResponse, the stream starts on the final response.
+     * HTTP/2 and HTTP/3 deliver interim responses as a FullHttpResponse, the stream starts on the final response.
      */
     @Test
     void interimResponsesIgnored() {
