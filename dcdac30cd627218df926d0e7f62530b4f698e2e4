@@ -35,6 +35,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "beeb830f_b1a7460f",
+        "filename": "apps/restconf-it/src/test/java/org/opendaylight/restconf/it/subscription/http3/NotificationSubscriptionIdleTimeoutHttp3Test.java",
+        "patchSetId": 18
+      },
+      "lineNbr": 28,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-09T11:11:58Z",
+      "side": 1,
+      "message": "Reworded",
+      "parentUuid": "42952a7b_b941a806",
+      "revId": "dcdac30cd627218df926d0e7f62530b4f698e2e4",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "b0e6323d_735a1dc4",
@@ -48,6 +66,24 @@
       "writtenOn": "2026-12-07T13:58:23Z",
       "side": 1,
       "message": "please do not sleep in tests",
+      "revId": "dcdac30cd627218df926d0e7f62530b4f698e2e4",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "59e77d28_e14f0ab2",
+        "filename": "apps/restconf-it/src/test/java/org/opendaylight/restconf/it/subscription/http3/NotificationSubscriptionIdleTimeoutHttp3Test.java",
+        "patchSetId": 18
+      },
+      "lineNbr": 43,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-09T11:11:58Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "b0e6323d_735a1dc4",
       "revId": "dcdac30cd627218df926d0e7f62530b4f698e2e4",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -86,6 +122,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "ca9ad220_5c082161",
+        "filename": "apps/restconf-nb/src/main/java/org/opendaylight/restconf/nb/rfc8040/OSGiNorthbound.java",
+        "patchSetId": 18
+      },
+      "lineNbr": 371,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-09T11:11:58Z",
+      "side": 1,
+      "message": "It now warns when 3 × heartbeat-interval \u003e http3-max-idle-timeout, so a single lost or delayed heartbeat is tolerated.",
+      "parentUuid": "d3c0142e_891b4623",
+      "revId": "dcdac30cd627218df926d0e7f62530b4f698e2e4",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "e6222407_cf9d9490",
@@ -116,6 +170,24 @@
       "writtenOn": "2026-12-07T13:58:23Z",
       "side": 1,
       "message": "unnecessary comment",
+      "revId": "dcdac30cd627218df926d0e7f62530b4f698e2e4",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "4ead6bf6_a07584cb",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/HTTPTransportStack.java",
+        "patchSetId": 18
+      },
+      "lineNbr": 19,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-09T11:11:58Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "e3b8d9ec_dee19831",
       "revId": "dcdac30cd627218df926d0e7f62530b4f698e2e4",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -185,6 +257,24 @@
       "writtenOn": "2026-12-07T13:58:23Z",
       "side": 1,
       "message": "use awaitility instead?",
+      "revId": "dcdac30cd627218df926d0e7f62530b4f698e2e4",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "3a57eb00_f44beae7",
+        "filename": "transport/transport-http/src/test/java/org/opendaylight/netconf/transport/http/QuicClientTest.java",
+        "patchSetId": 18
+      },
+      "lineNbr": 259,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-09T11:11:58Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "e580b4fa_933f9fee",
       "revId": "dcdac30cd627218df926d0e7f62530b4f698e2e4",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
