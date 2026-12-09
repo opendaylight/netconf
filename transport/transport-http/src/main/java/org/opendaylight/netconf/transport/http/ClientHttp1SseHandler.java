@@ -24,6 +24,7 @@ import io.netty.handler.codec.http.HttpHeaderValues;
 import io.netty.handler.codec.http.HttpResponse;
 import io.netty.handler.codec.http.HttpResponseStatus;
 import io.netty.handler.codec.http.LastHttpContent;
+import io.netty.util.ReferenceCountUtil;
 import java.nio.charset.StandardCharsets;
 import org.eclipse.jdt.annotation.NonNull;
 import org.opendaylight.netconf.transport.http.EventStreamService.StartCallback;
@@ -69,13 +70,18 @@ abstract sealed class ClientHttp1SseHandler extends ChannelInboundHandlerAdapter
 
     @Override
     public final void channelRead(final ChannelHandlerContext ctx, final Object msg) throws Exception {
-        switch (msg) {
-            case HttpResponse response -> onResponse(ctx, response);
-            case HttpContent content -> onContent(ctx, content);
-            default -> {
-                LOG.error("Unexpected SSE message {}", msg);
-                ctx.channel().close();
+        // all messages are consumed here and none is retained
+        try {
+            switch (msg) {
+                case HttpResponse response -> onResponse(ctx, response);
+                case HttpContent content -> onContent(ctx, content);
+                default -> {
+                    LOG.error("Unexpected SSE message {}", msg);
+                    ctx.channel().close();
+                }
             }
+        } finally {
+            ReferenceCountUtil.release(msg);
         }
     }
 
