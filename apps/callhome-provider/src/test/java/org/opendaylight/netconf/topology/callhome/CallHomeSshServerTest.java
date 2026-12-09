@@ -144,7 +144,9 @@ class CallHomeSshServerTest {
             public CallHomeSshSessionContext createContext(final String id, final ClientSession clientSession,
                     final NegotiatedSshAlg sshAlg) {
                 return new CallHomeSshSessionContext(id, clientSession.getRemoteAddress(), clientSession,
-                    clientSessionListener, SettableFuture.create());
+                    clientSessionListener, SettableFuture.create(), () -> {
+                        // No-op: not backed by a topology node
+                    });
             }
         };
 

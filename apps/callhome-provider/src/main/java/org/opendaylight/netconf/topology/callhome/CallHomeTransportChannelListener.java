@@ -53,8 +53,9 @@ public class CallHomeTransportChannelListener implements TransportChannelListene
         promise.addListener(ignored -> {
             final var cause = promise.cause();
             if (cause != null) {
-                contextManager.remove(context.id());
+                // report the cause to the node first, removal cancels the future
                 context.settableFuture().setException(cause);
+                contextManager.remove(context);
                 statusRecorder.reportNetconfFailure(context.id());
                 LOG.error("Netconf session failed for context: {}", context, cause);
             } else {

@@ -163,7 +163,10 @@ class CallHomeTlsServerTest {
             // inject netconf session listener
             @Override
             public CallHomeTlsSessionContext createContext(final String id, final Channel channel) {
-                return new CallHomeTlsSessionContext(id, channel, clientSessionListener, SettableFuture.create());
+                return new CallHomeTlsSessionContext(id, channel, clientSessionListener, SettableFuture.create(),
+                    () -> {
+                        // No-op: not backed by a topology node
+                    });
             }
         };
 
