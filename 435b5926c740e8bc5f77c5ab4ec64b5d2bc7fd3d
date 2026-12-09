@@ -33,6 +33,40 @@
       "message": "Log only the message at WARN (e.getMessage() or e.toString()) and keep the stack trace at DEBUG. Commit 4 now also puts the reason in the connected-message when the handler gives up.",
       "revId": "435b5926c740e8bc5f77c5ab4ec64b5d2bc7fd3d",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "68aedc97_d3c5f585",
+        "filename": "plugins/netconf-client-mdsal/src/main/java/org/opendaylight/netconf/client/mdsal/impl/DefaultCredentialProvider.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 28,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-09T11:49:48Z",
+      "side": 1,
+      "message": "13.0.0",
+      "revId": "435b5926c740e8bc5f77c5ab4ec64b5d2bc7fd3d",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "4df11712_bf57d9fd",
+        "filename": "plugins/netconf-client-mdsal/src/main/java/org/opendaylight/netconf/client/mdsal/impl/DefaultCredentialProvider.java",
+        "patchSetId": 12
+      },
+      "lineNbr": 50,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-09T11:49:48Z",
+      "side": 1,
+      "message": "13.0.0",
+      "revId": "435b5926c740e8bc5f77c5ab4ec64b5d2bc7fd3d",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
