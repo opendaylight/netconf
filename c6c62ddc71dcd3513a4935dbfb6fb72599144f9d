@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "2646a3bb_31682bf9",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/NetconfNodeHandler.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 368,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-09T12:13:55Z",
+      "side": 1,
+      "message": "private void reconnectOrFail(final @Nullable Throwable cause) you can build the reason only when you need it",
+      "revId": "c6c62ddc71dcd3513a4935dbfb6fb72599144f9d",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
