@@ -29,9 +29,9 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * A pipeline handler driving a single SSE stream's start-then-stream-or-fail state machine. Used by
- * {@link ClientHttp2SseService}, whose per-request child channels each carry exactly one such handler for the
- * lifetime of that channel.
+ * A pipeline handler driving a single SSE stream's start-then-stream-or-fail state machine. Shared by
+ * {@link ClientHttp2SseService} and {@link ClientHttp3SseService}, whose per-request child/stream channels each
+ * carry exactly one such handler for the lifetime of that channel.
  */
 final class SseStreamHandler extends SimpleChannelInboundHandler<HttpObject> {
     private static final Logger LOG = LoggerFactory.getLogger(SseStreamHandler.class);
@@ -61,8 +61,8 @@ final class SseStreamHandler extends SimpleChannelInboundHandler<HttpObject> {
     @Override
     protected void channelRead0(final ChannelHandlerContext ctx, final HttpObject msg) {
         switch (msg) {
-            // e.g. 100 Continue or 103 Early Hints, which HTTP/2 delivers as a FullHttpResponse. The final response
-            // follows.
+            // e.g. 100 Continue or 103 Early Hints, which HTTP/2 and HTTP/3 deliver as a FullHttpResponse. The final
+            // response follows.
             case HttpResponse response when response.status().codeClass() == HttpStatusClass.INFORMATIONAL ->
                 LOG.debug("Ignoring interim response {} on SSE stream to {}", response.status(), requestUri);
             // e.g. an error response without a body, which is both the response and its content
