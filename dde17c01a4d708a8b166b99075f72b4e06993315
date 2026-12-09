@@ -84,6 +84,23 @@
       "message": "javadoc?",
       "revId": "dde17c01a4d708a8b166b99075f72b4e06993315",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "21978a94_7e855520",
+        "filename": "usecase/netconf-topology-1node-transient/src/main/java/org/opendaylight/netconf/dagger/netconf/NetconfTopologyModule.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 75,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-09T11:40:56Z",
+      "side": 1,
+      "message": "why do we need a method (and below) which return its own parameter?",
+      "revId": "dde17c01a4d708a8b166b99075f72b4e06993315",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
