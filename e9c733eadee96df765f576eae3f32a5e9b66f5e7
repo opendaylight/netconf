@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e25bea76_5868c258",
+        "filename": "apps/netconf-topology/src/main/java/org/opendaylight/netconf/topology/spi/NetconfClientConfigurationBuilderFactoryImpl.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 260,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-09T12:23:30Z",
+      "side": 1,
+      "message": "IDK maybe we can consider directly use of loginPassword.requireUsername() in callers?",
+      "revId": "e9c733eadee96df765f576eae3f32a5e9b66f5e7",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
