@@ -103,7 +103,7 @@ public final class CallHomeSshServer implements AutoCloseable {
                 if (session instanceof ClientSession clientSession) {
                     final var context = contextManager.findBySshSession(clientSession);
                     if (context != null) {
-                        contextManager.remove(context.id());
+                        contextManager.remove(context);
                         if (!clientSession.isAuthenticated()) {
                             // threat unauthenticated session closure as authentication failure
                             // in case there was context object created for the session
@@ -127,19 +127,21 @@ public final class CallHomeSshServer implements AutoCloseable {
             LOG.info("No auth settings found. Connection from {} rejected.", remoteAddress);
             return false;
         }
-        if (contextManager.exists(authSettings.id())) {
-            LOG.info("Session context with same id {} already exists. Connection from {} rejected.",
-                authSettings.id(), remoteAddress);
-            return false;
-        }
-        final var context = contextManager.createContext(authSettings.id(), clientSession,
-            readNegotiatedAlg(clientSession));
+        // check for an existing context, create and register the new one atomically
+        final var id = authSettings.id();
+        final var sshAlg = readNegotiatedAlg(clientSession);
+        final var context = contextManager
+            .registerNew(id, () -> contextManager.createContext(id, clientSession, sshAlg));
         if (context == null) {
-            // if there is an issue creating context then the cause expected to be
-            // logged within overridden createContext() method
+            // the cause is expected to be logged by the context manager or within overridden createContext() method
+            LOG.info("Session context for id {} not created. Connection from {} rejected.", id, remoteAddress);
             return false;
         }
-        contextManager.register(context);
+        if (!clientSession.isOpen()) {
+            // the session was closed before the context was registered, sessionClosed() could not have found it
+            contextManager.remove(context);
+            return false;
+        }
 
         // Session context is ok, apply auth settings to current session
         authSettings.applyTo(clientSession);

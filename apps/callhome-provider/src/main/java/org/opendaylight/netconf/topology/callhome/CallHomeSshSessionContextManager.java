@@ -45,15 +45,24 @@ public class CallHomeSshSessionContextManager extends AbstractCallHomeSessionCon
      * <p>The method expected to be overridden in order to inject
      * {@link org.opendaylight.netconf.client.NetconfClientSessionListener NetconfClientSessionListener} and/or
      * {@link SettableFuture} of a {@link org.opendaylight.netconf.client.NetconfClientSession NetconfClientSession}
-     *  to be established on current connection.
+     * to be established on current connection, and the {@link org.opendaylight.yangtools.concepts.Registration
+     * Registration} of the topology node backed by the connection.
+     *
+     * <p>The method is intended to be invoked as the factory of
+     * {@link #registerNew(String, java.util.function.Supplier)}, i.e. while this manager's lock is held, hence it must
+     * not block.
      *
      * @param id unique client (device) identifier
      * @param clientSession SSH session instance
-     * @return created object or {@code null} if it cannot be created for some reason
+     * @param sshAlg negotiated SSH algorithms, {@code null} if not available
+     * @return created object or {@code null} if it cannot be created for some reason, in which case the cause is
+     *         expected to be logged by this method
      */
     public @Nullable CallHomeSshSessionContext createContext(final String id, final ClientSession clientSession,
             final NegotiatedSshAlg sshAlg) {
         return new CallHomeSshSessionContext(id, clientSession.getRemoteAddress(), clientSession,
-            new SimpleNetconfClientSessionListener(), SettableFuture.create());
+            new SimpleNetconfClientSessionListener(), SettableFuture.create(), () -> {
+                // No-op: not backed by a topology node
+            });
     }
 }

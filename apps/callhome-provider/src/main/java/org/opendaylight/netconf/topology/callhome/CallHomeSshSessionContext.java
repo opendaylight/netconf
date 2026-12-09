@@ -15,10 +15,17 @@ import java.net.SocketAddress;
 import org.opendaylight.netconf.client.NetconfClientSession;
 import org.opendaylight.netconf.client.NetconfClientSessionListener;
 import org.opendaylight.netconf.shaded.sshd.client.session.ClientSession;
+import org.opendaylight.yangtools.concepts.Registration;
 
+/**
+ * Session context of a Call-Home SSH connection.
+ *
+ * @param nodeRegistration registration of the topology node backed by this connection, closed together with the
+ *                         connection
+ */
 public record CallHomeSshSessionContext(String id, SocketAddress remoteAddress, ClientSession sshSession,
-        NetconfClientSessionListener netconfSessionListener, SettableFuture<NetconfClientSession> settableFuture)
-        implements CallHomeSessionContext {
+        NetconfClientSessionListener netconfSessionListener, SettableFuture<NetconfClientSession> settableFuture,
+        Registration nodeRegistration) implements CallHomeSessionContext {
 
     public CallHomeSshSessionContext {
         requireNonNull(id);
@@ -26,10 +33,13 @@ public record CallHomeSshSessionContext(String id, SocketAddress remoteAddress, 
         requireNonNull(sshSession);
         requireNonNull(netconfSessionListener);
         requireNonNull(settableFuture);
+        requireNonNull(nodeRegistration);
     }
 
     @Override
     public void close() {
+        // no-op if the node has since been replaced, the registration is bound to this connection
+        nodeRegistration.close();
         if (sshSession.isOpen()) {
             sshSession.close(true);
         }

@@ -40,7 +40,7 @@ public interface CallHomeSessionContext {
     SettableFuture<NetconfClientSession> settableFuture();
 
     /**
-     * Terminates current connection.
+     * Terminates current connection and disables the topology node backed by it, if any. Must be idempotent.
      */
     void close();
 }

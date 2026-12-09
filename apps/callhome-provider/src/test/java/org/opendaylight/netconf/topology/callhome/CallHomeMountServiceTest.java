@@ -11,12 +11,14 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.AdditionalAnswers.answer;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -27,6 +29,10 @@ import java.lang.annotation.Annotation;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import org.eclipse.jdt.annotation.NonNull;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -105,7 +111,7 @@ class CallHomeMountServiceTest {
         final var sshSessionContextManager = service.createSshSessionContextManager();
 
         // id 1 -- netconf layer created
-        final var context = sshSessionContextManager.createContext(ID1, sshSession, sshAlg);
+        final var context = registerSsh(sshSessionContextManager, ID1);
         assertNotNull(context);
         assertEquals(ID1, context.id());
         assertEquals(SOCKET_ADDRESS, context.remoteAddress());
@@ -114,7 +120,7 @@ class CallHomeMountServiceTest {
         assertNotNull(context.settableFuture());
         assertSame(netconfSessionFuture, context.settableFuture());
         // id 2 -- netconf layer omitted
-        assertNull(sshSessionContextManager.createContext(ID2, sshSession, sshAlg));
+        assertNull(registerSsh(sshSessionContextManager, ID2));
 
         // verify that node is enabled with SSH
         verify(topologyService, times(1)).enableCallHomeNode(eq(node1), eq(sshAlg), any());
@@ -131,7 +137,7 @@ class CallHomeMountServiceTest {
         final var tlsSessionContextManager = service.createTlsSessionContextManager(tlsAuthProvider, statusRecorder);
 
         // id 1 -- netconf layer created
-        final var context = tlsSessionContextManager.createContext(ID1, nettyChannel);
+        final var context = registerTls(tlsSessionContextManager, ID1);
         assertNotNull(context);
         assertEquals(ID1, context.id());
         assertSame(nettyChannel, context.nettyChannel());
@@ -139,7 +145,7 @@ class CallHomeMountServiceTest {
         assertNotNull(context.settableFuture());
         assertSame(netconfSessionFuture, context.settableFuture());
         // id 2 -- netconf layer omitted
-        assertNull(tlsSessionContextManager.createContext(ID2, nettyChannel));
+        assertNull(registerTls(tlsSessionContextManager, ID2));
 
         // verify that node is enabled with TLS
         verify(topologyService, times(1)).enableCallHomeNode(eq(node1), eq(null), any());
@@ -158,7 +164,7 @@ class CallHomeMountServiceTest {
         enableOnlyNodeId1();
         doReturn(SOCKET_ADDRESS).when(sshSession).getRemoteAddress();
         final var sshSessionContextManager = service.createSshSessionContextManager();
-        sshSessionContextManager.register(sshSessionContextManager.createContext(ID1, sshSession, sshAlg));
+        assertNotNull(registerSsh(sshSessionContextManager, ID1));
 
         sshSessionContextManager.close();
         verify(registration1).close();
@@ -177,7 +183,7 @@ class CallHomeMountServiceTest {
         enableOnlyNodeId1();
         doReturn(SOCKET_ADDRESS).when(nettyChannel).remoteAddress();
         final var tlsSessionContextManager = service.createTlsSessionContextManager(tlsAuthProvider, statusRecorder);
-        tlsSessionContextManager.register(tlsSessionContextManager.createContext(ID1, nettyChannel));
+        assertNotNull(registerTls(tlsSessionContextManager, ID1));
 
         tlsSessionContextManager.close();
         verify(registration1).close();
@@ -194,7 +200,7 @@ class CallHomeMountServiceTest {
     void closeDisablesRemainingNodes() {
         enableOnlyNodeId1();
         doReturn(SOCKET_ADDRESS).when(sshSession).getRemoteAddress();
-        assertNotNull(service.createSshSessionContextManager().createContext(ID1, sshSession, sshAlg));
+        assertNotNull(registerSsh(service.createSshSessionContextManager(), ID1));
 
         service.close();
         verify(registration1).close();
@@ -204,7 +210,7 @@ class CallHomeMountServiceTest {
     void testDeletingDeviceFromTopologyAfterModification() {
         enableOnlyNodeId1();
         doReturn(SOCKET_ADDRESS).when(sshSession).getRemoteAddress();
-        assertNotNull(service.createSshSessionContextManager().createContext(ID1, sshSession, sshAlg));
+        assertNotNull(registerSsh(service.createSshSessionContextManager(), ID1));
         final var mockDeviceBeforeAddition = createMockDevice(ID1);
         final DataObjectWritten<Device> mockObjectWritten = mock();
 
@@ -233,8 +239,8 @@ class CallHomeMountServiceTest {
             .enableCallHomeNode(any(Node.class), eq(sshAlg), any(CallHomeSessionInitializer.class));
         doReturn(SOCKET_ADDRESS).when(sshSession).getRemoteAddress();
         final var sshSessionContextManager = service.createSshSessionContextManager();
-        assertNotNull(sshSessionContextManager.createContext(ID1, sshSession, sshAlg));
-        assertNotNull(sshSessionContextManager.createContext(ID2, sshSession, sshAlg));
+        assertNotNull(registerSsh(sshSessionContextManager, ID1));
+        assertNotNull(registerSsh(sshSessionContextManager, ID2));
 
         final var mockDevice1 = createMockDevice(ID1);
         final var mockDevice2 = createMockDevice(ID2);
@@ -254,6 +260,176 @@ class CallHomeMountServiceTest {
 
         verify(registration1).close();
         verify(registration2).close();
+    }
+
+    /**
+     * A second SSH connection with the same id is rejected while the first one is registered. It must not reach the
+     * topology, otherwise it would replace the node of the registered connection.
+     */
+    @Test
+    void sshDuplicateIdRejected() {
+        enableNodeId1Twice();
+        doReturn(SOCKET_ADDRESS).when(sshSession).getRemoteAddress();
+        final var manager = service.createSshSessionContextManager();
+
+        final var first = registerSsh(manager, ID1);
+        assertNotNull(first);
+        assertNull(registerSsh(manager, ID1));
+
+        verify(topologyService, times(1)).enableCallHomeNode(any(Node.class), any(), any());
+        verify(registration1, never()).close();
+        assertSame(first, manager.findBySshSession(sshSession));
+    }
+
+    /**
+     * A second TLS connection with the same id is rejected while the first one is registered. TLS used to overwrite
+     * the registered context, leaving the first connection without a node.
+     */
+    @Test
+    void tlsDuplicateIdRejected() {
+        enableNodeId1Twice();
+        doReturn(SOCKET_ADDRESS).when(nettyChannel).remoteAddress();
+        final var manager = service.createTlsSessionContextManager(tlsAuthProvider, statusRecorder);
+
+        assertNotNull(registerTls(manager, ID1));
+        assertNull(registerTls(manager, ID1));
+
+        verify(topologyService, times(1)).enableCallHomeNode(any(Node.class), any(), any());
+        verify(registration1, never()).close();
+    }
+
+    /**
+     * Two concurrent SSH connections with the same id: the second one cannot pass the duplicate check while the first
+     * one is being created and registered.
+     */
+    @Test
+    void sshConcurrentDuplicateIdRejected() throws Exception {
+        final var firstCreating = new CountDownLatch(1);
+        final var releaseFirst = new CountDownLatch(1);
+        doAnswer(answer((final Node node, final NegotiatedSshAlg alg, final CallHomeSessionInitializer init) -> {
+            init.initialize(sessionListener);
+            firstCreating.countDown();
+            assertTrue(releaseFirst.await(5, TimeUnit.SECONDS));
+            return registration1;
+        })).when(topologyService).enableCallHomeNode(any(Node.class), any(), any(CallHomeSessionInitializer.class));
+        doReturn(SOCKET_ADDRESS).when(sshSession).getRemoteAddress();
+        final var manager = service.createSshSessionContextManager();
+
+        final var executor = Executors.newFixedThreadPool(2);
+        try {
+            final var first = executor.submit(() -> registerSsh(manager, ID1));
+            assertTrue(firstCreating.await(5, TimeUnit.SECONDS));
+
+            final var secondThread = new AtomicReference<Thread>();
+            final var second = executor.submit(() -> {
+                secondThread.set(Thread.currentThread());
+                return registerSsh(manager, ID1);
+            });
+            // wait until the second connection is blocked on the manager's lock, i.e. it has not passed the check
+            final var deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            while (secondThread.get() == null || secondThread.get().getState() != Thread.State.BLOCKED) {
+                assertTrue(System.nanoTime() < deadline, "second registration did not block");
+                Thread.sleep(10);
+            }
+
+            releaseFirst.countDown();
+            assertNotNull(first.get(5, TimeUnit.SECONDS));
+            assertNull(second.get(5, TimeUnit.SECONDS));
+        } finally {
+            executor.shutdownNow();
+        }
+
+        verify(topologyService, times(1)).enableCallHomeNode(any(Node.class), any(), any());
+        verify(registration1, never()).close();
+    }
+
+    /**
+     * A late removal of a stale SSH context, e.g. sessionClosed() of the previous connection after the device has
+     * called home again, must neither remove the context nor disable the node of the new connection.
+     */
+    @Test
+    void sshStaleRemoveKeepsNewContext() {
+        enableNodeId1Twice();
+        doReturn(SOCKET_ADDRESS).when(sshSession).getRemoteAddress();
+        final var manager = service.createSshSessionContextManager();
+
+        final var stale = registerSsh(manager, ID1);
+        assertNotNull(stale);
+        manager.remove(stale);
+        verify(registration1).close();
+
+        // device calls home again
+        final var current = registerSsh(manager, ID1);
+        assertNotNull(current);
+
+        // late removal triggered by the previous connection
+        manager.remove(stale);
+        verify(registration2, never()).close();
+        assertSame(current, manager.findBySshSession(sshSession));
+
+        manager.remove(current);
+        verify(registration2).close();
+        assertNull(manager.findBySshSession(sshSession));
+    }
+
+    /**
+     * A late close of the previous TLS channel must neither remove the context nor disable the node of the new
+     * connection.
+     */
+    @Test
+    void tlsStaleRemoveKeepsNewContext() {
+        enableNodeId1Twice();
+        doReturn(SOCKET_ADDRESS).when(nettyChannel).remoteAddress();
+        final var manager = service.createTlsSessionContextManager(tlsAuthProvider, statusRecorder);
+
+        final var stale = registerTls(manager, ID1);
+        assertNotNull(stale);
+        manager.remove(stale);
+        verify(registration1).close();
+
+        final var current = registerTls(manager, ID1);
+        assertNotNull(current);
+
+        // late close of the previous channel
+        manager.remove(stale);
+        verify(registration2, never()).close();
+
+        // the id is still held by the new connection
+        assertNull(registerTls(manager, ID1));
+        verify(topologyService, times(2)).enableCallHomeNode(any(Node.class), any(), any());
+    }
+
+    /**
+     * Removing a device from allowed devices removes the connection which currently holds its id.
+     */
+    @Test
+    void deletingDeviceRemovesCurrentContext() {
+        enableNodeId1Twice();
+        doReturn(SOCKET_ADDRESS).when(sshSession).getRemoteAddress();
+        final var manager = service.createSshSessionContextManager();
+        manager.remove(registerSsh(manager, ID1));
+        assertNotNull(registerSsh(manager, ID1));
+
+        final var device = createMockDevice(ID1);
+        final DataObjectDeleted<Device> deleted = mock();
+        when(deleted.dataBefore()).thenReturn(device);
+        service.onAllowedDevicesChanged(List.of(
+            new CustomTreeModification(LogicalDatastoreType.CONFIGURATION, IDENTIFIER, deleted)));
+
+        verify(registration2).close();
+        assertNull(manager.findBySshSession(sshSession));
+    }
+
+    /**
+     * Once the manager is closed, no context is registered, hence no node can be left behind.
+     */
+    @Test
+    void closedManagerRejectsNewContext() {
+        final var manager = service.createSshSessionContextManager();
+        manager.close();
+
+        assertNull(registerSsh(manager, ID1));
+        verify(topologyService, never()).enableCallHomeNode(any(Node.class), any(), any());
     }
 
     @Test
@@ -288,6 +464,27 @@ class CallHomeMountServiceTest {
     private static SshTransportParameters sshTransportParametersOf(final Node node) {
         final var protocol = node.augmentation(NetconfNodeAugment.class).getNetconfNode().getProtocol();
         return ((SshCase) protocol.getSpecification()).getSshTransportParameters();
+    }
+
+    private CallHomeSshSessionContext registerSsh(final CallHomeSshSessionContextManager manager, final String id) {
+        return manager.registerNew(id, () -> manager.createContext(id, sshSession, sshAlg));
+    }
+
+    private CallHomeTlsSessionContext registerTls(final CallHomeTlsSessionContextManager manager, final String id) {
+        return manager.registerNew(id, () -> manager.createContext(id, nettyChannel));
+    }
+
+    /**
+     * Stand in for the topology: accept the device with ID1 twice, returning a distinct registration each time.
+     */
+    private void enableNodeId1Twice() {
+        doAnswer(answer((final Node node, final NegotiatedSshAlg alg, final CallHomeSessionInitializer init) -> {
+            init.initialize(sessionListener);
+            return registration1;
+        })).doAnswer(answer((final Node node, final NegotiatedSshAlg alg, final CallHomeSessionInitializer init) -> {
+            init.initialize(sessionListener);
+            return registration2;
+        })).when(topologyService).enableCallHomeNode(any(Node.class), any(), any(CallHomeSessionInitializer.class));
     }
 
     private void enableOnlyNodeId1() {
