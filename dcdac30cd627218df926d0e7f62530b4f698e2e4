@@ -141,6 +141,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "e90b4b32_ec6c0f01",
+        "filename": "apps/restconf-nb/src/main/java/org/opendaylight/restconf/nb/rfc8040/OSGiNorthbound.java",
+        "patchSetId": 18
+      },
+      "lineNbr": 268,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-09T11:30:08Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "eb4d8d9f_90754620",
+      "revId": "dcdac30cd627218df926d0e7f62530b4f698e2e4",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "d3c0142e_891b4623",
