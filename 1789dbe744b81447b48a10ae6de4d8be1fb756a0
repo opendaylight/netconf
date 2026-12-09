@@ -38,6 +38,24 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "13a401b4_65ebc79e",
+        "filename": "protocol/netconf-client/pom.xml",
+        "patchSetId": 4
+      },
+      "lineNbr": 50,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-09T09:45:55Z",
+      "side": 1,
+      "message": "could be just provided as with: https://git.opendaylight.org/gerrit/c/netconf/+/128306?",
+      "parentUuid": "6c48e52b_a3c28311",
+      "revId": "1789dbe744b81447b48a10ae6de4d8be1fb756a0",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "0b6853b4_ebc7f662",
         "filename": "protocol/netconf-codec/src/main/java/org/opendaylight/netconf/codec/FramingException.java",
         "patchSetId": 4
