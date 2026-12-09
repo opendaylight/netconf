@@ -20,6 +20,23 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "37fb9bc2_fb951ccd",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 9
+      },
+      "lineNbr": 18,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-09T09:57:03Z",
+      "side": 1,
+      "message": "IDK do we already have any other ODL component to behave this way?",
+      "revId": "dde17c01a4d708a8b166b99075f72b4e06993315",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "bb72d57a_090adfab",
         "filename": "/COMMIT_MSG",
         "patchSetId": 9
