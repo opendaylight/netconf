@@ -125,6 +125,24 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "eb4d8d9f_90754620",
+        "filename": "apps/restconf-nb/src/main/java/org/opendaylight/restconf/nb/rfc8040/OSGiNorthbound.java",
+        "patchSetId": 18
+      },
+      "lineNbr": 268,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-09T11:30:02Z",
+      "side": 1,
+      "message": "Netty\u0027s QUIC codec can\u0027t send PING frames, it only exposes maxIdleTimeout(). On SSE stream the heartbeat already does the job of a probe message.",
+      "parentUuid": "74b79006_689a9b30",
+      "revId": "dcdac30cd627218df926d0e7f62530b4f698e2e4",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "d3c0142e_891b4623",
         "filename": "apps/restconf-nb/src/main/java/org/opendaylight/restconf/nb/rfc8040/OSGiNorthbound.java",
         "patchSetId": 18
@@ -171,6 +189,24 @@
       "writtenOn": "2026-12-07T13:02:32Z",
       "side": 1,
       "message": "This also changes the default for every HTTP/3 client, not just the RESTCONF server. Before, there was no idle timeout. Now any client request that waits longer than 120s with nothing on the wire fails. The commit message covers only the server and mounted-device case. Please mention the client side there as well, and check whether any southbound HTTP/3 user relies on long silent requests.",
+      "revId": "dcdac30cd627218df926d0e7f62530b4f698e2e4",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "fd7ad215_3a4f38c6",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/HTTPClient.java",
+        "patchSetId": 18
+      },
+      "lineNbr": 192,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-09T11:30:02Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "e6222407_cf9d9490",
       "revId": "dcdac30cd627218df926d0e7f62530b4f698e2e4",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -241,6 +277,24 @@
       "side": 1,
       "message": "copy of YANG default? 120_000 is more readable",
       "parentUuid": "9b713cf7_4f31c8c4",
+      "revId": "dcdac30cd627218df926d0e7f62530b4f698e2e4",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "6ffac9f3_ab108659",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/HTTPTransportStack.java",
+        "patchSetId": 18
+      },
+      "lineNbr": 20,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-09T11:30:02Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "4f3780ec_2f334d09",
       "revId": "dcdac30cd627218df926d0e7f62530b4f698e2e4",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
