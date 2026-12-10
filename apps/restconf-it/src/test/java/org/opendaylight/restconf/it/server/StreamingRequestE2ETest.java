@@ -8,6 +8,7 @@
 package org.opendaylight.restconf.it.server;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.netty.handler.codec.http.HttpMethod;
@@ -16,6 +17,7 @@ import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.io.SequenceInputStream;
 import java.net.Socket;
+import java.net.SocketTimeoutException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -29,6 +31,8 @@ import org.json.JSONObject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.opendaylight.yangtools.yang.common.ErrorTag;
 import org.opendaylight.yangtools.yang.common.ErrorType;
 
@@ -108,9 +112,11 @@ class StreamingRequestE2ETest extends AbstractE2ETest {
     /**
      * Disconnecting during a chunked POST leaves the artist absent and allows a complete POST to create it.
      */
-    @Test
-    void disconnectedChunkedRequestIsNotApplied() throws Exception {
-        final var bytes = ARTIST_JSON.substring(0, ARTIST_JSON.lastIndexOf('}')).getBytes(StandardCharsets.UTF_8);
+    @ParameterizedTest
+    @ValueSource(booleans = { false, true })
+    void disconnectedChunkedRequestIsNotApplied(final boolean completeDocument) throws Exception {
+        final var document = completeDocument ? ARTIST_JSON : ARTIST_JSON.substring(0, ARTIST_JSON.lastIndexOf('}'));
+        final var bytes = document.getBytes(StandardCharsets.UTF_8);
         try (var socket = new Socket(localAddress(), port())) {
             final var out = socket.getOutputStream();
             out.write("""
@@ -126,6 +132,10 @@ class StreamingRequestE2ETest extends AbstractE2ETest {
             out.write(bytes);
             out.write("\r\n".getBytes(StandardCharsets.US_ASCII));
             out.flush();
+
+            socket.setSoTimeout(1000);
+            final var in = socket.getInputStream();
+            assertThrows(SocketTimeoutException.class, in::read, "Server responded before the final chunk");
         }
 
         assertErrorResponseJson(invokeRequest(HttpMethod.GET, ITEM_URI), ErrorType.PROTOCOL, ErrorTag.DATA_MISSING);

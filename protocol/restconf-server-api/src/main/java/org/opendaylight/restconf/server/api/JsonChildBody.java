@@ -9,12 +9,16 @@ package org.opendaylight.restconf.server.api;
 
 import com.google.common.collect.ImmutableList;
 import com.google.gson.stream.JsonReader;
+import com.google.gson.stream.MalformedJsonException;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import org.eclipse.jdt.annotation.NonNull;
 import org.opendaylight.yangtools.databind.DatabindPath.Data;
 import org.opendaylight.yangtools.databind.RequestException;
+import org.opendaylight.yangtools.yang.common.ErrorTag;
+import org.opendaylight.yangtools.yang.common.ErrorType;
 import org.opendaylight.yangtools.yang.data.api.YangInstanceIdentifier.NodeIdentifier;
 import org.opendaylight.yangtools.yang.data.api.YangInstanceIdentifier.PathArgument;
 import org.opendaylight.yangtools.yang.data.api.schema.ChoiceNode;
@@ -74,6 +78,15 @@ public final class JsonChildBody extends ChildBody {
             throw newProtocolMalformedMessageServerException(path, "Invalid JSON input", e);
         }
 
+        // After the root value, the reader accepts trailing whitespace and waits for end of input.
+        try {
+            reader.peek();
+        } catch (MalformedJsonException e) {
+            throw new RequestException(ErrorType.PROTOCOL, ErrorTag.MALFORMED_MESSAGE,
+                "Unexpected content after the JSON document", e);
+        } catch (IOException e) {
+            throw newProtocolMalformedMessageServerException(path, "Error reading request body", e);
+        }
         return resultHolder.getResult().data();
     }
 }

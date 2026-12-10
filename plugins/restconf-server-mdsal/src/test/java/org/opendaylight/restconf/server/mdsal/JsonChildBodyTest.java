@@ -8,6 +8,7 @@
 package org.opendaylight.restconf.server.mdsal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
 import org.junit.jupiter.api.BeforeAll;
@@ -15,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.opendaylight.restconf.server.api.JsonChildBody;
 import org.opendaylight.yangtools.databind.DatabindContext;
 import org.opendaylight.yangtools.databind.DatabindPath;
+import org.opendaylight.yangtools.databind.RequestException;
 import org.opendaylight.yangtools.yang.common.QName;
 import org.opendaylight.yangtools.yang.data.api.YangInstanceIdentifier;
 import org.opendaylight.yangtools.yang.data.api.YangInstanceIdentifier.NodeIdentifier;
@@ -35,6 +37,14 @@ class JsonChildBodyTest extends AbstractBodyTest {
         final var databind = DatabindContext.ofModel(modelContext);
         final var nodeAndStack = databind.schemaTree().enterPath(contPath).orElseThrow();
         CONT_PATH = new DatabindPath.Data(databind, nodeAndStack.stack().toInference(), contPath, nodeAndStack.node());
+    }
+
+    @Test
+    void rejectsTrailingDocument() {
+        final var body = new JsonChildBody(stringInputStream("""
+            {"instance-identifier-module:cont1": {}} {}"""));
+        final var failure = assertThrows(RequestException.class, () -> body.toPayload(CONT_PATH));
+        assertEquals("Unexpected content after the JSON document", failure.getMessage());
     }
 
     @Test
