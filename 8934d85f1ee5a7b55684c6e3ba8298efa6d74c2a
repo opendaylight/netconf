@@ -18,6 +18,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "15b410d7_dff10e04",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 7,
+      "author": {
+        "id": 9422
+      },
+      "writtenOn": "2026-12-10T08:22:44Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "732d6ec3_7de413fe",
+      "revId": "8934d85f1ee5a7b55684c6e3ba8298efa6d74c2a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "665039ce_39b415c7",
@@ -35,6 +53,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "83342c18_31ee28b7",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 15,
+      "author": {
+        "id": 9422
+      },
+      "writtenOn": "2026-12-10T08:22:44Z",
+      "side": 1,
+      "message": "Done.\n\nRewrote and split in two.",
+      "parentUuid": "665039ce_39b415c7",
+      "revId": "8934d85f1ee5a7b55684c6e3ba8298efa6d74c2a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "e126b021_b6708b75",
@@ -48,6 +84,24 @@
       "writtenOn": "2026-12-03T16:04:53Z",
       "side": 1,
       "message": "IIRC logic like this is already somewhere in old ROBOT tests?",
+      "revId": "8934d85f1ee5a7b55684c6e3ba8298efa6d74c2a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c5468371_824c764d",
+        "filename": "tests/libraries/restconf.py",
+        "patchSetId": 1
+      },
+      "lineNbr": 16,
+      "author": {
+        "id": 9422
+      },
+      "writtenOn": "2026-12-10T08:22:44Z",
+      "side": 1,
+      "message": "Yes.\n\n`Set_Netconf_Connector` in `csit/suites/netconf/ready/netconfready.robot`:175-180 -\u003e the same suffix gated on the same `${USE_NETCONF_CONNECTOR}`.\nThe portof this is already on master in `suites/ready/test_netconf_ready.py`:38-66; this change only moves it into `restconf.py` so `infra.wait_for_odl_ready` can use it.",
+      "parentUuid": "e126b021_b6708b75",
       "revId": "8934d85f1ee5a7b55684c6e3ba8298efa6d74c2a",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
