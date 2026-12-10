@@ -107,6 +107,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "5d5aa165_c4039749",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 7
+      },
+      "lineNbr": 18,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-10T15:44:44Z",
+      "side": 1,
+      "message": "I agree that the IllegalArgumentException from Netty should be handled in this chain, but not in this change. This change (NETCONF-1505) fixes the \"LEAK: ByteBuf.release() was not called\" report. Closing the session when an error occurs during chunked framing is NETCONF-1694, and this case belongs there. I have prepared a separate patch for it:\nhttps://git.opendaylight.org/gerrit/c/netconf/+/128394/1\n\nThe other exceptions mentioned (IllegalReferenceCountException, IndexOutOfBoundsException, NullPointerException) would all point to a bug in our own code. If one of them happens, something is wrong in our codebase, and catching it here would only hide that.\n\nA configurable maximum message size should be fixed, but it is not related to this chain. I have created a separate task for it:\nhttps://lf-opendaylight.atlassian.net/jira/browse/NETCONF-1717",
+      "parentUuid": "e866f69f_7dae1dbb",
+      "revId": "86fa67b02fbd277d198b180c275d88fdfbbd7349",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "ab1e4a43_4f5eed30",
