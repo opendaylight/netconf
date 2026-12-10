@@ -106,6 +106,13 @@
             <artifactId>org.osgi.service.component.annotations</artifactId>
         </dependency>
 
+        <!-- Transitive dependencies used only in tests -->
+        <dependency>
+            <groupId>io.netty</groupId>
+            <artifactId>netty-codec-base</artifactId>
+            <scope>provided</scope>
+        </dependency>
+
         <!-- Test dependencies -->
         <dependency>
             <groupId>io.netty</groupId>

@@ -203,6 +203,11 @@ public final class ChunkedFrameDecoder extends FrameDecoder {
     }
 
     private void aggregateChunks(final ByteBuf newChunk) {
+        // One ByteBuf holds at most Integer.MAX_VALUE bytes
+        if (chunk.writerIndex() > Integer.MAX_VALUE - newChunk.readableBytes()) {
+            newChunk.release();
+            throw new ChunkedFramingException("Message size exceeds maximum " + Integer.MAX_VALUE);
+        }
         chunk.addComponent(chunk.numComponents(), newChunk);
 
         // Update writer index, addComponent does not update it
