@@ -62,7 +62,6 @@ final class ClientHttp2SseService implements EventStreamService {
         bootstrap.open().addListener((FutureListener<Http2StreamChannel>) sf -> {
             final var sfCause = sf.cause();
             if (sfCause != null) {
-                LOG.error("Failed to open HTTP/2 child stream for SSE", sfCause);
                 callback.onStartFailure(sfCause);
                 return;
             }

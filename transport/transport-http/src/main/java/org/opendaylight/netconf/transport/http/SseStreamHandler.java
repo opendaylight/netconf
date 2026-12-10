@@ -11,12 +11,14 @@ import static java.util.Objects.requireNonNull;
 
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
+import io.netty.handler.codec.TooLongFrameException;
+import io.netty.handler.codec.http.FullHttpResponse;
 import io.netty.handler.codec.http.HttpContent;
 import io.netty.handler.codec.http.HttpObject;
 import io.netty.handler.codec.http.HttpResponse;
 import io.netty.handler.codec.http.HttpResponseStatus;
+import io.netty.handler.codec.http.HttpStatusClass;
 import io.netty.handler.codec.http.LastHttpContent;
-import io.netty.handler.codec.http2.Http2StreamChannel;
 import java.nio.channels.ClosedChannelException;
 import java.nio.charset.StandardCharsets;
 import org.eclipse.jdt.annotation.NonNull;
@@ -37,6 +39,7 @@ final class SseStreamHandler extends SimpleChannelInboundHandler<HttpObject> {
     private final @NonNull String requestUri;
     private final @NonNull StartCallback callback;
     private final @NonNull EventStreamListener listener;
+    private final SseLineBuffer lineBuffer;
 
     // FIXME: these are inter-related and undergo a lifecycle: encapsulate into state objects
     // flag used to ensure that onStreamStarted/onStartFailure is called only once
@@ -52,13 +55,23 @@ final class SseStreamHandler extends SimpleChannelInboundHandler<HttpObject> {
         this.requestUri = requireNonNull(requestUri);
         this.callback = requireNonNull(callback);
         this.listener = requireNonNull(listener);
+        lineBuffer = new SseLineBuffer(listener);
     }
 
     @Override
     protected void channelRead0(final ChannelHandlerContext ctx, final HttpObject msg) {
         switch (msg) {
-            case HttpContent content -> channelRead0(ctx, content);
+            // e.g. 100 Continue or 103 Early Hints, which HTTP/2 delivers as a FullHttpResponse. The final response
+            // follows.
+            case HttpResponse response when response.status().codeClass() == HttpStatusClass.INFORMATIONAL ->
+                LOG.debug("Ignoring interim response {} on SSE stream to {}", response.status(), requestUri);
+            // e.g. an error response without a body, which is both the response and its content
+            case FullHttpResponse response -> {
+                channelRead0(ctx, (HttpResponse) response);
+                channelRead0(ctx, (HttpContent) response);
+            }
             case HttpResponse response -> channelRead0(ctx, response);
+            case HttpContent content -> channelRead0(ctx, content);
             default -> {
                 // FIXME: enumerate other possibilities and reject-by-default
                 // no-op
@@ -78,8 +91,7 @@ final class SseStreamHandler extends SimpleChannelInboundHandler<HttpObject> {
             return;
         }
 
-        final var channel = (Http2StreamChannel) ctx.channel();
-        LOG.debug("SSE stream successfully established on child channel {}", channel.id());
+        LOG.debug("SSE stream successfully established on channel {}", ctx.channel());
         startCallbackFired = true;
         streamStarted = true;
         listener.onStreamStart();
@@ -88,7 +100,14 @@ final class SseStreamHandler extends SimpleChannelInboundHandler<HttpObject> {
 
     private void channelRead0(final ChannelHandlerContext ctx, final HttpContent content) {
         if (streamStarted) {
-            SseUtils.processChunks(content.content(), listener);
+            try {
+                lineBuffer.process(content.content(), content instanceof LastHttpContent);
+            } catch (TooLongFrameException e) {
+                LOG.warn("SSE stream for URI={} failed", requestUri, e);
+                // channelInactive() ends the stream
+                ctx.close();
+                return;
+            }
             if (content instanceof LastHttpContent) {
                 listener.onStreamEnd();
                 streamStarted = false;
@@ -114,6 +133,11 @@ final class SseStreamHandler extends SimpleChannelInboundHandler<HttpObject> {
                 ctx.close();
             }
         }
+    }
+
+    @Override
+    public void handlerRemoved(final ChannelHandlerContext ctx) {
+        lineBuffer.release();
     }
 
     @Override
