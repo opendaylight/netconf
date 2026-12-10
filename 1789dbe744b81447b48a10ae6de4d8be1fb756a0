@@ -54,6 +54,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "9a479f33_b44ef458",
+        "filename": "protocol/netconf-client/pom.xml",
+        "patchSetId": 4
+      },
+      "lineNbr": 50,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-10T15:45:04Z",
+      "side": 1,
+      "message": "Thanks, done.",
+      "parentUuid": "13a401b4_65ebc79e",
+      "revId": "1789dbe744b81447b48a10ae6de4d8be1fb756a0",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "0b6853b4_ebc7f662",
