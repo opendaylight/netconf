@@ -7,24 +7,24 @@
  */
 package org.opendaylight.netconf.sal.remote.impl;
 
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.CoreMatchers.allOf;
 import static org.hamcrest.CoreMatchers.containsString;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.junit.jupiter.api.Assertions.fail;
 
 import com.google.common.cache.CacheBuilder;
 import com.google.common.cache.CacheLoader;
 import com.google.common.cache.LoadingCache;
-import com.google.common.util.concurrent.Uninterruptibles;
 import java.io.IOException;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
-import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicReference;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.junit.Before;
@@ -90,8 +90,7 @@ import org.xmlunit.assertj.XmlAssert;
 @RunWith(MockitoJUnitRunner.StrictStubs.class)
 public class DataTreeChangeStreamTest extends AbstractConcurrentDataBrokerTest {
     private static final class TestHandler implements Sender {
-        private CountDownLatch notificationLatch = new CountDownLatch(1);
-        private volatile String lastNotification;
+        private final AtomicReference<String> lastNotification = new AtomicReference<>();
 
         @Override
         public void endOfStream() {
@@ -100,43 +99,32 @@ public class DataTreeChangeStreamTest extends AbstractConcurrentDataBrokerTest {
 
         @Override
         public void sendDataMessage(final String data) {
-            lastNotification = data;
-            notificationLatch.countDown();
+            lastNotification.set(data);
         }
 
         void assertGot(final String json) throws Exception {
-            // FIXME: use awaitility
-            if (!Uninterruptibles.awaitUninterruptibly(notificationLatch, 500, TimeUnit.SECONDS)) {
-                fail("Timed out waiting for notification for: " + json);
-            }
+            final String notification = awaitUntilNotification(json);
 
-            LOG.info("lastNotification: {}", lastNotification);
-            final String withFakeDate = withFakeDate(lastNotification);
+            LOG.info("lastNotification: {}", notification);
+            final String withFakeDate = withFakeDate(notification);
             LOG.info("Comparing: \n{}\n{}", json, withFakeDate);
-
             JSONAssert.assertEquals(json, withFakeDate, false);
-            lastNotification = null;
-            notificationLatch = new CountDownLatch(1);
         }
 
         void assertXmlSimilar(final String xml) throws Exception {
-            awaitUntilNotification(xml);
+            final String notification = awaitUntilNotification(xml);
 
-            LOG.info("lastNotification: {}", lastNotification);
-            final String withFakeDate = withFakeXmlDate(lastNotification);
+            LOG.info("lastNotification: {}", notification);
+            final String withFakeDate = withFakeXmlDate(notification);
             LOG.info("Comparing: \n{}\n{}", xml, withFakeDate);
 
             XmlAssert.assertThat(xml).and(withFakeDate).ignoreWhitespace().ignoreChildNodesOrder().areSimilar();
-            lastNotification = null;
-            notificationLatch = new CountDownLatch(1);
         }
 
         String awaitUntilNotification(final String xml) {
-            // FIXME: use awaitility
-            if (!Uninterruptibles.awaitUninterruptibly(notificationLatch, 500, TimeUnit.SECONDS)) {
-                fail("Timed out waiting for notification for: " + xml);
-            }
-            return lastNotification;
+            return await("Timed out waiting for notification for: " + xml)
+                .atMost(Duration.ofSeconds(5))
+                .until(() -> lastNotification.getAndSet(null), Objects::nonNull);
         }
     }
 
