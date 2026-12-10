@@ -35,6 +35,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "5453b8d8_a7ba5669",
+        "filename": "protocol/netconf-codec/src/test/java/org/opendaylight/netconf/codec/ChunkedFrameDecoderTest.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 69,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-10T15:43:00Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "b5d26607_05805ab5",
+      "revId": "c877fff54f0db3536db402d4f1af2f36ccd8548f",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "689913b3_133f8b88",
@@ -48,6 +66,24 @@
       "writtenOn": "2026-12-07T12:14:23Z",
       "side": 1,
       "message": "identical message with previous test",
+      "revId": "c877fff54f0db3536db402d4f1af2f36ccd8548f",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "1ee64675_4eeeebbb",
+        "filename": "protocol/netconf-codec/src/test/java/org/opendaylight/netconf/codec/ChunkedFrameDecoderTest.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 105,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-10T15:43:00Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "689913b3_133f8b88",
       "revId": "c877fff54f0db3536db402d4f1af2f36ccd8548f",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
