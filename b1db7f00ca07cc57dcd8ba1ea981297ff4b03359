@@ -1,0 +1,140 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "132816f1_086efe43",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 3
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 8907
+      },
+      "writtenOn": "2026-12-10T12:49:32Z",
+      "side": 1,
+      "message": "Could you also update the README.md file mainly \n\n```\nNote that tox runs PyTest against whatever distribution is already in `tests/opendaylight` instead\nof unpacking a fresh one as the maven build does. Started this way over a distribution left behind\nby an earlier run, a suite finds the previous run\u0027s `System ready` line still in\n`data/log/karaf.log` and carries on before the new instance is listening. Use the maven build\nunless the distribution is known to be fresh.\n```",
+      "revId": "b1db7f00ca07cc57dcd8ba1ea981297ff4b03359",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "19b81746_f3f318f8",
+        "filename": "tests/libraries/cluster.py",
+        "patchSetId": 3
+      },
+      "lineNbr": 292,
+      "author": {
+        "id": 8907
+      },
+      "writtenOn": "2026-12-10T12:49:32Z",
+      "side": 1,
+      "message": "Could you please update also this documentation, it is mentioning `log \"System ready\"`",
+      "revId": "b1db7f00ca07cc57dcd8ba1ea981297ff4b03359",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "d65167df_70cc213c",
+        "filename": "tests/libraries/infra.py",
+        "patchSetId": 3
+      },
+      "lineNbr": 210,
+      "author": {
+        "id": 8907
+      },
+      "writtenOn": "2026-12-10T12:49:32Z",
+      "side": 1,
+      "message": "Dead check: missing data comes back as 409, which get_from_uri already rejects, so a 200 body never contains this text.",
+      "revId": "b1db7f00ca07cc57dcd8ba1ea981297ff4b03359",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c005fd70_0df8fc12",
+        "filename": "tests/libraries/infra.py",
+        "patchSetId": 3
+      },
+      "lineNbr": 220,
+      "author": {
+        "id": 8907
+      },
+      "writtenOn": "2026-12-10T12:49:32Z",
+      "side": 1,
+      "message": "I would like to avoid mentioning directly other python files names in docstring as the name of the file could be changed or moved to another folder and this comment might be missed during the update process and would be pointing still to wrong outdated python file.",
+      "revId": "b1db7f00ca07cc57dcd8ba1ea981297ff4b03359",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c82a9a7e_737e8920",
+        "filename": "tests/libraries/infra.py",
+        "patchSetId": 3
+      },
+      "lineNbr": 329,
+      "author": {
+        "id": 8907
+      },
+      "writtenOn": "2026-12-10T12:49:32Z",
+      "side": 1,
+      "message": "Could you please update the comment also here `until its \"System ready\"`",
+      "revId": "b1db7f00ca07cc57dcd8ba1ea981297ff4b03359",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "4853445f_7ece2bd5",
+        "filename": "tests/libraries/infra.py",
+        "patchSetId": 3
+      },
+      "lineNbr": 411,
+      "author": {
+        "id": 8907
+      },
+      "writtenOn": "2026-12-10T12:49:32Z",
+      "side": 1,
+      "message": "I would like to avoid mentioning directly other function names (`stop_karaf`) in docstring as the name of the function could be changed or moved to another file and this comment might be missed during the update process and would be pointing still to wrong outdated function.",
+      "revId": "b1db7f00ca07cc57dcd8ba1ea981297ff4b03359",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "f74a5c79_998845d1",
+        "filename": "tests/libraries/restconf.py",
+        "patchSetId": 3
+      },
+      "lineNbr": 27,
+      "author": {
+        "id": 8907
+      },
+      "writtenOn": "2026-12-10T12:49:32Z",
+      "side": 1,
+      "message": "I would prefer to use verbs for function names.",
+      "revId": "b1db7f00ca07cc57dcd8ba1ea981297ff4b03359",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "803106ce_815b0a60",
+        "filename": "tests/libraries/restconf.py",
+        "patchSetId": 3
+      },
+      "lineNbr": 30,
+      "author": {
+        "id": 8907
+      },
+      "writtenOn": "2026-12-10T12:49:32Z",
+      "side": 1,
+      "message": "I would like to avoid mentioning directly other function names in docstring as the name of the function could be changed or moved to another file and this comment might be missed during the update process and would be pointing still to wrong outdated function.",
+      "revId": "b1db7f00ca07cc57dcd8ba1ea981297ff4b03359",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
