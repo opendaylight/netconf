@@ -15,9 +15,12 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.CompositeByteBuf;
 import io.netty.buffer.PooledByteBufAllocator;
 import io.netty.buffer.Unpooled;
+import io.netty.buffer.UnpooledByteBufAllocator;
 import io.netty.channel.embedded.EmbeddedChannel;
+import io.netty.handler.codec.ByteToMessageDecoder;
 import io.netty.handler.codec.CorruptedFrameException;
 import io.netty.handler.codec.DecoderException;
 import io.netty.handler.codec.TooLongFrameException;
@@ -38,6 +41,8 @@ class ChunkedFrameDecoderTest {
 
     private static final String CHUNKED_MESSAGE_ONE = "\n#101\n" + EXPECTED_MESSAGE + "\n##\n";
     private static final String INCOMPLETE_CHUNK = "\n#4\n<rpc";
+    // Two LARGE_CHUNK_SIZE are together one byte over Integer.MAX_VALUE
+    private static final int LARGE_CHUNK_SIZE = 1024 * 1024 * 1024;
 
     private final ChunkedFrameDecoder decoder = new ChunkedFrameDecoder(4096);
     // One heap arena and no thread caches, so the arena counts every buffer that is not released yet
@@ -197,6 +202,40 @@ class ChunkedFrameDecoderTest {
     }
 
     /**
+     * A message larger than {@link Integer#MAX_VALUE} bytes must be reported as a {@link TooLongFrameException},
+     * the buffer the decoder holds for it must be released, and the channel must stay open.
+     *
+     * <p>The decoder only reports the error. It must not close the channel itself, so that the handler of the error
+     * can still send an rpc-error reply before the session is closed. That the session is then closed is checked by
+     * the netconf-server tests.
+     *
+     * <p>Write two chunks of 1 GiB each, which are together one byte over {@link Integer#MAX_VALUE}.
+     */
+    @Test
+    void testMessageOverMaximumBufferSizeReleasesChunk() {
+        final var largeDecoder = new ChunkedFrameDecoder(LARGE_CHUNK_SIZE);
+        // By default, the decoder merges an input made of several buffers into one new buffer. Use COMPOSITE_CUMULATOR
+        // instead, which keeps the buffers as they are.
+        largeDecoder.setCumulator(ByteToMessageDecoder.COMPOSITE_CUMULATOR);
+        final var sharedPart = Unpooled.wrappedBuffer(new byte[1024 * 1024]);
+        final var channel = new EmbeddedChannel(largeDecoder);
+        try {
+            channel.writeInbound(largeChunk(sharedPart));
+            assertEquals(0, channel.inboundMessages().size());
+
+            final var ex = assertThrows(TooLongFrameException.class,
+                () -> channel.writeInbound(largeChunk(sharedPart)));
+            assertEquals("Message size exceeds maximum 2147483647", ex.getMessage());
+            assertTrue(channel.isOpen(), "the handler of the error must close the channel, not the decoder");
+            // Only the reference of this test is left once the decoder has released both chunks
+            assertEquals(1, sharedPart.refCnt(), "chunk must be released when the message is too large");
+        } finally {
+            channel.close();
+            sharedPart.release();
+        }
+    }
+
+    /**
      * RFC 6242 section 4.2: if the chunk-size or its value is invalid, or an error occurs while decoding, the peer
      * MUST terminate the NETCONF session by closing the SSH channel.
      *
@@ -281,5 +320,34 @@ class ChunkedFrameDecoderTest {
         } finally {
             chunk.release();
         }
+    }
+
+    /**
+     * Return one chunk with its header, made of retained duplicates of the given shared part, so that a chunk of
+     * 1 GiB does not use 1 GiB of memory.
+     *
+     * <p>The decoder reads the chunk data with {@link ByteBuf#readBytes(int)}, which normally copies it. This chunk
+     * returns a slice of the same memory instead.
+     *
+     * @param sharedPart the memory all parts of the chunk share
+     * @return the chunk
+     */
+    private static ByteBuf largeChunk(final ByteBuf sharedPart) {
+        // Empty array with one slot for the header and one slot for each data part
+        final var parts = new ByteBuf[1 + LARGE_CHUNK_SIZE / sharedPart.capacity()];
+        // The chunk header, which tells the decoder how many data bytes follow
+        parts[0] = Unpooled.copiedBuffer("\n#" + LARGE_CHUNK_SIZE + "\n", StandardCharsets.UTF_8);
+        for (var i = 1; i < parts.length; i++) {
+            // Store a reference to sharedPart, not a copy, so its data takes no more heap
+            parts[i] = sharedPart.retainedDuplicate();
+        }
+        // The maximum number of components is parts.length, so the composite does not merge the parts into one copy
+        return new CompositeByteBuf(UnpooledByteBufAllocator.DEFAULT, false, parts.length, parts) {
+            @Override
+            public ByteBuf readBytes(final int length) {
+                // Return a reference to the same data instead of a copy, so reading a chunk takes no more heap
+                return readRetainedSlice(length);
+            }
+        };
     }
 }
