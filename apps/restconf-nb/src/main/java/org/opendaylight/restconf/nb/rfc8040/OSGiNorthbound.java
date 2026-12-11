@@ -11,6 +11,7 @@ import static java.util.Objects.requireNonNull;
 
 import java.util.Map;
 import org.eclipse.jdt.annotation.NonNull;
+import org.eclipse.jdt.annotation.Nullable;
 import org.opendaylight.netconf.transport.http.HTTPServerLimits;
 import org.opendaylight.netconf.transport.http.HTTPServerOverQuic;
 import org.opendaylight.netconf.transport.http.HTTPServerOverTcp;
@@ -95,10 +96,12 @@ public final class OSGiNorthbound {
         @AttributeDefinition(description = "Default encoding for outgoing messages. Expected 'xml' or 'json'.")
         String default$_$encoding() default "json";
 
-        @AttributeDefinition(description = "Path to certificate file")
+        @AttributeDefinition(description = "Path to X509 certificate file in PEM format. Setting it enables TLS. "
+            + "The file may also hold the private key.")
         String tls$_$certificate() default "";
 
-        @AttributeDefinition(description = "Path to private key file")
+        @AttributeDefinition(description = "Path to private key file in PEM format. "
+            + "Leave empty if the private key is in the certificate file.")
         String tls$_$private$_$key() default "";
 
         @AttributeDefinition(min = "1", description = """
@@ -265,10 +268,13 @@ public final class OSGiNorthbound {
             final Configuration configuration) {
         this.nettyEndpointFactory = requireNonNull(nettyEndpointFactory);
 
+        // May throw, needs to happen before setting up state, otherwise the threads will leak
+        final TlsUtils.@Nullable CertificateKey tlsCertKey = readTlsCertKey(configuration);
+
         bootstrapFactoryConfig = newBootstrapConfiguration(configuration);
         bootstrapFactory = new RestconfBootstrapFactory(bootstrapFactoryConfig);
 
-        nettyEndpointProps = newNettyEndpointProps(bootstrapFactory, configuration);
+        nettyEndpointProps = newNettyEndpointProps(bootstrapFactory, configuration, tlsCertKey);
         nettyEndpoint = nettyEndpointFactory.newInstance(FrameworkUtil.asDictionary(nettyEndpointProps));
 
         LOG.info("Global RESTCONF northbound pools started");
@@ -276,14 +282,24 @@ public final class OSGiNorthbound {
 
     @Modified
     void modified(final Configuration configuration) {
+        // read TLS material first: if it fails, nothing new has been allocated
+        final TlsUtils.CertificateKey tlsCertKey;
+        try {
+            tlsCertKey = readTlsCertKey(configuration);
+        } catch (TlsConfigurationException e) {
+            // secure-on-failure: do not keep serving with the previous configuration
+            disposeEndpoint();
+            throw e;
+        }
+
         // allocate new bootstrap factory if needed
         final var newBoostrapFactoryConfig = newBootstrapConfiguration(configuration);
         final var bootstrap = newBoostrapFactoryConfig.equals(bootstrapFactoryConfig) ? bootstrapFactory
             : new RestconfBootstrapFactory(newBoostrapFactoryConfig);
 
-        final var newNettyEndpointProps = newNettyEndpointProps(bootstrap, configuration);
+        final var newNettyEndpointProps = newNettyEndpointProps(bootstrap, configuration, tlsCertKey);
         if (!newNettyEndpointProps.equals(nettyEndpointProps)) {
-            nettyEndpoint.dispose();
+            disposeEndpoint();
             nettyEndpointProps = newNettyEndpointProps;
             nettyEndpoint = nettyEndpointFactory.newInstance(FrameworkUtil.asDictionary(nettyEndpointProps));
             LOG.debug("Netty northbound restarted with {}", nettyEndpointProps);
@@ -301,11 +317,18 @@ public final class OSGiNorthbound {
 
     @Deactivate
     void deactivate() {
-        nettyEndpoint.dispose();
-        nettyEndpoint = null;
+        disposeEndpoint();
         bootstrapFactory.close();
         bootstrapFactory = null;
         LOG.info("Global RESTCONF northbound pools stopped");
+    }
+
+    private void disposeEndpoint() {
+        if (nettyEndpoint != null) {
+            nettyEndpoint.dispose();
+            nettyEndpoint = null;
+            nettyEndpointProps = null;
+        }
     }
 
     private static RestconfBootstrapFactory.Configuration newBootstrapConfiguration(final Configuration configuration) {
@@ -313,12 +336,10 @@ public final class OSGiNorthbound {
             configuration.worker$_$threads());
     }
 
-    private static Map<String, ?> newNettyEndpointProps(final BootstrapFactory bootstrapFactory,
-            final Configuration configuration) {
-        // FIXME: do not start the endpoint if we fail to read the files (i.e. secure-on-failure)!
-        // TODO: why are we even using separate files here?
-        final var tlsCertKey = TlsUtils.readCertificateKey(configuration.tls$_$certificate(),
-            configuration.tls$_$private$_$key());
+    private static Map<String, ?> newNettyEndpointProps(
+            final BootstrapFactory bootstrapFactory,
+            final Configuration configuration,
+            final TlsUtils.@Nullable CertificateKey tlsCertKey) {
 
         final var limits = new HTTPServerLimits(
             configuration.http1$_$max$_$initial$_$line$_$length(),
@@ -376,5 +397,20 @@ public final class OSGiNorthbound {
             throw new IllegalArgumentException("Invalid bind port " + bindPort);
         }
         return "h3=\":%d\"; ma=%d".formatted(bindPort, maxAgeSeconds);
+    }
+
+    /**
+     * Read the TLS certificate and private key named in the configuration.
+     *
+     * @param configuration the component configuration
+     * @return the certificate and its private key, or {@code null} if TLS is not configured
+     * @throws TlsConfigurationException if the configured files cannot be used
+     */
+    private static TlsUtils.@Nullable CertificateKey readTlsCertKey(final Configuration configuration) {
+        if (configuration.tls$_$certificate().isEmpty()) {
+            return null;
+        }
+        LOG.info("Setting up TLS transport for Netty RESTCONF server.");
+        return TlsUtils.readCertificateKey(configuration.tls$_$certificate(), configuration.tls$_$private$_$key());
     }
 }
