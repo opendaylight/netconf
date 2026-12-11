@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "8feaefac_f7eb4a9c",
+        "filename": "tests/suites/OAuth/test_bearer_jwt_token.py",
+        "patchSetId": 11
+      },
+      "lineNbr": 78,
+      "author": {
+        "id": 9422
+      },
+      "writtenOn": "2026-12-11T08:39:05Z",
+      "side": 1,
+      "message": "`shiro-configuration` is saved and restored properly above, but the realm .cfg.json is restored by writing this module\u0027s own defaults rather than what was there; so a distribution that ships no such files is left with one, and any drift between ODL\u0027s defaults and `REALM_CONFIG_DEFAULTS` is pinned for later suites. \n\nReading the file (or its absence) in setup and putting that back would match what is already done for `shiro-configuration`",
+      "revId": "51ed04ae2411ca3026c2e37df581d6f9adc57854",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
