@@ -16,19 +16,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-public class TlsUtilsTest {
+public class PemCertificateKeyReaderTest {
 
     @Test
     @DisplayName("Empty certificate path is rejected")
     public void emptyCertificatePathThrowsException() {
-        final var ex = assertThrows(TlsConfigurationException.class, () -> TlsUtils.readCertificateKey("", ""));
+        final var ex = assertThrows(TlsConfigurationException.class, () -> PemCertificateKeyReader.read("", ""));
         assertEquals("Empty certificate file name", ex.getMessage());
     }
 
     @Test
     @DisplayName("Null certificate path is rejected")
     public void nullCertificatePathThrowsException() {
-        final var ex = assertThrows(TlsConfigurationException.class, () -> TlsUtils.readCertificateKey(null, ""));
+        final var ex = assertThrows(TlsConfigurationException.class, () -> PemCertificateKeyReader.read(null, ""));
         assertEquals("Empty certificate file name", ex.getMessage());
     }
 
@@ -37,7 +37,7 @@ public class TlsUtilsTest {
     public void filesNotFoundThrowsException() {
         assertThrows(
                 TlsConfigurationException.class,
-                () -> TlsUtils.readCertificateKey("server.crt", "server.key")
+                () -> PemCertificateKeyReader.read("server.crt", "server.key")
         );
     }
 
@@ -46,7 +46,7 @@ public class TlsUtilsTest {
     public void keyNotFoundThrowsException() {
         assertThrows(
                 TlsConfigurationException.class,
-                () -> TlsUtils.readCertificateKey("src/test/resources/server.crt", "server.key")
+                () -> PemCertificateKeyReader.read("src/test/resources/server.crt", "server.key")
         );
     }
 
@@ -55,14 +55,14 @@ public class TlsUtilsTest {
     public void certificateNotFoundThrowsException() {
         assertThrows(
                 TlsConfigurationException.class,
-                () -> TlsUtils.readCertificateKey("server.crt", "src/test/resources/server.key")
+                () -> PemCertificateKeyReader.read("server.crt", "src/test/resources/server.key")
         );
     }
 
     @Test
     @DisplayName("Matching certificate and key files load")
     public void validFiles() {
-        assertNotNull(TlsUtils.readCertificateKey(
+        assertNotNull(PemCertificateKeyReader.read(
                         "src/test/resources/server.crt",
                         "src/test/resources/server.key"));
     }
@@ -70,27 +70,27 @@ public class TlsUtilsTest {
     @Test
     @DisplayName("Certificate and key in one file load")
     public void combined() {
-        assertNotNull(TlsUtils.readCertificateKey(
+        assertNotNull(PemCertificateKeyReader.read(
                 "src/test/resources/combined.crt",""));
     }
 
     @Test
     @DisplayName("Certificate and key in one file load reversed order")
     public void combinedReversed() {
-        assertNotNull(TlsUtils.readCertificateKey(
+        assertNotNull(PemCertificateKeyReader.read(
                 "src/test/resources/combined_reversed_order.crt",""));
     }
 
     @Test
     @DisplayName("Null private key path is accepted")
     public void nullPrivateKeyPathReadsKeyFromCertificateFile() {
-        assertNotNull(TlsUtils.readCertificateKey("src/test/resources/combined.crt", null));
+        assertNotNull(PemCertificateKeyReader.read("src/test/resources/combined.crt", null));
     }
 
     @Test
     @DisplayName("Second matching certificate and key files load")
     public void secondPairValidFiles() {
-        assertNotNull(TlsUtils.readCertificateKey(
+        assertNotNull(PemCertificateKeyReader.read(
                 "src/test/resources/server2.crt",
                 "src/test/resources/server2.key"));
     }
@@ -117,7 +117,7 @@ public class TlsUtilsTest {
     @Test
     @DisplayName("Matching EC certificate and key files load")
     public void ecPairValidFiles() {
-        assertNotNull(TlsUtils.readCertificateKey(
+        assertNotNull(PemCertificateKeyReader.read(
                 "src/test/resources/server-ec.crt",
                 "src/test/resources/server-ec.key"));
     }
@@ -132,7 +132,7 @@ public class TlsUtilsTest {
     // test file cannot make a mismatch test pass.
     private static void assertKeyMismatch(final String certificateFile, final String keyFile) {
         final var ex = assertThrows(TlsConfigurationException.class,
-            () -> TlsUtils.readCertificateKey(certificateFile, keyFile));
+            () -> PemCertificateKeyReader.read(certificateFile, keyFile));
         assertTrue(ex.getMessage().contains("does not match"), ex::getMessage);
     }
 }
