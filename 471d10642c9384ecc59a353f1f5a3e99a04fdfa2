@@ -1,0 +1,38 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c450f31f_6266d3ed",
+        "filename": "tests/suites/clusteringscale/test_clusteringscale_performance.py",
+        "patchSetId": 21
+      },
+      "lineNbr": 184,
+      "author": {
+        "id": 9422
+      },
+      "writtenOn": "2026-12-11T08:38:46Z",
+      "side": 1,
+      "message": "`post_to_uri` raises the same generic `AssertionError(\"Unexpected failure in POST response.\")` for any non-2xx, so a `404` or `401` here would also be reported as `NETCONF-1666`; with the `xfail` reason not carrying the status code. \n\nWorth narrowing the guard to the response the bug actually produces.\nMaybe it\u0027d be worth narrowing the guard? So the response the bug actually produces can be known.",
+      "revId": "471d10642c9384ecc59a353f1f5a3e99a04fdfa2",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "0227dc2d_d7ccf252",
+        "filename": "tests/suites/clusteringscale/test_clusteringscale_performance.py",
+        "patchSetId": 21
+      },
+      "lineNbr": 203,
+      "author": {
+        "id": 9422
+      },
+      "writtenOn": "2026-12-11T08:38:46Z",
+      "side": 1,
+      "message": "It seems that this covers only one of the two ways the suite failed for me at ps4.\n\u003cRun #1\u003e was the 500 on `step_create_device_data`, which now xfailed.\n\u003cRun #2\u003e got past that step and failed here instead, with some 20*`Status code: 500`; which matches the 20*`Can not perform commit when lock is released on device` (on the device master). \n\nSo POST sometimes succeeds and the same problem lands here as a hard fail.\nSame NETCONF-1666 or separate?",
+      "revId": "471d10642c9384ecc59a353f1f5a3e99a04fdfa2",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
