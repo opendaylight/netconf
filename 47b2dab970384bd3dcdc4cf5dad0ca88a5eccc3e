@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "a5368ad1_de301d1b",
+        "filename": "tests/libraries/aaa_shiro_config.py",
+        "patchSetId": 16
+      },
+      "lineNbr": 194,
+      "author": {
+        "id": 9422
+      },
+      "writtenOn": "2026-12-11T08:39:01Z",
+      "side": 1,
+      "message": "lets any 409 through, but only data-missing is filtered out above -\u003e any other error-tag reaches here and the RFC 8040 error document gets returned as if it were the configuration. \n\nMaybe worth failing on a 409 that is not data-missing?",
+      "revId": "47b2dab970384bd3dcdc4cf5dad0ca88a5eccc3e",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
