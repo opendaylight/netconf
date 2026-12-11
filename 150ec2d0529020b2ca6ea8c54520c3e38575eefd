@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "71397854_fb3e3acd",
+        "filename": "protocol/netconf-codec/src/main/java/org/opendaylight/netconf/codec/ChunkedFrameDecoder.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 83,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-11T17:53:13Z",
+      "side": 0,
+      "message": "so this patch is basically undoing previous patch?\nis that intended?",
+      "revId": "150ec2d0529020b2ca6ea8c54520c3e38575eefd",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
