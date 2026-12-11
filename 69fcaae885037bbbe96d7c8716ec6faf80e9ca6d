@@ -33,6 +33,24 @@
       "message": "`:latest` means a new Keycloak release reaches this suite as soon as it is published, and the realm export format changes between major versions -\u003e so an upstream release could break the realm import with nothing in the error pointing at the cause. \n\nMaybe worth pinning a tag here?",
       "revId": "69fcaae885037bbbe96d7c8716ec6faf80e9ca6d",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "1d9bc744_6d805cc7",
+        "filename": "tests/variables/oauth/keycloak/docker-compose.yaml",
+        "patchSetId": 5
+      },
+      "lineNbr": 3,
+      "author": {
+        "id": 8907
+      },
+      "writtenOn": "2026-12-11T11:31:17Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "8adf7753_72d5254c",
+      "revId": "69fcaae885037bbbe96d7c8716ec6faf80e9ca6d",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
