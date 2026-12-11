@@ -16,6 +16,23 @@
       "message": "recheck",
       "revId": "bee3f73917afdcccc0aa981dcc47217fd2f3503b",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "b6a9fb6a_f5003fab",
+        "filename": "tests/libraries/infra.py",
+        "patchSetId": 6
+      },
+      "lineNbr": 549,
+      "author": {
+        "id": 9422
+      },
+      "writtenOn": "2026-12-11T08:39:03Z",
+      "side": 1,
+      "message": "Nitpick:\n\nThe second paragraph (commit message) does not quite hold: in the old code `addHandler` ran before a `try` whose `finally` removed it, and that `try` wrapped the `with allure.step(...)`, so a step that failed to open still had its handler removed. \n\nThe new placement is equally safe, just not a leak fix.",
+      "revId": "bee3f73917afdcccc0aa981dcc47217fd2f3503b",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
