@@ -269,7 +269,7 @@ public final class OSGiNorthbound {
         this.nettyEndpointFactory = requireNonNull(nettyEndpointFactory);
 
         // May throw, needs to happen before setting up state, otherwise the threads will leak
-        final TlsUtils.@Nullable CertificateKey tlsCertKey = readTlsCertKey(configuration);
+        final @Nullable CertificateKey tlsCertKey = readTlsCertKey(configuration);
 
         bootstrapFactoryConfig = newBootstrapConfiguration(configuration);
         bootstrapFactory = new RestconfBootstrapFactory(bootstrapFactoryConfig);
@@ -283,7 +283,7 @@ public final class OSGiNorthbound {
     @Modified
     void modified(final Configuration configuration) {
         // read TLS material first: if it fails, nothing new has been allocated
-        final TlsUtils.CertificateKey tlsCertKey;
+        final @Nullable CertificateKey tlsCertKey;
         try {
             tlsCertKey = readTlsCertKey(configuration);
         } catch (TlsConfigurationException e) {
@@ -339,7 +339,7 @@ public final class OSGiNorthbound {
     private static Map<String, ?> newNettyEndpointProps(
             final BootstrapFactory bootstrapFactory,
             final Configuration configuration,
-            final TlsUtils.@Nullable CertificateKey tlsCertKey) {
+            final @Nullable CertificateKey tlsCertKey) {
 
         final var limits = new HTTPServerLimits(
             configuration.http1$_$max$_$initial$_$line$_$length(),
@@ -406,11 +406,11 @@ public final class OSGiNorthbound {
      * @return the certificate and its private key, or {@code null} if TLS is not configured
      * @throws TlsConfigurationException if the configured files cannot be used
      */
-    private static TlsUtils.@Nullable CertificateKey readTlsCertKey(final Configuration configuration) {
+    private static @Nullable CertificateKey readTlsCertKey(final Configuration configuration) {
         if (configuration.tls$_$certificate().isEmpty()) {
             return null;
         }
         LOG.info("Setting up TLS transport for Netty RESTCONF server.");
-        return TlsUtils.readCertificateKey(configuration.tls$_$certificate(), configuration.tls$_$private$_$key());
+        return PemCertificateKeyReader.read(configuration.tls$_$certificate(), configuration.tls$_$private$_$key());
     }
 }

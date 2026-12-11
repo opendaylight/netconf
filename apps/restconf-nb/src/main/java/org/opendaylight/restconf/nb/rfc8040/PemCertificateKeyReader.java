@@ -7,8 +7,6 @@
  */
 package org.opendaylight.restconf.nb.rfc8040;
 
-import static java.util.Objects.requireNonNull;
-
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -26,24 +24,14 @@ import org.bouncycastle.openssl.PEMKeyPair;
 import org.bouncycastle.openssl.PEMParser;
 import org.bouncycastle.openssl.jcajce.JcaPEMKeyConverter;
 import org.bouncycastle.util.encoders.DecoderException;
-import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-// FIXME: inline this class into its sole user
-final class TlsUtils {
-    private static final Logger LOG = LoggerFactory.getLogger(TlsUtils.class);
+final class PemCertificateKeyReader {
+    private static final Logger LOG = LoggerFactory.getLogger(PemCertificateKeyReader.class);
 
-    @NonNullByDefault
-    record CertificateKey(X509Certificate certificate, PrivateKey privateKey) {
-        CertificateKey {
-            requireNonNull(certificate);
-            requireNonNull(privateKey);
-        }
-    }
-
-    private TlsUtils() {
+    private PemCertificateKeyReader() {
         // hidden on purpose
     }
 
@@ -61,7 +49,7 @@ final class TlsUtils {
      *         a file cannot be read, a file does not hold the expected certificate or key,
      *         or the key does not match the certificate
      */
-    static CertificateKey readCertificateKey(
+    static CertificateKey read(
             final String certificateFilePath,
             final @Nullable String privateKeyFilePath) {
 
