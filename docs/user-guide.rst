@@ -126,7 +126,8 @@ responses, and SSE event payloads remain exactly the same across all versions.
 
 * **HTTP/3 requires HTTPS:** HTTP/3 is built on QUIC, which mandates built-in
   TLS. To use HTTP/3, you must configure TLS by supplying the
-  ``tls-certificate`` and ``tls-private-key`` parameters in the
+  ``tls-certificate`` parameter (and, if the private key is in a separate
+  file, the ``tls-private-key`` parameter) in the
   ``org.opendaylight.restconf.nb.rfc8040`` configuration. You must also use
   ``https://`` instead of ``http://`` in your RESTCONF URLs.
 * **HTTP/3 uses UDP and Alt-Svc:** Because HTTP/3 operates over QUIC (UDP),
@@ -2186,7 +2187,9 @@ HTTP/2 and HTTP/3 related settings are also configurable:
 * ``http3-initial-max-stream-data-bidirectional-remote``, which defaults to ``262144``
 * ``http3-initial-max-streams-bidirectional``, which defaults to ``100``
 
-Netty Tls transport configuration. Both certificate and private key are required in order to enable.
+Netty TLS transport configuration. TLS is enabled when ``tls-certificate`` is set. The private key can be in
+its own file, set with ``tls-private-key``, or in the certificate file after the certificate. If the files
+cannot be read, or the private key does not belong to the certificate, the RESTCONF server is not started.
 
 * ``tls-certificate``
 * ``tls-private-key``
@@ -2266,9 +2269,11 @@ remotely-initiated bidirectional streams.
 
 *http3-initial-max-streams-bidirectional* — Initial HTTP/3 maximum number of bidirectional streams.
 
-*tls-certificate* — Path to the X509 certificate file in PEM format.
+*tls-certificate* — Path to the X509 certificate file in PEM format. Setting it enables TLS. The file may
+also hold the private key, after the certificate.
 
-*tls-private-key* — Path to the private key file in PEM format.
+*tls-private-key* — Path to the private key file in PEM format. Leave it empty if the private key is in the
+*tls-certificate* file. If both files hold a key, the one in this file is used.
 
 In order to change these settings, you can either modify the corresponding configuration
 file, ``org.opendaylight.restconf.nb.rfc8040.cfg``, for example:
