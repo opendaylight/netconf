@@ -16,6 +16,23 @@
       "message": "recheck",
       "revId": "d4faaba5443921852f10d5b3fae49b9e718baa18",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "e23eecae_253078f9",
+        "filename": "tests/libraries/rest_perf_client.py",
+        "patchSetId": 10
+      },
+      "lineNbr": 88,
+      "author": {
+        "id": 9422
+      },
+      "writtenOn": "2026-12-11T08:38:56Z",
+      "side": 1,
+      "message": "`invoke_restperfclient` already has a `try`/`finally` for the `pkill`, copying the log there would do the same job in one line but without the wrapper, the `log_file` parameter and its `None` branch (which no caller now reaches). \n\nThe wrapper duplicates all nine parameters, so one added to `invoke_restperfclient` later will silently not be passed through.",
+      "revId": "d4faaba5443921852f10d5b3fae49b9e718baa18",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
