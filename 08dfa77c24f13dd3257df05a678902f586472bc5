@@ -105,6 +105,23 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "e6e68d40_ee1edace",
+        "filename": "protocol/netconf-codec/src/test/java/org/opendaylight/netconf/codec/ChunkedFrameDecoderTest.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 218,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-14T14:17:33Z",
+      "side": 1,
+      "message": "[Nit] \"\\n#0\" covers a leading zero in the first chunk, which processHeaderLengthFirst() rejects. The first digit of a later chunk is checked elsewhere: in FOOTER_THREE, extractNewChunkOrMessageEnd() expects [1-9] or \u0027#\u0027. This case reaches that branch with \u0027X\u0027, but nothing checks that \u00270\u0027 is rejected there. Please add:\n\n    // Bad first chunk-size digit of a later chunk, [1-9] or \u0027#\u0027 expected\n    \"\\n#4\\n\u003crpc\\n#0\",\n\nso the RFC 6242 rule (chunk-size starts with [1-9]) is tested at both places where a chunk size starts.",
+      "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "5bcf91b0_69af32c7",
         "filename": "protocol/netconf-server/src/main/java/org/opendaylight/netconf/server/DeserializerExceptionHandler.java",
         "patchSetId": 10
