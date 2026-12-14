@@ -169,6 +169,23 @@
       "message": "[Minor] The close task is never cancelled. It still runs, and keeps ctx referenced for 5 seconds, after the reply was written and the channel already closed. Keep the ScheduledFuture and cancel it once the write completes: future.addListener(f -\u003e closeTask.cancel(false)).",
       "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "d194a6f2_6fc50fc1",
+        "filename": "protocol/netconf-server/src/test/java/org/opendaylight/netconf/server/DeserializerExceptionHandlerTest.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 116,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-14T14:33:23Z",
+      "side": 1,
+      "message": "[Nit] 4 and 1 only mean \"just before the timeout\" and \"the rest\" because they add up to the current CLOSE_TIMEOUT_SECONDS. If the constant changes, this test breaks or quietly tests a different moment. Please make the constant package-private (@VisibleForTesting static final) and use it here:\n\n    embeddedChannel.advanceTimeBy(DeserializerExceptionHandler.CLOSE_TIMEOUT_SECONDS - 1, TimeUnit.SECONDS);\n    ...\n    embeddedChannel.advanceTimeBy(1, TimeUnit.SECONDS);\n\nOptionally, advance to one nanosecond before the timeout (TimeUnit.SECONDS.toNanos(CLOSE_TIMEOUT_SECONDS) - 1, then 1 ns) to test the exact edge for any value of the constant.",
+      "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
