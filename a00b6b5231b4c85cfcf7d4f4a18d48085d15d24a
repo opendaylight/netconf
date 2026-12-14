@@ -1,0 +1,72 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "94f72243_29de9296",
+        "filename": "protocol/netconf-codec/src/main/java/org/opendaylight/netconf/codec/ChunkedFrameDecoder.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 209,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-14T13:41:50Z",
+      "side": 1,
+      "message": "[Nit] Every other framing error logs LOG.debug before throwing; this one doesn\u0027t. Please add one, and write the message the same way as checkChunkSize(), which now uses .formatted().",
+      "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a7d95a23_3c0e265f",
+        "filename": "protocol/netconf-codec/src/test/java/org/opendaylight/netconf/codec/ChunkedFrameDecoderTest.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 255,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-14T13:41:50Z",
+      "side": 1,
+      "message": "[Nit] This names a test method in another module. The reference will go stale, and it breaks if that test is dropped. Please remove it, or refer to \"the netconf-server tests\" without a method name.",
+      "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "4ca53fa8_1a516683",
+        "filename": "protocol/netconf-server/pom.xml",
+        "patchSetId": 3
+      },
+      "lineNbr": 109,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-14T13:41:50Z",
+      "side": 1,
+      "message": "[Minor] Not needed if the server-side test is dropped, see the comment in DeserializerExceptionHandlerTest.",
+      "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "6afe527f_11a4648e",
+        "filename": "protocol/netconf-server/src/test/java/org/opendaylight/netconf/server/DeserializerExceptionHandlerTest.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 146,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-14T13:41:50Z",
+      "side": 1,
+      "message": "[Minor] This test adds no handler coverage. The handler only checks the exception type, and testFramingErrorSendsReplyAndClosesChannel already covers that. It also needs a new pom dependency (netty-codec-base) and copies largeChunk() and LARGE_CHUNK_SIZE from ChunkedFrameDecoderTest. Please drop it together with the pom change, and keep the codec test. If end-to-end coverage is wanted, keep the helper in one place.",
+      "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
