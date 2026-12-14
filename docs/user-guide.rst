@@ -451,43 +451,129 @@ to be done with a PUT request because the node already exists. A POST
 request will fail for that reason.
 
 Additionally, a PATCH request can be used to modify an existing
-configuration. Currently, only yang-patch (`RFC-8072 <https://www.rfc-editor.org/rfc/rfc8072>`__)
-is supported. The URL would be the same as the above PUT examples.
-Using JSON for the body, the headers needed for the request would
-be:
+configuration. Both YANG Patch (`RFC-8072 <https://www.rfc-editor.org/rfc/rfc8072>`__)
+and plain PATCH (`RFC-8040 <https://www.rfc-editor.org/rfc/rfc8040#section-4.6.1>`__)
+are supported. The URL is the same as in the PUT examples above. YANG Patch
+wraps multiple suboperations that execute sequentially and atomically
+and can target multiple subresources in one request.
 
-Headers:
+YANG Patch request with a single merge suboperation to modify the password entry:
 
--  Accept: application/yang-data+json
+.. tabs::
 
--  Content-Type: application/yang-patch+json
+   .. tab:: XML
 
-Example JSON payload to modify the password entry:
+      **Content-type:** ``application/yang-patch+xml``
 
-::
+      **Accept:** ``application/yang-data+xml``
 
-    {
-      "ietf-restconf:yang-patch" : {
-        "patch-id" : "0",
-        "edit" : [
-          {
-            "edit-id" : "edit1",
-            "operation" : "merge",
-            "target" : "",
-            "value" : {
-             "node": [
-                {
-                 "node-id": "new-netconf-device",
-                 "netconf-node":{
-                    "netconf-node-topology:password" : "newpassword"
+      **Authentication:** ``admin:admin``
+
+      .. code-block:: xml
+
+         <yang-patch xmlns="urn:ietf:params:xml:ns:yang:ietf-yang-patch">
+           <patch-id>0</patch-id>
+           <edit>
+             <edit-id>edit1</edit-id>
+             <operation>merge</operation>
+             <target>/</target>
+             <value>
+               <node xmlns="urn:TBD:params:xml:ns:yang:network-topology">
+                 <node-id>new-netconf-device</node-id>
+                 <netconf-node xmlns="urn:opendaylight:netconf-node-topology">
+                   <login-password-unencrypted>
+                     <password>newpassword</password>
+                   </login-password-unencrypted>
+                 </netconf-node>
+               </node>
+             </value>
+           </edit>
+         </yang-patch>
+
+   .. tab:: JSON
+
+      **Content-type:** ``application/yang-patch+json``
+
+      **Accept:** ``application/yang-data+json``
+
+      **Authentication:** ``admin:admin``
+
+      .. code-block:: json
+
+         {
+           "ietf-yang-patch:yang-patch": {
+             "patch-id": "0",
+             "edit": [
+               {
+                 "edit-id": "edit1",
+                 "operation": "merge",
+                 "target": "/",
+                 "value": {
+                   "node": [
+                     {
+                       "node-id": "new-netconf-device",
+                       "netconf-node": {
+                         "netconf-node-topology:login-password-unencrypted": {
+                           "netconf-node-topology:password": "newpassword"
+                         }
+                       }
+                     }
+                   ]
                  }
-                }
+               }
              ]
-            }
+           }
          }
-        ]
-      }
-    }
+
+The plain PATCH mechanism merges the contents of the message-body
+with one target resource. Plain PATCH can be used to create or update,
+but not delete, a child resource within the target resource.
+
+Plain PATCH request to modify the password entry:
+
+.. tabs::
+
+   .. tab:: XML
+
+      **Content-type:** ``application/xml``
+
+      **Accept:** ``application/xml``
+
+      **Authentication:** ``admin:admin``
+
+      .. code-block:: xml
+
+         <node xmlns="urn:TBD:params:xml:ns:yang:network-topology">
+           <node-id>new-netconf-device</node-id>
+           <netconf-node xmlns="urn:opendaylight:netconf-node-topology">
+             <login-password-unencrypted>
+               <password>newpassword</password>
+             </login-password-unencrypted>
+           </netconf-node>
+         </node>
+
+   .. tab:: JSON
+
+      **Content-type:** ``application/json``
+
+      **Accept:** ``application/json``
+
+      **Authentication:** ``admin:admin``
+
+      .. code-block:: json
+
+         {
+           "node": [
+             {
+               "node-id": "new-netconf-device",
+               "netconf-node": {
+                 "netconf-node-topology:login-password-unencrypted": {
+                   "netconf-node-topology:password": "newpassword"
+                 }
+               }
+             }
+           ]
+         }
 
 Deleting an existing connector
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
