@@ -106,6 +106,23 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": true,
+      "key": {
+        "uuid": "b01805a0_db21b6fd",
+        "filename": "protocol/netconf-server/src/test/java/org/opendaylight/netconf/server/DeserializerExceptionHandlerTest.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 136,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-14T14:45:44Z",
+      "side": 1,
+      "message": "can hold must get - needs rewrite",
+      "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": false,
       "key": {
         "uuid": "6afe527f_11a4648e",
@@ -137,6 +154,40 @@
       "side": 1,
       "message": "unr",
       "parentUuid": "6afe527f_11a4648e",
+      "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "1589e096_5519b301",
+        "filename": "protocol/netconf-server/src/test/java/org/opendaylight/netconf/server/DeserializerExceptionHandlerTest.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 148,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-14T14:45:44Z",
+      "side": 1,
+      "message": "small letter",
+      "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "62099e64_c1d826f7",
+        "filename": "protocol/netconf-server/src/test/java/org/opendaylight/netconf/server/DeserializerExceptionHandlerTest.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 213,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-14T14:45:44Z",
+      "side": 1,
+      "message": "size has always only one value",
       "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
