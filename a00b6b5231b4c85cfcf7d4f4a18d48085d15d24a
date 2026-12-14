@@ -36,6 +36,23 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": true,
+      "key": {
+        "uuid": "07f98900_df0a93cb",
+        "filename": "protocol/netconf-codec/src/test/java/org/opendaylight/netconf/codec/ChunkedFrameDecoderTest.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 250,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-14T14:48:10Z",
+      "side": 1,
+      "message": "can hold must be?",
+      "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": false,
       "key": {
         "uuid": "a7d95a23_3c0e265f",
@@ -171,6 +188,23 @@
       "writtenOn": "2026-12-14T14:45:44Z",
       "side": 1,
       "message": "small letter",
+      "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "85f4962b_dc55d661",
+        "filename": "protocol/netconf-server/src/test/java/org/opendaylight/netconf/server/DeserializerExceptionHandlerTest.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 148,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-14T14:48:10Z",
+      "side": 1,
+      "message": "cumulator? cumulated?",
       "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
