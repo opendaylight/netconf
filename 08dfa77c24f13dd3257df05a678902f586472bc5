@@ -33,6 +33,74 @@
       "message": "recheck",
       "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "aae9cbc2_bbd1700b",
+        "filename": "protocol/netconf-client/src/test/java/org/opendaylight/netconf/client/NetconfClientSessionTest.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 132,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-14T13:41:49Z",
+      "side": 1,
+      "message": "[Nit] doNothing() on void methods of a mock does nothing. These two lines can go; the verify(...) calls already check what matters.",
+      "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ea37873c_dd13299e",
+        "filename": "protocol/netconf-codec/src/main/java/org/opendaylight/netconf/codec/ChunkedFramingException.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 23,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-14T13:41:49Z",
+      "side": 1,
+      "message": "[Minor] Do we need a new public exception type? netty-codec-base already has CorruptedFrameException (malformed framing) and TooLongFrameException (chunk size over the limit, and the message over Integer.MAX_VALUE in the follow-up patch), both extending DecoderException. LengthFieldBasedFrameDecoder uses the same split.\n\nThe handlers can check for these two types: nothing else in the NETCONF pipeline throws them. A plain DecoderException check would not work, since XMLMessageDecoder errors are wrapped in DecoderException too.\n\nThe rule that the handler of the error must close the channel can move to the ChunkedFrameDecoder Javadoc, or to a small helper both handlers call, e.g. FrameDecoder.isFramingError(Throwable). That also avoids new API in netconf-codec on a bug fix.",
+      "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "5bcf91b0_69af32c7",
+        "filename": "protocol/netconf-server/src/main/java/org/opendaylight/netconf/server/DeserializerExceptionHandler.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 40,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-14T13:41:49Z",
+      "side": 1,
+      "message": "[Nit] ChannelFutureListener.CLOSE calls channel().close(), while the timeout below calls ctx.close(). Please use one form for both, as a method reference (ctx::close or ctx.channel()::close) rather than a lambda.",
+      "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "19e89785_927c534c",
+        "filename": "protocol/netconf-server/src/main/java/org/opendaylight/netconf/server/DeserializerExceptionHandler.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 43,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-14T13:41:49Z",
+      "side": 1,
+      "message": "[Minor] The close task is never cancelled. It still runs, and keeps ctx referenced for 5 seconds, after the reply was written and the channel already closed. Keep the ScheduledFuture and cancel it once the write completes: future.addListener(f -\u003e closeTask.cancel(false)).",
+      "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
