@@ -54,6 +54,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "f2518cd8_e1e96f4b",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/SseStreamHandler.java",
+        "patchSetId": 19
+      },
+      "lineNbr": 31,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-14T11:00:59Z",
+      "side": 1,
+      "message": "With @NonNullByDefault on the class, SpotBugs treats the @Nullable fields (errorStatus, errorBody) as non-null and reports NP_NONNULL_FIELD_NOT_INITIALIZED_IN_CONSTRUCTOR and NP_STORE_INTO_NONNULL_FIELD, so it would need @SuppressFBWarnings with those two. I kept it on the constructor and annotated the fields with @NonNull instead, as ResponseHandler had them.",
+      "parentUuid": "e7e27f8b_f7b169e8",
+      "revId": "2331fa3ee7fbe7b9a8246dabf8c6ef963b6f09e2",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "8c5881d0_9af9fe56",

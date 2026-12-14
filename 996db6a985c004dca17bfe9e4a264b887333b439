@@ -35,6 +35,42 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "6c76f2f9_4e8d856c",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 46
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-14T11:00:59Z",
+      "side": 1,
+      "message": "Moved the unrelated fixes out to separate changes",
+      "parentUuid": "e7c5ae3e_362082f0",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "0b27c088_a4c68d95",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 46
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-14T11:00:59Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "a11d40ff_95142f06",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "af2316de_3486b859",
@@ -48,6 +84,24 @@
       "writtenOn": "2026-12-07T17:10:31Z",
       "side": 1,
       "message": "unrelated changes, is it a bug - do we need to backport a fix to Titanium?",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "82a7f0a0_e6aed6c7",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/ClientHttp1SseHandler.java",
+        "patchSetId": 46
+      },
+      "lineNbr": 75,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-14T11:00:59Z",
+      "side": 1,
+      "message": "every HttpContent of an HTTP/1 SSE stream leaks a pooled buffer, Titanium has the same code. Moved to its own change, https://git.opendaylight.org/gerrit/c/netconf/+/128382",
+      "parentUuid": "af2316de_3486b859",
       "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -69,6 +123,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "60d0ceca_d8e4cb53",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/ClientHttp1SseHandler.java",
+        "patchSetId": 46
+      },
+      "lineNbr": 130,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-14T11:00:59Z",
+      "side": 1,
+      "message": "HTTP/1 had the same problem as HTTP/2 and HTTP/3: a line split across two chunks was parsed as two broken fields\nMoved to a follow-up change",
+      "parentUuid": "f01b4b6e_28a89266",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "7ce70173_77106376",
@@ -82,6 +154,24 @@
       "writtenOn": "2026-12-07T17:10:31Z",
       "side": 1,
       "message": "why?",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "08d9001c_269f7d28",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/ClientHttp1SseHandler.java",
+        "patchSetId": 46
+      },
+      "lineNbr": 175,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-14T11:00:59Z",
+      "side": 1,
+      "message": "The handler now owns an SseLineBuffer, which may hold a partial line in a pooled buffer, and handlerRemoved() releases it",
+      "parentUuid": "7ce70173_77106376",
       "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -103,6 +193,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "6f4e9294_7f1fd650",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/ClientHttp1SseService.java",
+        "patchSetId": 46
+      },
+      "lineNbr": 45,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-14T11:00:59Z",
+      "side": 1,
+      "message": "Part of the HTTP/1 line buffering: super.handlerRemoved() releases the partial line held by the handler\u0027s SseLineBuffer",
+      "parentUuid": "bb94d64a_46e8e55a",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "94af6641_1b9cddc9",
@@ -116,6 +224,24 @@
       "writtenOn": "2026-12-07T17:54:47Z",
       "side": 1,
       "message": "Failures are reported twice: LOG.error and then callback.onStartFailure.\n  The same pattern already exists in ClientHttp2SseService.",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a87bf576_e3c06744",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/ClientHttp3SseService.java",
+        "patchSetId": 46
+      },
+      "lineNbr": 76,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-14T11:00:59Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "94af6641_1b9cddc9",
       "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -137,6 +263,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "7fa05422_87a21532",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/SseLineBuffer.java",
+        "patchSetId": 46
+      },
+      "lineNbr": 57,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-14T11:00:59Z",
+      "side": 1,
+      "message": "the pending line is now cut at its first terminator also on the last piece, and the terminator is not counted.",
+      "parentUuid": "d1439eb8_1d92b273",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "7e98f1bf_3d43589b",
@@ -150,6 +294,24 @@
       "writtenOn": "2026-12-07T17:54:47Z",
       "side": 1,
       "message": "Fields lost their @NonNull annotations compared with the removed\n  ResponseHandler. EventStreamService.StartCallback is written out in full,\n  while ClientHttp1SseHandler imports StartCallback.",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "665c5be5_3875e1cb",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/SseStreamHandler.java",
+        "patchSetId": 46
+      },
+      "lineNbr": 36,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-14T11:00:59Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "7e98f1bf_3d43589b",
       "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -171,6 +333,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "b2827792_c489da47",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/SseStreamHandler.java",
+        "patchSetId": 46
+      },
+      "lineNbr": 126,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-14T11:00:59Z",
+      "side": 1,
+      "message": "HTTP/2 and HTTP/3 now catch it and log WARN the same way as HTTP/1",
+      "parentUuid": "1f82865e_8eaef68d",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "212b2f23_64fa33ab",
@@ -188,6 +368,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "fbcd539c_89b04306",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/SseUtils.java",
+        "patchSetId": 46
+      },
+      "lineNbr": 121,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-14T11:00:59Z",
+      "side": 1,
+      "message": "Moved to separate patch",
+      "parentUuid": "212b2f23_64fa33ab",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "2aa1efb7_06dd4a34",
@@ -201,6 +399,24 @@
       "writtenOn": "2026-12-07T17:11:37Z",
       "side": 1,
       "message": "so, what do we test?",
+      "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "5fd0dc98_d12c5507",
+        "filename": "transport/transport-http/src/test/java/org/opendaylight/netconf/transport/http/SseLineBufferTest.java",
+        "patchSetId": 46
+      },
+      "lineNbr": 53,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-14T11:00:59Z",
+      "side": 1,
+      "message": "added better description",
+      "parentUuid": "2aa1efb7_06dd4a34",
       "revId": "996db6a985c004dca17bfe9e4a264b887333b439",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
