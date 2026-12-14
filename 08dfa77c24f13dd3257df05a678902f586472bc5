@@ -120,6 +120,23 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": true,
+      "key": {
+        "uuid": "a9603d8f_c1a01517",
+        "filename": "protocol/netconf-codec/src/test/java/org/opendaylight/netconf/codec/ChunkedFrameDecoderTest.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 231,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-14T14:19:53Z",
+      "side": 1,
+      "message": "at ODL, we usually use small letters in inline comments",
+      "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": false,
       "key": {
         "uuid": "5bcf91b0_69af32c7",
