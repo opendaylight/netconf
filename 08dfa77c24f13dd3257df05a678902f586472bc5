@@ -71,6 +71,23 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "221e38df_d748b0bf",
+        "filename": "protocol/netconf-codec/src/main/java/org/opendaylight/netconf/codec/ChunkedFrameDecoder.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 44,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-14T14:06:37Z",
+      "side": 1,
+      "message": "[Nit] Once dropInput is set, state, chunkSize and chunk are never used again, but they keep the values they had at the error. That is correct, but a reader may wonder whether it matters. Consider replacing the flag with a terminal State.FAILED: set state \u003d State.FAILED in the catch in decode(), and start decode() with\n\n    if (state \u003d\u003d State.FAILED) {\n        in.skipBytes(in.readableBytes());\n        return;\n    }\n\nThen the whole lifecycle of the decoder is in one state machine, with no separate flag. tryDecode() would also need a case for FAILED that cannot be reached, e.g. throw new IllegalStateException(). At the least, add a comment on dropInput saying that the other fields are no longer used once it is set.",
+      "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "ea37873c_dd13299e",
         "filename": "protocol/netconf-codec/src/main/java/org/opendaylight/netconf/codec/ChunkedFramingException.java",
         "patchSetId": 10
