@@ -173,6 +173,23 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "1a32912c_2bea0556",
+        "filename": "protocol/netconf-server/src/main/java/org/opendaylight/netconf/server/SendErrorExceptionUtil.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 46,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-14T14:37:02Z",
+      "side": 1,
+      "message": "[Nit, optional] Returning the future is fine. Two cosmetic points only:\n1. The two NetconfSession overloads still return void, so the overloads are now inconsistent. Harmless, since nobody needs their futures.\n2. This could be a single expression:\n\n    return channel.writeAndFlush(new NetconfMessage(errorDocument))\n        .addListener(new SendErrorVerifyingListener(sendErrorException));\n\nKeeping the local variable matches the rest of the file, so feel free to ignore.",
+      "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "d194a6f2_6fc50fc1",
         "filename": "protocol/netconf-server/src/test/java/org/opendaylight/netconf/server/DeserializerExceptionHandlerTest.java",
         "patchSetId": 10
