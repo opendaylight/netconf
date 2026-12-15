@@ -39,6 +39,8 @@ import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.truststore.
 import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev261207.http3.client.grouping.QuicUnderHttp;
 import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev261207.http3.client.grouping.quic.under.http.QuicClientParameters;
 import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.client.rev261207.http3.client.grouping.quic.under.http.QuicClientParametersBuilder;
+import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.server.rev261103.http3.server.grouping.quic.under.http.QuicServerParameters;
+import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.server.rev261103.http3.server.grouping.quic.under.http.QuicServerParametersBuilder;
 import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.quic.common.rev260415.Varint;
 import org.opendaylight.yangtools.yang.common.Uint32;
 import org.opendaylight.yangtools.yang.common.Uint64;
@@ -50,6 +52,11 @@ class QuicClientTest {
     private static final Uint64 INITIAL_MAX_STREAM_DATA_BIDI = Uint64.valueOf(256L * 1024);
     private static final Uint32 INITIAL_MAX_STREAMS_BIDI = Uint32.valueOf(100);
     private static final QuicClientParameters QUIC_CLIENT_PARAMETERS = new QuicClientParametersBuilder()
+        .setInitialMaxData(new Varint(INITIAL_MAX_DATA))
+        .setInitialMaxStreamDataBidiRemote(new Varint(INITIAL_MAX_STREAM_DATA_BIDI))
+        .setInitialMaxStreamsBidi(INITIAL_MAX_STREAMS_BIDI)
+        .build();
+    private static final QuicServerParameters QUIC_SERVER_PARAMETERS = new QuicServerParametersBuilder()
         .setInitialMaxData(new Varint(INITIAL_MAX_DATA))
         .setInitialMaxStreamDataBidiRemote(new Varint(INITIAL_MAX_STREAM_DATA_BIDI))
         .setInitialMaxStreamsBidi(INITIAL_MAX_STREAMS_BIDI)
@@ -125,7 +132,7 @@ class QuicClientTest {
 
         final var certData = TestUtils.generateX509CertData("RSA");
         final var serverCase = HTTPServerOverQuic.of(loopback.getHostAddress(), port, certData.certificate(),
-            certData.privateKey(), INITIAL_MAX_DATA, INITIAL_MAX_STREAM_DATA_BIDI, INITIAL_MAX_STREAMS_BIDI);
+            certData.privateKey(), QUIC_SERVER_PARAMETERS);
 
         final var serverListener = new CapturingListener();
         final var server = HTTPServer.listen(serverListener, serverCase).get(5, TimeUnit.SECONDS);
@@ -163,7 +170,7 @@ class QuicClientTest {
 
         final var serverCertData = TestUtils.generateX509CertData("RSA");
         final var serverCase = HTTPServerOverQuic.of(loopback.getHostAddress(), port, serverCertData.certificate(),
-            serverCertData.privateKey(), INITIAL_MAX_DATA, INITIAL_MAX_STREAM_DATA_BIDI, INITIAL_MAX_STREAMS_BIDI);
+            serverCertData.privateKey(), QUIC_SERVER_PARAMETERS);
 
         final var server = HTTPServer.listen(new CapturingListener(), serverCase).get(5, TimeUnit.SECONDS);
         try {
