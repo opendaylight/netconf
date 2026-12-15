@@ -1,0 +1,55 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "dc1d836a_4a2a8431",
+        "filename": "apps/restconf-it/src/test/java/org/opendaylight/restconf/it/AbstractIT.java",
+        "patchSetId": 21
+      },
+      "lineNbr": 367,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-15T09:14:39Z",
+      "side": 1,
+      "message": "static?",
+      "revId": "1babcb7b1ff1f0631e6ed33b56d695460e96faa7",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "986da194_8e79f8ee",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/HTTPServerOverQuic.java",
+        "patchSetId": 21
+      },
+      "lineNbr": 57,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-15T09:14:39Z",
+      "side": 1,
+      "message": "consider splitting this change to separate patch\n\n(1) \"Pass QuicServerParameters to HTTPServerOverQuic.of()\", (2) \"Add QUIC max_idle_timeout support\".",
+      "revId": "1babcb7b1ff1f0631e6ed33b56d695460e96faa7",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "fd5637ff_9b9983b7",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/HTTPTransportStack.java",
+        "patchSetId": 21
+      },
+      "lineNbr": 19,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-15T09:14:39Z",
+      "side": 1,
+      "message": "this would probably better fit to HTTPClient alongside others DEFAULT_INITIAL_",
+      "revId": "1babcb7b1ff1f0631e6ed33b56d695460e96faa7",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
