@@ -33,6 +33,24 @@
       "message": "Do we have tests for this?",
       "revId": "d4bfebe5e6bc99d318e6f2c2fcd494e1db9a8103",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "ead39cc2_aa0a703b",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/ClientHttp3SseService.java",
+        "patchSetId": 51
+      },
+      "lineNbr": 1,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-15T08:43:00Z",
+      "side": 1,
+      "message": "y, naturally, this client is a base for new H/3 tests..",
+      "parentUuid": "8ba9acd0_301d269b",
+      "revId": "d4bfebe5e6bc99d318e6f2c2fcd494e1db9a8103",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
