@@ -16,6 +16,23 @@
       "message": "recheck",
       "revId": "d4bfebe5e6bc99d318e6f2c2fcd494e1db9a8103",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "8ba9acd0_301d269b",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/ClientHttp3SseService.java",
+        "patchSetId": 51
+      },
+      "lineNbr": 1,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-15T08:16:05Z",
+      "side": 1,
+      "message": "Do we have tests for this?",
+      "revId": "d4bfebe5e6bc99d318e6f2c2fcd494e1db9a8103",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
