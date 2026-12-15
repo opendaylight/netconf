@@ -24,6 +24,8 @@ import org.opendaylight.restconf.server.NettyEndpointConfiguration;
 import org.opendaylight.restconf.server.OSGiNettyEndpoint;
 import org.opendaylight.restconf.server.spi.EndpointConfiguration;
 import org.opendaylight.restconf.server.spi.ErrorTagMapping;
+import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.http.server.rev261103.http3.server.grouping.quic.under.http.QuicServerParametersBuilder;
+import org.opendaylight.yang.gen.v1.urn.opendaylight.yang.quic.common.rev260415.Varint;
 import org.opendaylight.yangtools.yang.common.Uint16;
 import org.opendaylight.yangtools.yang.common.Uint32;
 import org.opendaylight.yangtools.yang.common.Uint64;
@@ -335,9 +337,13 @@ public final class OSGiNorthbound {
             ? new HttpServerStackConfiguration(HTTPServerOverQuic.of(
                 configuration.bind$_$address(), configuration.bind$_$port(),
                 tlsCertKey.certificate(), tlsCertKey.privateKey(),
-                Uint64.valueOf(configuration.http3$_$initial$_$max$_$data()),
-                Uint64.valueOf(configuration.http3$_$initial$_$max$_$stream$_$data$_$bidirectional$_$remote()),
-                Uint32.valueOf(configuration.http3$_$initial$_$max$_$streams$_$bidirectional())))
+                new QuicServerParametersBuilder()
+                    .setInitialMaxData(new Varint(Uint64.valueOf(configuration.http3$_$initial$_$max$_$data())))
+                    .setInitialMaxStreamDataBidiRemote(new Varint(Uint64.valueOf(
+                        configuration.http3$_$initial$_$max$_$stream$_$data$_$bidirectional$_$remote())))
+                    .setInitialMaxStreamsBidi(
+                        Uint32.valueOf(configuration.http3$_$initial$_$max$_$streams$_$bidirectional()))
+                    .build()))
             : null;
 
         // advertise non-zero h3 support only when we have TLS (h3 requirement)
