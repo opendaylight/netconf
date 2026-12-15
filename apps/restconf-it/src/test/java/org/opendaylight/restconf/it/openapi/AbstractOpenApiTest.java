@@ -17,6 +17,8 @@ import io.netty.handler.codec.http.HttpMethod;
 import io.netty.handler.codec.http.HttpResponseStatus;
 import io.netty.handler.ssl.SslContextBuilder;
 import java.io.File;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.List;
@@ -194,5 +196,9 @@ public class AbstractOpenApiTest extends AbstractIT {
 
     protected static String fillPort(final String jsonString, final int port) throws JsonProcessingException {
         return fillPort(jsonString, port, "http");
+    }
+
+    protected URI createApiUri(final String path) throws URISyntaxException {
+        return new URI("http://" + host() + API_V3_PATH + path);
     }
 }

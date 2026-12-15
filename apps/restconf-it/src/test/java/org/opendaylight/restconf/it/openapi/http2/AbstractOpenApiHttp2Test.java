@@ -12,7 +12,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import java.net.Authenticator;
 import java.net.PasswordAuthentication;
 import java.net.URI;
-import java.net.URISyntaxException;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -59,9 +58,5 @@ abstract class AbstractOpenApiHttp2Test extends AbstractOpenApiTest {
 
         final var content = response.body();
         JSONAssert.assertEquals(expectedContent, content, JSONCompareMode.LENIENT);
-    }
-
-    protected URI createApiUri(final String path) throws URISyntaxException {
-        return new URI("http://" + host() + API_V3_PATH + path);
     }
 }

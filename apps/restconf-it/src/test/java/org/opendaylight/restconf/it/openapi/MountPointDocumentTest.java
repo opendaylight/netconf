@@ -11,12 +11,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import io.netty.handler.codec.http.HttpMethod;
 import io.netty.handler.codec.http.HttpResponseStatus;
+import java.net.Authenticator;
+import java.net.PasswordAuthentication;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -64,20 +68,34 @@ class MountPointDocumentTest extends AbstractOpenApiTest {
         super.afterEach();
     }
 
-    // FIXME NETCONF-1566: Fails because of HTTPClient maximum content length limitation. Enable after fix.
     /**
      * Tests the swagger document that is result of the call to the '/mounts/1' endpoint.
      */
-    @Disabled
     @Test
     void getMountDocTest() throws Exception {
-        final var expectedJson = getExpectedDoc("openapi-documents/device-all.json");
+        try (var client = HttpClient.newBuilder()
+            .version(HttpClient.Version.HTTP_1_1)
+            .authenticator(new Authenticator() {
+                @Override
+                protected PasswordAuthentication getPasswordAuthentication() {
+                    return new PasswordAuthentication(
+                        USERNAME,
+                        PASSWORD.toCharArray());
+                }
+            })
+            .build()) {
+            final var uri = createApiUri("/mounts/1");
 
-        final var response = invokeRequest(HttpMethod.GET, API_V3_PATH + "/mounts/1");
-        assertEquals(HttpResponseStatus.OK, response.status());
+            final var response = client.send(HttpRequest.newBuilder()
+                .GET()
+                .uri(uri)
+                .build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            assertEquals(200, response.statusCode());
 
-        final var resultDoc = response.content().toString(StandardCharsets.UTF_8);
-        JSONAssert.assertEquals(expectedJson, resultDoc, JSONCompareMode.NON_EXTENSIBLE);
+            final var expectedJson = getExpectedDoc("openapi-documents/device-all.json");
+            final var resultDoc = response.body();
+            JSONAssert.assertEquals(fillPort(expectedJson, port()), resultDoc, JSONCompareMode.NON_EXTENSIBLE);
+        }
     }
 
     /**
