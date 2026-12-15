@@ -16,6 +16,40 @@
       "message": "recheck",
       "revId": "e4319acadffad0844c5cd6ecd9fad9eb9715cc63",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "c6296f16_632bca9e",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/SseLineBuffer.java",
+        "patchSetId": 4
+      },
+      "lineNbr": 111,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-15T08:16:17Z",
+      "side": 1,
+      "message": "look in to using content.forEachByte(from, to, ByteProcessor.FIND_CRLF);",
+      "revId": "e4319acadffad0844c5cd6ecd9fad9eb9715cc63",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "4cb2f76e_1483dcf1",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/SseLineBuffer.java",
+        "patchSetId": 4
+      },
+      "lineNbr": 122,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-15T08:16:17Z",
+      "side": 1,
+      "message": "look in to using content.forEachByteDesc(from, len, ByteProcessor.FIND_CRLF)",
+      "revId": "e4319acadffad0844c5cd6ecd9fad9eb9715cc63",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
