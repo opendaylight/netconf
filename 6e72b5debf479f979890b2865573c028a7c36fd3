@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "57226f3b_4d2ed5b9",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 1
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-15T08:45:20Z",
+      "side": 1,
+      "message": "You can use WIP: or set status to WIP to mark WIP patches..",
+      "revId": "6e72b5debf479f979890b2865573c028a7c36fd3",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
