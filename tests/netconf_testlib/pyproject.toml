@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "netconf-testlib"
+# Only the trailing devN is maintained here: bump it with every change to the
+# library. The release part is replaced by the pom.xml version at build time,
+# and devN is dropped when the pom.xml is not a SNAPSHOT.
+version = "13.0.0.dev3"
+description = "NETCONF and RESTCONF helpers shared by OpenDaylight PyTest suites"
+license = "EPL-1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "controller-testlib>=14.0.5.dev2,<15",
+    "pydantic>=2.12,<3",
+    "requests>=2.32,<3",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]
+addopts = "-p pytester"

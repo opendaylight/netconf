@@ -14,11 +14,11 @@ import subprocess
 import math
 import re
 
-from libraries import infra
-from libraries import restconf
-from libraries import restconf_utils
-from libraries import templated_requests
-from libraries import utils
+from controller_testlib import infra
+from netconf_testlib import restconf
+from netconf_testlib import restconf_utils
+from netconf_testlib import templated_requests
+from controller_testlib import utils
 from libraries.variables import variables
 
 TESTTOOL_MAX_HEAP = variables.TESTTOOL_MAX_HEAP

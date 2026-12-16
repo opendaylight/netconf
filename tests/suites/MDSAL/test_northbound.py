@@ -15,9 +15,10 @@ import textwrap
 import allure
 import pytest
 
-from libraries import infra
-from libraries.NetconfSSH import NetconfSSH
-from libraries import utils
+from controller_testlib import infra
+from netconf_testlib.NetconfSSH import NetconfSSH
+from controller_testlib import utils
+from netconf_testlib import utils as netconf_utils
 from libraries.variables import variables
 from suites.suite_order import SuiteOrder
 
@@ -382,7 +383,7 @@ class TestNorthbound:
         actual = self.load_and_send_message(name)
         expected = self.load_expected_reply(name)
         actual = actual.replace("]]>]]>", "").strip()
-        utils.verify_xmls_match(
+        netconf_utils.verify_xmls_match(
             actual, expected, "Actual response", "Expected response"
         )
 

@@ -85,11 +85,21 @@
             </build>
         </profile>
         <profile>
+            <!-- Unit tests and builds the shared PyTest library of this project,
+                    runs the PyTest suites against a fresh install of the built wheel and
+                    publishes the wheel in deploy. -->
             <id>integration-tests</id>
             <activation>
                 <activeByDefault>false</activeByDefault>
             </activation>
             <properties>
+                <skip.python.unittest>false</skip.python.unittest>
+                <!-- Set to true to build and publish without copying the distribution
+                        and running the suites. -->
+                <skip.python.integration.tests>false</skip.python.integration.tests>
+                <!-- Off until the PyPI repository and its credentials exist in Nexus;
+                        enable with -Dskip.python.publish=false. -->
+                <skip.python.publish>true</skip.python.publish>
                 <tox.args>-- -m "(smoke and not performance) or always"</tox.args>
             </properties>
             <build>
@@ -105,6 +115,9 @@
                                     <goal>clean</goal>
                                 </goals>
                                 <configuration>
+                                    <skip>${skip.python.integration.tests}</skip>
+                                    <!-- Keep target, which holds the wheel built in package. -->
+                                    <excludeDefaultDirectories>true</excludeDefaultDirectories>
                                     <filesets>
                                         <fileset>
                                             <directory>${project.basedir}/tests/opendaylight</directory>
@@ -130,6 +143,7 @@
                                     <goal>copy-resources</goal>
                                 </goals>
                                 <configuration>
+                                    <skip>${skip.python.integration.tests}</skip>
                                     <outputDirectory>${project.basedir}/tests/opendaylight</outputDirectory>
                                     <resources>
                                         <resource>
@@ -151,6 +165,7 @@
                                     <goal>run</goal>
                                 </goals>
                                 <configuration>
+                                    <skip>${skip.python.integration.tests}</skip>
                                     <target>
                                         <copy file="${project.basedir}/usecase/netconf-testtool/target/netconf-testtool-${project.version}-executable.jar"
                                         tofile="${project.basedir}/tests/build_tools/netconf-testtool.jar"/>
@@ -166,14 +181,53 @@
                         <artifactId>exec-maven-plugin</artifactId>
                         <executions>
                             <execution>
+                                <id>python-unit-tests</id>
+                                <phase>test</phase>
+                                <goals>
+                                    <goal>exec</goal>
+                                </goals>
+                                <configuration>
+                                    <skip>${skip.python.unittest}</skip>
+                                    <executable>tox</executable>
+                                    <commandlineArgs>-e unit-tests</commandlineArgs>
+                                    <workingDirectory>${project.basedir}/tests</workingDirectory>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>python-build-wheel</id>
+                                <phase>package</phase>
+                                <goals>
+                                    <goal>exec</goal>
+                                </goals>
+                                <configuration>
+                                    <executable>tox</executable>
+                                    <commandlineArgs>-e build</commandlineArgs>
+                                    <workingDirectory>${project.basedir}/tests</workingDirectory>
+                                </configuration>
+                            </execution>
+                            <execution>
                                 <id>python-pytest</id>
                                 <phase>integration-test</phase>
                                 <goals>
                                     <goal>exec</goal>
                                 </goals>
                                 <configuration>
+                                    <skip>${skip.python.integration.tests}</skip>
                                     <executable>tox</executable>
-                                    <commandlineArgs>-e pytest ${tox.args}</commandlineArgs>
+                                    <commandlineArgs>-r -e integration-tests ${tox.args}</commandlineArgs>
+                                    <workingDirectory>${project.basedir}/tests</workingDirectory>
+                                </configuration>
+                            </execution>
+                            <execution>
+                                <id>python-publish-wheel</id>
+                                <phase>deploy</phase>
+                                <goals>
+                                    <goal>exec</goal>
+                                </goals>
+                                <configuration>
+                                    <skip>${skip.python.publish}</skip>
+                                    <executable>tox</executable>
+                                    <commandlineArgs>-e publish</commandlineArgs>
                                     <workingDirectory>${project.basedir}/tests</workingDirectory>
                                 </configuration>
                             </execution>
