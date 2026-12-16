@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "04969da1_65e26565",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 11
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:23:32Z",
+      "side": 1,
+      "message": "\u003e On the server, why does the framing exception reach DeserializerExceptionHandler and never NetconfServerSession?\n\nServerTransportInitializer.java:45 adds DeserializerExceptionHandler as deserializerExHandler. \n\nDeserializerExceptionHandler.java:33: exceptionCaught() sends the rpc-error and closes the channel after it is written. It never calls ctx.fireExceptionCaught(), so the error stops here and never reaches NetconfServerSession, which ServerTransportInitializer.java:50 adds after it.\n\n\u003e Why does the decoder set dropInput instead of closing the channel itself? What would happen to the rpc-error reply otherwise?\n\nIf the decoder closed the channel itself, DeserializerExceptionHandler would write the rpc-error reply to a closed session and the user would not receive the reply.",
+      "revId": "ac96add15e8522c7caa038a957a0449f88fedb44",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
