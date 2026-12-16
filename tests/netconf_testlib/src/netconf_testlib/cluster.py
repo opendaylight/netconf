@@ -13,10 +13,10 @@
 
 import logging
 
-from libraries import infra
-from libraries import templated_requests
-from libraries import utils
-from libraries.variables import variables
+from controller_testlib import infra
+from netconf_testlib import templated_requests
+from controller_testlib import utils
+from netconf_testlib.variables import variables
 
 CLUSTER_MEMBER_IPS = variables.CLUSTER_MEMBER_IPS
 ODL_IP = variables.ODL_IP
@@ -26,7 +26,7 @@ CONTROLLER_MAX_MEM = variables.CONTROLLER_MAX_MEM
 log = logging.getLogger(__name__)
 
 # Whether the current pytest session is running the cluster topology.
-# Set once via set_is_cluster_run(), from conftest's cluster setup fixture.
+# Set once the cluster members have been configured.
 _is_cluster_run = False
 
 

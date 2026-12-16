@@ -16,7 +16,7 @@ import allure
 import pytest
 
 from libraries import netconf
-from libraries import utils
+from controller_testlib import utils
 from suites.suite_order import SuiteOrder
 
 

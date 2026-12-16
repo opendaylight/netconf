@@ -15,11 +15,11 @@ import textwrap
 import allure
 import pytest
 
-from libraries import infra
+from controller_testlib import infra
 from libraries import NetconfCallHome
-from libraries import restconf_utils
-from libraries import templated_requests
-from libraries import utils
+from netconf_testlib import restconf_utils
+from netconf_testlib import templated_requests
+from controller_testlib import utils
 from libraries.variables import variables
 from suites.suite_order import SuiteOrder
 

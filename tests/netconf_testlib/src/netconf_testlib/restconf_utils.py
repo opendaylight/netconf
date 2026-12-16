@@ -10,8 +10,8 @@ import json
 import logging
 from typing import List
 
-from libraries import templated_requests
-from libraries.variables import variables
+from netconf_testlib import templated_requests
+from netconf_testlib.variables import variables
 
 ODL_IP = variables.ODL_IP
 

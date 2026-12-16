@@ -9,9 +9,9 @@
 import logging
 
 
-from libraries import infra
-from libraries import restconf_utils
-from libraries import templated_requests
+from controller_testlib import infra
+from netconf_testlib import restconf_utils
+from netconf_testlib import templated_requests
 from libraries.variables import variables
 
 HEADERS = variables.HEADERS

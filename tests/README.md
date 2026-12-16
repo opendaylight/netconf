@@ -17,12 +17,13 @@ files were reused.
 
 ## Directory Structure
 
-| Directory   | Description                                                                                     |
-| :---------- | :---------------------------------------------------------------------------------------------- |
-| `libraries` | Reusable test functions used by the test cases.                                                 |
-| `suites`    | The test suites, one directory per suite.                                                       |
-| `tools`     | Custom test tools, such as the websocket and SSE receivers used to verify notification streams. |
-| `variables` | Test data, mostly templates used for the NETCONF and RESTCONF calls.                            |
+| Directory         | Description                                                                                     |
+| :---------------- | :---------------------------------------------------------------------------------------------- |
+| `libraries`       | Test functions specific to the NETCONF test suites, and the suite settings.                     |
+| `netconf_testlib` | Shared NETCONF and RESTCONF test library, published as the `netconf-testlib` package.           |
+| `suites`          | The test suites, one directory per suite.                                                       |
+| `tools`           | Custom test tools, such as the websocket and SSE receivers used to verify notification streams. |
+| `variables`       | Test data, mostly templates used for the NETCONF and RESTCONF calls.                            |
 
 The following directories are produced by a test run and are not tracked:
 
@@ -45,11 +46,13 @@ Tests can be executed using two primary methods:
 mvn clean install -Pintegration-tests
 ```
 
-The `integration-tests` profile replaces `tests/opendaylight` with a fresh copy of the
+The `integration-tests` profile, enabled explicitly as above, unit tests and
+builds the `netconf_testlib` wheel, replaces `tests/opendaylight` with a fresh copy of the
 distribution built in `usecase/karaf`, copies the test tool jars into `tests/build_tools` and
-runs PyTest during the `integration-test` phase. By default it selects
-`-m "(smoke and not performance) or always"`, which is the smoke suites plus the readiness suite
-in `suites/ready`. No CI job enables this profile, so the suites only ever run locally.
+runs PyTest during the `integration-test` phase, in a newly created virtual environment with the
+built wheel installed. By default it selects `-m "(smoke and not performance) or always"`, which
+is the smoke suites plus the readiness suite in `suites/ready`. In `deploy` it then publishes the
+wheel, unless that version is already in Nexus.
 
 Stopping after the `integration-test` phase and skipping unit tests and static analysis is
 quicker for local work:
@@ -65,6 +68,15 @@ replaces the default in full, the `-m` filter included, so every suite to run ha
 mvn clean integration-test -Pq,integration-tests -Dtox.args='-- suites/ready suites/CRUD'
 ```
 
+To build the wheel, and publish it in `deploy`, without copying the distribution and running the
+suites, set `skip.python.integration.tests`:
+
+```sh
+mvn clean deploy -Pintegration-tests -Dskip.python.integration.tests=true
+```
+
+Publishing is off by default and is enabled with `-Dskip.python.publish=false`.
+
 ### 2. Using tox command
 
 Tests can also be run separately using the tox tool, which needs to be invoked from the tests
@@ -72,7 +84,7 @@ directory:
 
 ```sh
 cd tests
-tox -e pytest
+tox -e integration-tests
 ```
 
 Note that tox runs PyTest against whatever distribution is already in `tests/opendaylight` instead
@@ -80,6 +92,26 @@ of unpacking a fresh one as the maven build does. Started this way over a distri
 by an earlier run, a suite finds the previous run's `System ready` line still in
 `data/log/karaf.log` and carries on before the new instance is listening. Use the maven build
 unless the distribution is known to be fresh.
+
+The suites use the shared test libraries as installed packages: `netconf-testlib` from this
+repository and `controller-testlib` from the controller project. `tox -e integration-tests` installs the
+`netconf-testlib` wheel last built by `tox -e build` and pulls `controller-testlib` from the
+package index, which has to be configured for pip, e.g.:
+
+```sh
+export PIP_EXTRA_INDEX_URL=<Nexus PyPI repository>/simple/
+cd tests
+tox -e build,pytest
+```
+
+The shared fixtures (ODL start and stop, Karaf markers, step tags, Allure step logging) come
+from the libraries too. `conftest.py` loads them with
+`pytest_plugins = ["controller_testlib.fixtures", "netconf_testlib.fixtures"]`, in that order,
+and overrides the ones this project configures differently, such as `odl_features`, with
+fixtures of the same name.
+
+A change to `netconf_testlib` needs a bump of the `devN` part of its version in its
+`pyproject.toml`, otherwise the `check-version-bump` verify job fails.
 
 ### Test results
 

@@ -15,10 +15,10 @@ import textwrap
 import allure
 import pytest
 
-from libraries import infra
+from controller_testlib import infra
 from libraries import netconf
 from libraries import rest_perf_client
-from libraries import templated_requests
+from netconf_testlib import templated_requests
 from libraries.variables import variables
 from suites.suite_order import SuiteOrder
 

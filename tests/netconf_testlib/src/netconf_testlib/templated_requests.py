@@ -15,9 +15,9 @@ from xml.dom import minidom
 
 import requests
 
-from libraries import norm_json
-from libraries import utils
-from libraries.variables import variables
+from controller_testlib import norm_json
+from controller_testlib import utils
+from netconf_testlib.variables import variables
 
 ODL_IP = variables.ODL_IP
 RESTCONF_PORT = variables.RESTCONF_PORT
@@ -103,7 +103,7 @@ def get_from_uri(
     response = requests.get(
         url,
         headers=headers,
-        auth=requests.auth.HTTPBasicAuth("admin", "admin"),
+        auth=requests.auth.HTTPBasicAuth(variables.ODL_USER, variables.ODL_PASSWORD),
         timeout=http_timeout,
     )
 
@@ -173,7 +173,7 @@ def put_to_uri_request(
         url=url,
         data=data,
         headers=headers,
-        auth=requests.auth.HTTPBasicAuth("admin", "admin"),
+        auth=requests.auth.HTTPBasicAuth(variables.ODL_USER, variables.ODL_PASSWORD),
         timeout=http_timeout,
     )
 
@@ -243,7 +243,7 @@ def post_to_uri(
         url=url,
         data=data,
         headers=headers,
-        auth=requests.auth.HTTPBasicAuth("admin", "admin"),
+        auth=requests.auth.HTTPBasicAuth(variables.ODL_USER, variables.ODL_PASSWORD),
         timeout=http_timeout,
     )
 
@@ -304,7 +304,7 @@ def delete_from_uri_request(
     log.info(f"Sending DELETE request to {url}")
     response = requests.delete(
         url=url,
-        auth=requests.auth.HTTPBasicAuth("admin", "admin"),
+        auth=requests.auth.HTTPBasicAuth(variables.ODL_USER, variables.ODL_PASSWORD),
         timeout=http_timeout,
     )
 
@@ -429,7 +429,7 @@ def get_templated_request(
     if verify:
         file_name_suffix = "json" if json else "xml"
         expected_response = resolve_templated_text(
-            uri=template_dir + "/data." + file_name_suffix,
+            template_location=template_dir + "/data." + file_name_suffix,
             mapping=mapping,
         )
         volatiles_list = resolve_volatiles_path(template_dir)
@@ -538,6 +538,7 @@ def post_templated_request(
     expected_code: int | List[int] | None = None,
     http_timeout: float | tuple[float, float] | None = None,
     host: str = ODL_IP,
+    accept: str | None = None,
 ) -> requests.Response:
     """Evaluates and sends POST request using template file.
 
@@ -562,7 +563,8 @@ def post_templated_request(
         host (str): Node to send the request to. Defaults to ODL_IP (node 1 /
             the only node); pass another address (e.g. from
             variables.CLUSTER_MEMBER_IPS) to target a different cluster member.
-
+        accept (str | None): Accept header value to send instead of the
+            default one for the chosen template format.
 
     Returns:
         requests.Response: Response returned by ODL for POST call.
@@ -570,13 +572,15 @@ def post_templated_request(
     if json:
         data_file_name = "post_data.json"
         content_type = {"Content-Type": "application/yang-data+json"}
-        accept = {}
+        accept_header = {}
     else:
         data_file_name = "post_data.xml"
         content_type = {"Content-Type": "application/xml"}
-        accept = {"Accept": "application/xml"}
+        accept_header = {"Accept": "application/xml"}
+    if accept is not None:
+        accept_header = {"Accept": accept}
     uri = resolve_templated_text(template_dir + "/location.uri", mapping)
-    headers = content_type | accept
+    headers = content_type | accept_header
     data = resolve_templated_text(template_dir + "/" + data_file_name, mapping)
     jmes_expression = resolve_jmes_path(template_dir)
     response = post_to_uri(
