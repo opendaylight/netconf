@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "50547b2f_2ee02c0c",
+        "filename": "/PATCHSET_LEVEL",
+        "patchSetId": 5
+      },
+      "lineNbr": 0,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:34:45Z",
+      "side": 1,
+      "message": "\u003e why would these tests need about 1 GiB of heap with the default MERGE_CUMULATOR, and what does the readBytes() -\u003e readRetainedSlice() override avoid?\n\nI have improved the inline comments to better explain it. The test does not need 1 GiB of heap. It needs only\naround 1 MiB, as it reuses one 1 MiB buffer through 1024 references to it.\n\nThe override of readBytes() is there to read data as a reference instead of a copy, which would grow the heap.",
+      "revId": "7e071cd10d54915e76e00224f6aecb073f8662ec",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}

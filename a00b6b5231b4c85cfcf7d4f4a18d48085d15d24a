@@ -36,6 +36,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "fa0bdcf2_9972e640",
+        "filename": "protocol/netconf-codec/src/main/java/org/opendaylight/netconf/codec/ChunkedFrameDecoder.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 209,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:34:45Z",
+      "side": 1,
+      "message": "Thanks Done, added LOG.debug and the message now uses .formatted().",
+      "parentUuid": "fa450850_d77d7265",
+      "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "07f98900_df0a93cb",
@@ -49,6 +67,24 @@
       "writtenOn": "2026-12-14T14:48:10Z",
       "side": 1,
       "message": "can hold must be?",
+      "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "10011a05_91f85a1c",
+        "filename": "protocol/netconf-codec/src/test/java/org/opendaylight/netconf/codec/ChunkedFrameDecoderTest.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 250,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:34:45Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "07f98900_df0a93cb",
       "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -90,6 +126,24 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "a70586cf_a6c0a49f",
+        "filename": "protocol/netconf-codec/src/test/java/org/opendaylight/netconf/codec/ChunkedFrameDecoderTest.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 255,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:34:45Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "d3c7171c_72672202",
+      "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "4ca53fa8_1a516683",
         "filename": "protocol/netconf-server/pom.xml",
         "patchSetId": 3
@@ -123,6 +177,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "e4bd844c_8e418857",
+        "filename": "protocol/netconf-server/pom.xml",
+        "patchSetId": 3
+      },
+      "lineNbr": 109,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:34:45Z",
+      "side": 1,
+      "message": "Resolved, because netconf-server now needs netty-codec-base for its main code.",
+      "parentUuid": "77edce61_f5eff9ac",
+      "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "b01805a0_db21b6fd",
@@ -136,6 +208,24 @@
       "writtenOn": "2026-12-14T14:45:44Z",
       "side": 1,
       "message": "can hold must get - needs rewrite",
+      "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "efeae201_227b0246",
+        "filename": "protocol/netconf-server/src/test/java/org/opendaylight/netconf/server/DeserializerExceptionHandlerTest.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 136,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:34:45Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "b01805a0_db21b6fd",
       "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -175,6 +265,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "0783107c_4e8ffe2d",
+        "filename": "protocol/netconf-server/src/test/java/org/opendaylight/netconf/server/DeserializerExceptionHandlerTest.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 146,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:34:45Z",
+      "side": 1,
+      "message": "We need both tests.\n\nChunkedFrameDecoderTest: checks the decoder alone. It verifies that a message over Integer.MAX_VALUE throws TooLongFrameException, that the buffer the decoder holds is released, and that the channel stays open, because the decoder alone does not close it.\n\nDeserializerExceptionHandlerTest: checks that DeserializerExceptionHandler closes the channel for the same message, and that it replies with a malformed-message rpc-error before closing it.\n\nKeeping the helper in one place is not worth it. The tests are in separate modules. A test-jar dependency only for a few lines of helper would be ugly, and netconf test-util would need a Netty dependency it otherwise does not have, which does not fit what that module is for.",
+      "parentUuid": "885eee85_69162c97",
+      "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "1589e096_5519b301",
@@ -209,6 +317,42 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "2004ce28_b018cf93",
+        "filename": "protocol/netconf-server/src/test/java/org/opendaylight/netconf/server/DeserializerExceptionHandlerTest.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 148,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:34:45Z",
+      "side": 1,
+      "message": "Done, rewritten.",
+      "parentUuid": "85f4962b_dc55d661",
+      "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "b6ce9fee_81e4822a",
+        "filename": "protocol/netconf-server/src/test/java/org/opendaylight/netconf/server/DeserializerExceptionHandlerTest.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 148,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:34:45Z",
+      "side": 1,
+      "message": "https://git.opendaylight.org/gerrit/c/netconf/+/127683/comment/a9603d8f_c1a01517/",
+      "parentUuid": "1589e096_5519b301",
+      "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "62099e64_c1d826f7",
@@ -222,6 +366,24 @@
       "writtenOn": "2026-12-14T14:45:44Z",
       "side": 1,
       "message": "size has always only one value",
+      "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "a378c725_d2d621c8",
+        "filename": "protocol/netconf-server/src/test/java/org/opendaylight/netconf/server/DeserializerExceptionHandlerTest.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 213,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:34:45Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "62099e64_c1d826f7",
       "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
