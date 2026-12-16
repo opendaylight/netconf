@@ -353,6 +353,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "4c8535ec_e4c15336",
+        "filename": "protocol/netconf-server/src/test/java/org/opendaylight/netconf/server/DeserializerExceptionHandlerTest.java",
+        "patchSetId": 3
+      },
+      "lineNbr": 148,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T12:08:09Z",
+      "side": 1,
+      "message": "Keeping upper case here. These are two separate sentences ending with a dot, so they start with upper case",
+      "parentUuid": "b6ce9fee_81e4822a",
+      "revId": "a00b6b5231b4c85cfcf7d4f4a18d48085d15d24a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "62099e64_c1d826f7",
