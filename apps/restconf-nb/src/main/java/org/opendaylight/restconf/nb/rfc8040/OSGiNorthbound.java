@@ -281,23 +281,31 @@ public final class OSGiNorthbound {
     }
 
     @Modified
+    // Any failure to prepare the new configuration must stop the endpoint, not only a TLS one
+    @SuppressWarnings("checkstyle:IllegalCatch")
     void modified(final Configuration configuration) {
-        // read TLS material first: if it fails, nothing new has been allocated
-        final @Nullable CertificateKey tlsCertKey;
+        // prepare the new endpoint first: if it fails, nothing of the running state has been changed yet
+        final var newBoostrapFactoryConfig = newBootstrapConfiguration(configuration);
+        RestconfBootstrapFactory bootstrap = null;
+        final Map<String, ?> newNettyEndpointProps;
         try {
-            tlsCertKey = readTlsCertKey(configuration);
-        } catch (TlsConfigurationException e) {
+            // read TLS material first: if it fails, nothing new has been allocated
+            final @Nullable CertificateKey tlsCertKey = readTlsCertKey(configuration);
+
+            // allocate new bootstrap factory if needed
+            bootstrap = newBoostrapFactoryConfig.equals(bootstrapFactoryConfig) ? bootstrapFactory
+                : new RestconfBootstrapFactory(newBoostrapFactoryConfig);
+
+            newNettyEndpointProps = newNettyEndpointProps(bootstrap, configuration, tlsCertKey);
+        } catch (RuntimeException e) {
+            if (bootstrap != null && bootstrap != bootstrapFactory) {
+                bootstrap.close();
+            }
             // secure-on-failure: do not keep serving with the previous configuration
             disposeEndpoint();
             throw e;
         }
 
-        // allocate new bootstrap factory if needed
-        final var newBoostrapFactoryConfig = newBootstrapConfiguration(configuration);
-        final var bootstrap = newBoostrapFactoryConfig.equals(bootstrapFactoryConfig) ? bootstrapFactory
-            : new RestconfBootstrapFactory(newBoostrapFactoryConfig);
-
-        final var newNettyEndpointProps = newNettyEndpointProps(bootstrap, configuration, tlsCertKey);
         if (!newNettyEndpointProps.equals(nettyEndpointProps)) {
             disposeEndpoint();
             nettyEndpointProps = newNettyEndpointProps;
