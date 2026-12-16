@@ -35,6 +35,7 @@ import java.time.Instant;
 import java.util.Date;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -73,6 +74,7 @@ import org.opendaylight.yangtools.yang.common.Empty;
 import org.opendaylight.yangtools.yang.common.ErrorTag;
 import org.opendaylight.yangtools.yang.common.ErrorType;
 import org.opendaylight.yangtools.yang.common.UnresolvedQName.Unqualified;
+import org.opendaylight.yangtools.yang.data.api.schema.NormalizedNode;
 
 class DataRequestProcessorTest extends AbstractRequestProcessorTest {
     private static final String DATA_PATH_WITH_ID = DATA_PATH + "/" + ID_PATH;
@@ -86,6 +88,35 @@ class DataRequestProcessorTest extends AbstractRequestProcessorTest {
         HttpHeaderNames.ETAG, ETAG.value(),
         HttpHeaderNames.LAST_MODIFIED, DateFormatter.format(Date.from(LAST_MODIFIED))
     );
+
+
+
+
+    private static final String JUKEBOX_JSON = """
+        {
+          "example-jukebox:jukebox": {
+            "player": {
+              "gap": "0.2"
+            }
+          }
+        }""";
+    private static final String JUKEBOX_XML = """
+        <jukebox xmlns="http://example.com/ns/example-jukebox">
+          <player>
+            <gap>0.2</gap>
+          </player>
+        </jukebox>""";
+
+    private static Stream<Arguments> jukeboxEncodings() {
+        return Stream.of(
+            Arguments.of(TestEncoding.JSON, JUKEBOX_JSON),
+            Arguments.of(TestEncoding.XML, JUKEBOX_XML)
+        );
+    }
+
+
+
+
 
     @Captor
     private ArgumentCaptor<ApiPath> apiPathCaptor;
@@ -303,7 +334,7 @@ class DataRequestProcessorTest extends AbstractRequestProcessorTest {
         assertResponse(response, HttpResponseStatus.OK);
     }
 
-    @ParameterizedTest
+   /* @ParameterizedTest
     @MethodSource("encodings")
     void patchDataWithId(final TestEncoding encoding, final String content) throws Exception {
         final var result = new DataPatchResult(ETAG, LAST_MODIFIED);
@@ -317,6 +348,28 @@ class DataRequestProcessorTest extends AbstractRequestProcessorTest {
 
         assertEquals(API_PATH, apiPathCaptor.getValue());
         answer.assertContent(content);
+        assertResponse(response, HttpResponseStatus.OK);
+        assertResponseHeaders(response, META_HEADERS);
+    }*/
+
+    @ParameterizedTest
+    @MethodSource("jukeboxEncodings")
+    void patchDataWithId(final TestEncoding encoding, final String content) {
+        final var result = new DataPatchResult(ETAG, LAST_MODIFIED);
+        final var bodyClass = encoding.isJson() ? JsonResourceBody.class : XmlResourceBody.class;
+        final var capturedNode = new AtomicReference<NormalizedNode>();
+        doAnswer(JukeboxFixtures.answerAndParse(
+            bodyClass, 2,
+            body -> body.toNormalizedNode(JukeboxFixtures.JUKEBOX_DATA_PATH),
+            capturedNode, result))
+            .when(server).dataPATCH(any(), any(ApiPath.class), any(ResourceBody.class));
+
+        final var request = buildRequest(HttpMethod.PATCH, DATA_PATH_WITH_ID, encoding, content);
+        final var response = dispatch(request);
+        verify(server).dataPATCH(any(), apiPathCaptor.capture(), any(ResourceBody.class));
+
+        assertEquals(API_PATH, apiPathCaptor.getValue());
+        assertEquals(JukeboxFixtures.EMPTY_JUKEBOX_NODE, capturedNode.get());
         assertResponse(response, HttpResponseStatus.OK);
         assertResponseHeaders(response, META_HEADERS);
     }

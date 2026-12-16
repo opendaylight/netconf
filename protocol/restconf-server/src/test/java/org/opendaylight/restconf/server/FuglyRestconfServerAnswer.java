@@ -65,6 +65,9 @@ final class FuglyRestconfServerAnswer implements Answer<Void> {
         }
 
         // server request is always first arg in RestconfServer
+        //when DataRequestProcessor (the one who calls the mock restconf server) executes
+        //http operation on the server, its async and it waits for the server request to be completed
+        //complete with finishes the server request and datarequestprocessor can move on
         invocation.getArgument(0, ServerRequest.class).completeWith(result);
         return null;
     }
