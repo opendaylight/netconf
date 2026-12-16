@@ -16,6 +16,24 @@
       "message": "this test pass without a fix..",
       "revId": "f8df75253565082e5517b91eb37e68a4191751aa",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e0911754_3657c53d",
+        "filename": "protocol/netconf-codec/src/test/java/org/opendaylight/netconf/codec/ChunkedFrameDecoderTest.java",
+        "patchSetId": 4
+      },
+      "lineNbr": 91,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T07:20:17Z",
+      "side": 1,
+      "message": "Yes, it is intended.\nThe test covers a weak point this fix creates. The new releaseChunkBuffer(), relies on FOOTER_FOUR setting chunk to null. Before this fix, removing that line went unnoticed. Now the decoder would release a message the next handler already released, and that throws an IllegalReferenceCountException. This test covers that case.",
+      "parentUuid": "bf11c104_25bdb986",
+      "revId": "f8df75253565082e5517b91eb37e68a4191751aa",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
