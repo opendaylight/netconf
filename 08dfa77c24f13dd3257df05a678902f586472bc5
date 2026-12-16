@@ -319,6 +319,24 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "7320acac_f0c11da8",
+        "filename": "protocol/netconf-codec/src/test/java/org/opendaylight/netconf/codec/ChunkedFrameDecoderTest.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 231,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T12:06:20Z",
+      "side": 1,
+      "message": "I have changed it to lower case, as it is a simple comment. I changed all comments based on this rule:\nComment that is one short sentence is lower case, without a subject and without a dot. A longer explanation is split into two or more sentences, each with a subject, starting with upper case and ending with a dot.",
+      "parentUuid": "8717eebf_4e9ea127",
+      "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "5bcf91b0_69af32c7",
         "filename": "protocol/netconf-server/src/main/java/org/opendaylight/netconf/server/DeserializerExceptionHandler.java",
         "patchSetId": 10
