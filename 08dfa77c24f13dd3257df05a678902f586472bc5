@@ -54,6 +54,24 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "26cad103_7f3907c0",
+        "filename": "protocol/netconf-client/src/test/java/org/opendaylight/netconf/client/NetconfClientSessionTest.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 112,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:13:05Z",
+      "side": 1,
+      "message": "Done, both tests now use try-with-resources. Closing the session now also calls onSessionTerminated() on sessionListener, so it needed a stub because of yangtools mockito-configuration.",
+      "parentUuid": "56ca67e1_9faa3248",
+      "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "aae9cbc2_bbd1700b",
         "filename": "protocol/netconf-client/src/test/java/org/opendaylight/netconf/client/NetconfClientSessionTest.java",
         "patchSetId": 10
@@ -83,6 +101,24 @@
       "side": 1,
       "message": "unr",
       "parentUuid": "aae9cbc2_bbd1700b",
+      "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "c93adf1f_fe5fca54",
+        "filename": "protocol/netconf-client/src/test/java/org/opendaylight/netconf/client/NetconfClientSessionTest.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 132,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:13:05Z",
+      "side": 1,
+      "message": "These stubs are needed. netconf-client depends on yangtools mockito-configuration, which replaces Mockito\u0027s default.\nhttps://github.com/opendaylight/yangtools/blob/v16.1.0/common/mockito-configuration/src/test/java/org/opendaylight/mockito/DefaultAnswerTest.java#L26\n```\n[ERROR] Tests run: 3, Failures: 1, Errors: 1, Skipped: 0, Time elapsed: 0.087 s \u003c\u003c\u003c FAILURE! -- in org.opendaylight.netconf.client.NetconfClientSessionTest\n[ERROR] org.opendaylight.netconf.client.NetconfClientSessionTest.testOtherErrorKeepsChannelOpen -- Time elapsed: 0.046 s \u003c\u003c\u003c FAILURE!\norg.opentest4j.AssertionFailedError: Unexpected exception type thrown, expected: \u003cjava.lang.IllegalStateException\u003e but was: \u003cio.netty.channel.ChannelPipelineException\u003e\n        at org.junit.jupiter.api.Assertions.assertThrows(Assertions.java:3234)\n        at org.opendaylight.netconf.client@13.0.0-SNAPSHOT/org.opendaylight.netconf.client.NetconfClientSessionTest.testOtherErrorKeepsChannelOpen(NetconfClientSessionTest.java:118)\nCaused by: io.netty.channel.ChannelPipelineException: org.opendaylight.netconf.client.NetconfClientSession.handlerAdded() has thrown an exception; removed.\n```",
+      "parentUuid": "8bcca98d_9b09ed61",
       "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -124,6 +160,24 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "3b972b01_2a6ac8ef",
+        "filename": "protocol/netconf-codec/src/main/java/org/opendaylight/netconf/codec/ChunkedFrameDecoder.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 44,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:13:05Z",
+      "side": 1,
+      "message": "Done, replaced dropInput with State.FAILED.",
+      "parentUuid": "d1a01300_16bab813",
+      "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "ea37873c_dd13299e",
         "filename": "protocol/netconf-codec/src/main/java/org/opendaylight/netconf/codec/ChunkedFramingException.java",
         "patchSetId": 10
@@ -153,6 +207,24 @@
       "side": 1,
       "message": "unr",
       "parentUuid": "ea37873c_dd13299e",
+      "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "f1249f87_f50b6686",
+        "filename": "protocol/netconf-codec/src/main/java/org/opendaylight/netconf/codec/ChunkedFramingException.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 23,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:13:05Z",
+      "side": 1,
+      "message": "Done, replaced it with Netty\u0027s CorruptedFrameException and TooLongFrameException.",
+      "parentUuid": "cda225a8_11cc2222",
       "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -192,6 +264,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "5aed19ea_5b2d6f92",
+        "filename": "protocol/netconf-codec/src/test/java/org/opendaylight/netconf/codec/ChunkedFrameDecoderTest.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 218,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:13:05Z",
+      "side": 1,
+      "message": "Done, added the \"\\n#4\\n\u003crpc\\n#0\" case to testMalformedFrameDropsFurtherInput.",
+      "parentUuid": "bbf65933_c85d5ce4",
+      "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "a9603d8f_c1a01517",
@@ -205,6 +295,24 @@
       "writtenOn": "2026-12-14T14:19:53Z",
       "side": 1,
       "message": "at ODL, we usually use small letters in inline comments",
+      "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "8717eebf_4e9ea127",
+        "filename": "protocol/netconf-codec/src/test/java/org/opendaylight/netconf/codec/ChunkedFrameDecoderTest.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 231,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:13:05Z",
+      "side": 1,
+      "message": "I would rather keep the first letter upper case. It seems more natural to me, and it is also the majority.\n\nIs this some new style we should apply in new code? I hear about it for the first time.",
+      "parentUuid": "a9603d8f_c1a01517",
       "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -246,6 +354,24 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "c20d092f_aa6ee0b4",
+        "filename": "protocol/netconf-server/src/main/java/org/opendaylight/netconf/server/DeserializerExceptionHandler.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 40,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:13:05Z",
+      "side": 1,
+      "message": "Calling schedule with ctx.channel()::close or ctx::close does not compile, because the method reference fits both schedule(Runnable) and schedule(Callable) and the compiler cannot choose between them. So it stays a lambda. Both now close through channel().close(), the same as ChannelFutureListener.CLOSE.",
+      "parentUuid": "6f75b535_eb6710bc",
+      "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "19e89785_927c534c",
         "filename": "protocol/netconf-server/src/main/java/org/opendaylight/netconf/server/DeserializerExceptionHandler.java",
         "patchSetId": 10
@@ -275,6 +401,24 @@
       "side": 1,
       "message": "unr",
       "parentUuid": "19e89785_927c534c",
+      "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "df4c26b5_e2254895",
+        "filename": "protocol/netconf-server/src/main/java/org/opendaylight/netconf/server/DeserializerExceptionHandler.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 43,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:13:05Z",
+      "side": 1,
+      "message": "Done, the close task is now cancelled.",
+      "parentUuid": "76edb7f0_1bbe3e2c",
       "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -316,6 +460,24 @@
     {
       "unresolved": false,
       "key": {
+        "uuid": "30e10b10_173ad0d3",
+        "filename": "protocol/netconf-server/src/main/java/org/opendaylight/netconf/server/SendErrorExceptionUtil.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 46,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:13:05Z",
+      "side": 1,
+      "message": "Thanks, I would keep it as it is.\nReturning the future from the NetconfSession overloads only for consistency is not worth it while nothing uses it. The local variable matches the style of the rest of the file, so I kept it instead of one expression.",
+      "parentUuid": "9e8cc686_8f184ea2",
+      "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
         "uuid": "d194a6f2_6fc50fc1",
         "filename": "protocol/netconf-server/src/test/java/org/opendaylight/netconf/server/DeserializerExceptionHandlerTest.java",
         "patchSetId": 10
@@ -345,6 +507,24 @@
       "side": 1,
       "message": "unresolved",
       "parentUuid": "d194a6f2_6fc50fc1",
+      "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "574c6db8_2e1a00b5",
+        "filename": "protocol/netconf-server/src/test/java/org/opendaylight/netconf/server/DeserializerExceptionHandlerTest.java",
+        "patchSetId": 10
+      },
+      "lineNbr": 116,
+      "author": {
+        "id": 8449
+      },
+      "writtenOn": "2026-12-16T08:13:05Z",
+      "side": 1,
+      "message": "Done, the constant is now @VisibleForTesting. Using nanoseconds can be riskier than helpful.",
+      "parentUuid": "1690cbe4_599a55a8",
       "revId": "08dfa77c24f13dd3257df05a678902f586472bc5",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
