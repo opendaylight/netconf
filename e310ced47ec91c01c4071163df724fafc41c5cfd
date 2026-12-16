@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "6def65e3_7f4aafe9",
+        "filename": "apps/callhome-provider/src/main/java/org/opendaylight/netconf/topology/callhome/CallHomeSshServer.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 127,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-16T07:35:44Z",
+      "side": 1,
+      "message": "shouldn\u0027t this be moved after line 141?",
+      "revId": "e310ced47ec91c01c4071163df724fafc41c5cfd",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
