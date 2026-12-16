@@ -10,6 +10,7 @@ package org.opendaylight.restconf.nb.rfc8040;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.security.GeneralSecurityException;
@@ -39,15 +40,16 @@ final class PemCertificateKeyReader {
      * Read the TLS certificate and private key for the RESTCONF server from PEM files.
      *
      * <p>The private key may be in its own file, or in the certificate file together with the certificate. If both
-     * hold a key, the one in {@code privateKeyFilePath} is used. The key must belong to the certificate.
+     * hold a key, the one in {@code privateKeyFilePath} is used. The key must belong to the certificate, and must be
+     * an RSA or EC key: those are the keys the RESTCONF server's TLS and QUIC transports serve.
      *
      * @param certificateFilePath path to a PEM file holding the certificate
      * @param privateKeyFilePath path to a PEM file holding the private key, or {@code null} or an empty string if
      *        the key is in the certificate file
      * @return the certificate and its private key
-     * @throws TlsConfigurationException if the certificate path is {@code null} or empty,
-     *         a file cannot be read, a file does not hold the expected certificate or key,
-     *         or the key does not match the certificate
+     * @throws TlsConfigurationException if the certificate path is {@code null} or empty, a file name is not a valid
+     *         path, a file cannot be read, a file does not hold the expected certificate or key, the key is neither
+     *         an RSA nor an EC key, or the key does not match the certificate
      */
     static CertificateKey read(
             final String certificateFilePath,
@@ -58,8 +60,16 @@ final class PemCertificateKeyReader {
         }
 
         return readCertificate(
-                Path.of(certificateFilePath),
-                privateKeyFilePath == null || privateKeyFilePath.isEmpty() ? null : Path.of(privateKeyFilePath));
+                toPath(certificateFilePath),
+                privateKeyFilePath == null || privateKeyFilePath.isEmpty() ? null : toPath(privateKeyFilePath));
+    }
+
+    private static Path toPath(final String fileName) {
+        try {
+            return Path.of(fileName);
+        } catch (InvalidPathException e) {
+            throw new TlsConfigurationException("Invalid file name %s (%s)".formatted(fileName, e.getMessage()), e);
+        }
     }
 
     /**
@@ -118,7 +128,9 @@ final class PemCertificateKeyReader {
 
     /**
      * Check that {@code privateKey} belongs to {@code certificate}: sign a probe with the private key and verify it
-     * with the certificate's public key. This works for any key type without comparing key internals.
+     * with the certificate's public key. This works without comparing key internals. Only RSA and EC keys are
+     * accepted, the keys {@code HTTPServerOverTls} and {@code HTTPServerOverQuic} serve: any other key would pass
+     * here and fail only when the server is set up.
      */
     private static void checkKeyMatchesCertificate(
             final X509Certificate certificate,
@@ -131,7 +143,6 @@ final class PemCertificateKeyReader {
         final String signatureAlgorithm = switch (keyAlgorithm) {
             case "RSA" -> "SHA256withRSA";
             case "EC" -> "SHA256withECDSA";
-            case "Ed25519", "Ed448", "EdDSA" -> keyAlgorithm;
             default -> throw new TlsConfigurationException("Private key %s has unsupported algorithm %s"
                 .formatted(keyFile.toAbsolutePath(), keyAlgorithm));
         };
