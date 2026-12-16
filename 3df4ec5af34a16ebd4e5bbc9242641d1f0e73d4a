@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "426c90be_b1b52bd1",
+        "filename": "transport/transport-ssh/src/main/java/org/opendaylight/netconf/transport/ssh/SSHTransportStackFactory.java",
+        "patchSetId": 11
+      },
+      "lineNbr": 101,
+      "author": {
+        "id": 9074
+      },
+      "writtenOn": "2026-12-16T07:35:31Z",
+      "side": 1,
+      "message": "this is still being used by SshClientServerTest.java:220",
+      "revId": "3df4ec5af34a16ebd4e5bbc9242641d1f0e73d4a",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
