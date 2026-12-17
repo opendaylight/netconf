@@ -54,14 +54,14 @@
             <groupId>org.opendaylight.ietf.model</groupId>
             <artifactId>rfc9645-ietf-tls-server</artifactId>
         </dependency>
+        <dependency>
+            <groupId>org.opendaylight.ietf.model</groupId>
+            <artifactId>rfc9984-ietf-udp-server</artifactId>
+        </dependency>
         <!-- FIXME: we should just depend on ietf-http-server once the RFC is published -->
         <dependency>
             <groupId>org.opendaylight.netconf</groupId>
             <artifactId>transport-http</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.opendaylight.netconf</groupId>
-            <artifactId>transport-udp</artifactId>
         </dependency>
     </dependencies>
 </project>

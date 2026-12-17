@@ -4,6 +4,7 @@
     <repository>mvn:org.opendaylight.ietf/odl-ietf-model-rfc9643/{{versionAsInProject}}/xml/features</repository>
     <repository>mvn:org.opendaylight.ietf/odl-ietf-model-rfc9644/{{versionAsInProject}}/xml/features</repository>
     <repository>mvn:org.opendaylight.ietf/odl-ietf-model-rfc9645/{{versionAsInProject}}/xml/features</repository>
+    <repository>mvn:org.opendaylight.ietf/odl-ietf-model-rfc9984/{{versionAsInProject}}/xml/features</repository>
     <repository>mvn:org.opendaylight.odlparent/odl-netty-http3/{{versionAsInProject}}/xml/features</repository>
     <repository>mvn:org.opendaylight.netconf/odl-netconf-keystore/{{versionAsInProject}}/xml/features</repository>
     <repository>mvn:org.opendaylight.netconf/odl-netconf-truststore/{{versionAsInProject}}/xml/features</repository>
@@ -13,6 +14,7 @@
         <feature version="{{semVerRange}}">odl-ietf-model-rfc9643</feature>
         <feature version="{{semVerRange}}">odl-ietf-model-rfc9644</feature>
         <feature version="{{semVerRange}}">odl-ietf-model-rfc9645</feature>
+        <feature version="{{semVerRange}}">odl-ietf-model-rfc9984</feature>
         <feature version="{{semVerRange}}">odl-netconf-keystore</feature>
         <feature version="{{semVerRange}}">odl-netconf-transport-api</feature>
         <feature version="{{semVerRange}}">odl-netconf-truststore</feature>
@@ -25,6 +27,5 @@
         <bundle>mvn:org.opendaylight.netconf/transport-ssh/{{versionAsInProject}}</bundle>
         <bundle>mvn:org.opendaylight.netconf/transport-tcp/{{versionAsInProject}}</bundle>
         <bundle>mvn:org.opendaylight.netconf/transport-tls/{{versionAsInProject}}</bundle>
-        <bundle>mvn:org.opendaylight.netconf/transport-udp/{{versionAsInProject}}</bundle>
     </feature>
 </features>
