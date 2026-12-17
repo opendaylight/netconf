@@ -48,8 +48,7 @@ public record NetconfSessionPreferences(
     }
 
     public static @NonNull NetconfSessionPreferences fromNetconfSession(final NetconfClientSession session) {
-        return fromStrings(session.getServerCapabilities(), CapabilityOrigin.DeviceAdvertised,
-           session.sessionId());
+        return fromStrings(session.getServerCapabilities(), CapabilityOrigin.DeviceAdvertised, session.sessionId());
     }
 
     @VisibleForTesting

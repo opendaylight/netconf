@@ -17,7 +17,7 @@ import org.opendaylight.netconf.shaded.sshd.common.NamedFactory;
 import org.opendaylight.netconf.shaded.sshd.common.signature.BuiltinSignatures;
 import org.opendaylight.netconf.shaded.sshd.common.signature.Signature;
 import org.opendaylight.netconf.shaded.sshd.common.signature.SignatureFactory;
-import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.iana.ssh._public.key.algs.rev241016.SshPublicKeyAlgorithm;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.iana.ssh._public.key.algs.rev260908.SshPublicKeyAlgorithm;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.ssh.common.rev241010.TransportParamsGrouping;
 
 /**
@@ -85,6 +85,13 @@ final class PublicKeyPolicy extends AlgorithmPolicy<
             // defined in https://www.rfc-editor.org/rfc/rfc8709#section-4
             entry(SshPublicKeyAlgorithm.SshEd25519, BuiltinSignatures.ed25519)
             // SshPublicKeyAlgorithm.SshEd448
+            // FIXME: enable these 3 when we have https://github.com/apache/mina-sshd/issues/928
+            // SshPublicKeyAlgorithm.SshMldsa44,
+            // SshPublicKeyAlgorithm.SshMldsa65,
+            // SshPublicKeyAlgorithm.SshMldsa87,
+            // FIXME: can we enable these as well?
+            // SshPublicKeyAlgorithm.SshMldsa44Ed25519,
+            // SshPublicKeyAlgorithm.SshMldsa87P384
             ), BaseBuilder.DEFAULT_SIGNATURE_PREFERENCE);
 
     private PublicKeyPolicy(final Map<

@@ -165,7 +165,7 @@ class MdsalDomBrokerTest {
                 "iana-ssh-encryption-algs@2024-10-16.yang",
                 "iana-ssh-key-exchange-algs@2024-10-16.yang",
                 "iana-ssh-mac-algs@2024-10-16.yang",
-                "iana-ssh-public-key-algs@2024-10-16.yang",
+                "iana-ssh-public-key-algs@2026-09-08.yang",
                 "ietf-netconf-client@2025-12-04.yang",
                 "ietf-netconf-monitoring@2010-10-04.yang",
                 "ietf-netconf-notifications@2012-02-06.yang",
