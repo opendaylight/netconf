@@ -156,4 +156,14 @@ final class ProxyEffectiveModelContext implements EffectiveModelContext, Delegat
     public Collection<? extends NotificationDefinition> getNotifications() {
         return delegate.getNotifications();
     }
+
+    @Override
+    public int hashCode() {
+        return delegate.hashCode();
+    }
+
+    @Override
+    public boolean equals(final Object obj) {
+        return this == obj || obj instanceof ProxyEffectiveModelContext other && delegate.equals(other.delegate);
+    }
 }
