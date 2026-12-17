@@ -18,6 +18,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "05222cc4_b9c13892",
+        "filename": "apps/restconf-it/src/test/java/org/opendaylight/restconf/it/AbstractIT.java",
+        "patchSetId": 21
+      },
+      "lineNbr": 367,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-17T08:54:00Z",
+      "side": 1,
+      "message": "It can\u0027t be static, NotificationSubscriptionIdleTimeoutHttp3Test overrides it",
+      "parentUuid": "dc1d836a_4a2a8431",
+      "revId": "1babcb7b1ff1f0631e6ed33b56d695460e96faa7",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "986da194_8e79f8ee",
@@ -35,6 +53,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "fb13e523_1654952a",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/HTTPServerOverQuic.java",
+        "patchSetId": 21
+      },
+      "lineNbr": 57,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-17T08:54:00Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "986da194_8e79f8ee",
+      "revId": "1babcb7b1ff1f0631e6ed33b56d695460e96faa7",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "fd5637ff_9b9983b7",
@@ -48,6 +84,24 @@
       "writtenOn": "2026-12-15T09:14:39Z",
       "side": 1,
       "message": "this would probably better fit to HTTPClient alongside others DEFAULT_INITIAL_",
+      "revId": "1babcb7b1ff1f0631e6ed33b56d695460e96faa7",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "e039cd8c_d8c19b8c",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/HTTPTransportStack.java",
+        "patchSetId": 21
+      },
+      "lineNbr": 19,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-17T08:54:00Z",
+      "side": 1,
+      "message": "Both HTTPClient and HTTPServer use it, so it sits in their common superclass. The DEFAULT_INITIAL_* values are client-only",
+      "parentUuid": "fd5637ff_9b9983b7",
       "revId": "1babcb7b1ff1f0631e6ed33b56d695460e96faa7",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
