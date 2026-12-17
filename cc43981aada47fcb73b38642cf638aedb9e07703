@@ -16,6 +16,24 @@
       "message": "this should probably stay",
       "revId": "cc43981aada47fcb73b38642cf638aedb9e07703",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "5d07dd33_e61500fa",
+        "filename": "transport/transport-http/src/main/java/org/opendaylight/netconf/transport/http/OdlHttpClientFeatureProvider.java",
+        "patchSetId": 1
+      },
+      "lineNbr": 32,
+      "author": {
+        "id": 9229
+      },
+      "writtenOn": "2026-12-17T17:13:45Z",
+      "side": 0,
+      "message": "After the bump odl-http-client defines no feature anymore: quic-supported now comes from ietf-http-client",
+      "parentUuid": "1ccf29d7_6f8f9581",
+      "revId": "cc43981aada47fcb73b38642cf638aedb9e07703",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
