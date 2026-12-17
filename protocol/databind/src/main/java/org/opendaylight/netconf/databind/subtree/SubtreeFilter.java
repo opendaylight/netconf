@@ -39,11 +39,20 @@ public final class SubtreeFilter implements DatabindContract, Immutable, PrettyT
             this.databind = requireNonNull(databind);
         }
 
+        /**
+         * Add a sibling.
+         *
+         * @param sibling the sibling to add
+         * @return this instance
+         */
         public Builder add(final Sibling sibling) {
             addSibling(sibling);
             return this;
         }
 
+        /**
+         * {@return a {@link SubtreeFilter} initialized from this builder}
+         */
         public SubtreeFilter build() {
             return new SubtreeFilter(this);
         }
@@ -110,6 +119,11 @@ public final class SubtreeFilter implements DatabindContract, Immutable, PrettyT
         SubtreeFilterWriter.writeSubtreeFilter(writer, this);
     }
 
+    /**
+     * {@return a {@link SubtreeMatcher} matching this filter against specified data}
+     *
+     * @param data data to match
+     */
     public SubtreeMatcher matcher(final ContainerNode data) {
         return new SubtreeMatcher(this, data);
     }
