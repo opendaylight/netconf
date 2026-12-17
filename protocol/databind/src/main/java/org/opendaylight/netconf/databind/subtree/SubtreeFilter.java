@@ -21,13 +21,14 @@ import org.opendaylight.yangtools.concepts.Immutable;
 import org.opendaylight.yangtools.concepts.PrettyTree;
 import org.opendaylight.yangtools.concepts.PrettyTreeAware;
 import org.opendaylight.yangtools.databind.DatabindContext;
+import org.opendaylight.yangtools.databind.DatabindContract;
 import org.opendaylight.yangtools.yang.data.api.schema.ContainerNode;
 
 /**
  * A <a href="https://www.rfc-editor.org/rfc/rfc6241#section-6">Subtree Filter</a>.
  */
 @NonNullByDefault
-public final class SubtreeFilter implements Immutable, PrettyTreeAware, SiblingSet {
+public final class SubtreeFilter implements DatabindContract, Immutable, PrettyTreeAware, SiblingSet {
     /**
      * A builder for {@link SubtreeFilter}.
      */
@@ -85,6 +86,16 @@ public final class SubtreeFilter implements Immutable, PrettyTreeAware, SiblingS
     }
 
     @Override
+    public DatabindContext databind() {
+        return databind;
+    }
+
+    @Override
+    public Class<SubtreeFilter> databindContract() {
+        return SubtreeFilter.class;
+    }
+
+    @Override
     public PrettyTree prettyTree() {
         return new SubtreeFilterPrettyTree(this);
     }
@@ -97,10 +108,6 @@ public final class SubtreeFilter implements Immutable, PrettyTreeAware, SiblingS
      */
     public void writeTo(final XMLStreamWriter writer) throws XMLStreamException {
         SubtreeFilterWriter.writeSubtreeFilter(writer, this);
-    }
-
-    public DatabindContext databind() {
-        return databind;
     }
 
     public SubtreeMatcher matcher(final ContainerNode data) {
