@@ -492,7 +492,7 @@ public final class CallHomeMountService implements AutoCloseable {
         final var hostKeysAlg = new ArrayList<SshPublicKeyAlgorithm>();
         for (var alg : hostKeys) {
             hostKeysAlg.add(new SshPublicKeyAlgorithm(org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.iana.ssh
-                ._public.key.algs.rev241016.SshPublicKeyAlgorithm.ofName(alg)));
+                ._public.key.algs.rev260908.SshPublicKeyAlgorithm.ofName(alg)));
         }
         return new HostKeyBuilder().setHostKeyAlg(hostKeysAlg).build();
     }

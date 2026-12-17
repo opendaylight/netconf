@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
-import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.iana.ssh._public.key.algs.rev241016.SshPublicKeyAlgorithm;
+import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.iana.ssh._public.key.algs.rev260908.SshPublicKeyAlgorithm;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.iana.ssh.encryption.algs.rev241016.SshEncryptionAlgorithm;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.iana.ssh.key.exchange.algs.rev241016.SshKeyExchangeAlgorithm;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.iana.ssh.mac.algs.rev241016.SshMacAlgorithm;
@@ -96,6 +96,12 @@ class AlgoCoverageTest {
             SshPublicKeyAlgorithm.EcdsaSha213132036,
             SshPublicKeyAlgorithm.EcdsaSha213132037,
             SshPublicKeyAlgorithm.EcdsaSha213132038,
+            SshPublicKeyAlgorithm.SshEd448,
+            SshPublicKeyAlgorithm.SshMldsa44,
+            SshPublicKeyAlgorithm.SshMldsa65,
+            SshPublicKeyAlgorithm.SshMldsa87,
+            SshPublicKeyAlgorithm.SshMldsa44Ed25519,
+            SshPublicKeyAlgorithm.SshMldsa87P384,
             SshPublicKeyAlgorithm.X509v3SshDss,
             SshPublicKeyAlgorithm.X509v3SshRsa,
             SshPublicKeyAlgorithm.X509v3Rsa2048Sha256,
@@ -110,8 +116,7 @@ class AlgoCoverageTest {
             SshPublicKeyAlgorithm.X509v3EcdsaSha213132016,
             SshPublicKeyAlgorithm.X509v3EcdsaSha213132036,
             SshPublicKeyAlgorithm.X509v3EcdsaSha213132037,
-            SshPublicKeyAlgorithm.X509v3EcdsaSha213132038,
-            SshPublicKeyAlgorithm.SshEd448);
+            SshPublicKeyAlgorithm.X509v3EcdsaSha213132038);
     }
 
     @ParameterizedTest(name = "{index}: {0}")

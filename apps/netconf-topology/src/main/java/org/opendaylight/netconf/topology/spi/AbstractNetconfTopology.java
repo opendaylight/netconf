@@ -126,19 +126,19 @@ public abstract class AbstractNetconfTopology {
 
     private static final List<SshPublicKeyAlgorithm> DEFAULT_PUBLIC_KEY_ALGORITHMS =
         List.of(new SshPublicKeyAlgorithm(org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang
-            .iana.ssh._public.key.algs.rev241016.SshPublicKeyAlgorithm.EcdsaSha2Nistp256),
+            .iana.ssh._public.key.algs.rev260908.SshPublicKeyAlgorithm.EcdsaSha2Nistp256),
             new SshPublicKeyAlgorithm(org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang
-                .iana.ssh._public.key.algs.rev241016.SshPublicKeyAlgorithm.EcdsaSha2Nistp384),
+                .iana.ssh._public.key.algs.rev260908.SshPublicKeyAlgorithm.EcdsaSha2Nistp384),
             new SshPublicKeyAlgorithm(org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang
-                .iana.ssh._public.key.algs.rev241016.SshPublicKeyAlgorithm.EcdsaSha2Nistp521),
+                .iana.ssh._public.key.algs.rev260908.SshPublicKeyAlgorithm.EcdsaSha2Nistp521),
             new SshPublicKeyAlgorithm(org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang
-                .iana.ssh._public.key.algs.rev241016.SshPublicKeyAlgorithm.SshEd25519),
+                .iana.ssh._public.key.algs.rev260908.SshPublicKeyAlgorithm.SshEd25519),
             new SshPublicKeyAlgorithm(org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang
-                .iana.ssh._public.key.algs.rev241016.SshPublicKeyAlgorithm.RsaSha2512),
+                .iana.ssh._public.key.algs.rev260908.SshPublicKeyAlgorithm.RsaSha2512),
             new SshPublicKeyAlgorithm(org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang
-                .iana.ssh._public.key.algs.rev241016.SshPublicKeyAlgorithm.RsaSha2256),
+                .iana.ssh._public.key.algs.rev260908.SshPublicKeyAlgorithm.RsaSha2256),
             new SshPublicKeyAlgorithm(org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang
-                .iana.ssh._public.key.algs.rev241016.SshPublicKeyAlgorithm.SshRsa));
+                .iana.ssh._public.key.algs.rev260908.SshPublicKeyAlgorithm.SshRsa));
 
     private final HashMap<NodeId, NetconfNodeHandler> activeConnectors = new HashMap<>();
     private final NetconfClientFactory clientFactory;
