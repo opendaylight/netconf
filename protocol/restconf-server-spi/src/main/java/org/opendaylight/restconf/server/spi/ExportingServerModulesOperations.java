@@ -9,10 +9,9 @@ package org.opendaylight.restconf.server.spi;
 
 import static java.util.Objects.requireNonNull;
 
-import com.google.common.io.CharSource;
+import java.nio.charset.StandardCharsets;
 import java.util.Optional;
-import java.util.function.BiFunction;
-import java.util.function.Function;
+import org.eclipse.jdt.annotation.NonNull;
 import org.opendaylight.restconf.server.api.ModulesGetResult;
 import org.opendaylight.restconf.server.api.ServerRequest;
 import org.opendaylight.yangtools.databind.RequestException;
@@ -23,9 +22,8 @@ import org.opendaylight.yangtools.yang.model.api.source.SourceIdentifier;
 import org.opendaylight.yangtools.yang.model.api.source.SourceRepresentation;
 import org.opendaylight.yangtools.yang.model.api.source.YangTextSource;
 import org.opendaylight.yangtools.yang.model.api.source.YinTextSource;
-import org.opendaylight.yangtools.yang.model.api.stmt.ModuleEffectiveStatement;
-import org.opendaylight.yangtools.yang.model.api.stmt.SubmoduleEffectiveStatement;
 import org.opendaylight.yangtools.yang.model.export.DeclaredStatementFormatter;
+import org.opendaylight.yangtools.yang.model.export.SourceExporter;
 import org.opendaylight.yangtools.yang.model.export.YinExportUtils;
 
 /**
@@ -44,24 +42,23 @@ public final class ExportingServerModulesOperations implements ServerModulesOper
             final Class<? extends SourceRepresentation> representation) {
         // TODO Auto-generated method stub
         if (YangTextSource.class.isAssignableFrom(representation)) {
-            exportSource(request, source, YangCharSource::new, YangCharSource::new);
+            exportSource(request.transform(ModulesGetResult::new), source, SourceExporter.toYangText());
         } else if (YinTextSource.class.isAssignableFrom(representation)) {
-            exportSource(request, source, YinCharSource.OfModule::new, YinCharSource.OfSubmodule::new);
+            exportSource(request.transform(yin -> new ModulesGetResult(yin.asCharSource(StandardCharsets.UTF_8))),
+                source, SourceExporter.toYinText());
         } else {
             request.failWith(new RequestException("Unsupported source representation " + representation.getName()));
         }
     }
 
-    private void exportSource(final ServerRequest<ModulesGetResult> request, final SourceIdentifier source,
-            final Function<ModuleEffectiveStatement, CharSource> moduleCtor,
-            final BiFunction<ModuleEffectiveStatement, SubmoduleEffectiveStatement, CharSource> submoduleCtor) {
+    private <S extends @NonNull SourceRepresentation> void exportSource(final ServerRequest<S> request,
+            final SourceIdentifier source, final SourceExporter<S> exporter) {
         // If the source identifies a module, things are easy
         final var name = source.name().getLocalName();
         final var optRevision = Optional.ofNullable(source.revision());
         final var optModule = modelContext.findModule(name, optRevision);
         if (optModule.isPresent()) {
-            request.completeWith(new ModulesGetResult(
-                moduleCtor.apply(optModule.orElseThrow().asEffectiveStatement())));
+            request.completeWith(exporter.exportModule(optModule.orElseThrow().asEffectiveStatement()));
             return;
         }
 
@@ -69,8 +66,8 @@ public final class ExportingServerModulesOperations implements ServerModulesOper
         for (var module : modelContext.getModules()) {
             for (var submodule : module.getSubmodules()) {
                 if (name.equals(submodule.getName()) && optRevision.equals(submodule.getRevision())) {
-                    request.completeWith(new ModulesGetResult(submoduleCtor.apply(module.asEffectiveStatement(),
-                        submodule.asEffectiveStatement())));
+                    request.completeWith(exporter.exportSubmodule(submodule.asEffectiveStatement(),
+                        module.asEffectiveStatement()));
                     return;
                 }
             }
