@@ -28,6 +28,12 @@ import org.opendaylight.yangtools.yang.data.api.YangInstanceIdentifier;
  */
 @NonNullByDefault
 public record AttributeMatch(NamespaceSelection.Exact selection, Object value) {
+    /**
+     * Default constructor.
+     *
+     * @param selection exact selection
+     * @param value the value
+     */
     public AttributeMatch {
         requireNonNull(selection);
         value = checkValue(value);

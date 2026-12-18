@@ -20,12 +20,14 @@ import org.opendaylight.yangtools.yang.common.UnresolvedQName.Unqualified;
 @NonNullByDefault
 public sealed interface NamespaceSelection {
     /**
-     * Return {@code true} if this selection can match the supplied QName.
+     * {@return {@code true} if this selection can match the supplied {@link QName}}
      */
     boolean matches(QName qname);
 
     /**
      * An exact match.
+     *
+     * @param qname the {@link QName} to match
      */
     record Exact(QName qname) implements NamespaceSelection {
         public Exact {
@@ -33,7 +35,7 @@ public sealed interface NamespaceSelection {
         }
 
         @Override
-        public boolean matches(QName other) {
+        public boolean matches(final QName other) {
             return qname.equals(other);
         }
     }
@@ -51,7 +53,7 @@ public sealed interface NamespaceSelection {
         }
 
         @Override
-        public boolean matches(QName other) {
+        public boolean matches(final QName other) {
             // Wildcard matches any QName whose local-name equals `name`
             return name.getLocalName().equals(other.getLocalName());
         }
