@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "b00710a5_ccec5ceb",
+        "filename": "protocol/restconf-server-api/src/main/java/org/opendaylight/restconf/server/api/JsonChildBody.java",
+        "patchSetId": 2
+      },
+      "lineNbr": 83,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-18T11:52:35Z",
+      "side": 1,
+      "message": "[Major] This waits for end of input only for JSON data POST. Other bodies can now arrive in chunks and still return as soon as the root value ends, before the final chunk: JsonResourceBody (PUT, jsonParser.parse(reader) with no EOF check), JsonPatchBody (PATCH), JsonOperationInputBody (RPC input) and XmlOperationInputBody (StAX XMLStreamReader). A client that sends the closing brace or end element and then disconnects, or appends trailing garbage, still gets the PUT, PATCH or RPC applied. The XML DOM bodies (XmlResourceBody, XmlChildBody, XmlPatchBody) are fine: DocumentBuilder.parse() reads to EOF.\n\nPlease move this check into a shared helper (RequestBody / FormattableBodySupport): reader.peek() for JSON, and reading to END_DOCUMENT/EOF for StAX. Apply it to all body types and extend the disconnect tests to PUT, PATCH and RPC. Otherwise, state explicitly in the commit message that only POST is covered and file a follow-up JIRA.",
+      "revId": "0e0033ec590c4f2d2209256bc5e28e48fd27fe66",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
