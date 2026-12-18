@@ -1,0 +1,72 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "02d66875_a72bc458",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 6
+      },
+      "lineNbr": 14,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-18T13:54:17Z",
+      "side": 1,
+      "message": "YANG Patch",
+      "revId": "fb74daf506844905c8d0443c3d8ba52e28a806fd",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "089f51ae_49d33ec6",
+        "filename": "docs/user-guide.rst",
+        "patchSetId": 6
+      },
+      "lineNbr": 460,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-18T13:54:17Z",
+      "side": 1,
+      "message": "single merge edit",
+      "revId": "fb74daf506844905c8d0443c3d8ba52e28a806fd",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "4f3e6fdf_c4f2a1b7",
+        "filename": "docs/user-guide.rst",
+        "patchSetId": 6
+      },
+      "lineNbr": 536,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-18T13:54:17Z",
+      "side": 1,
+      "message": "XML example is not working 😞",
+      "revId": "fb74daf506844905c8d0443c3d8ba52e28a806fd",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "63588216_3807d43f",
+        "filename": "docs/user-guide.rst",
+        "patchSetId": 6
+      },
+      "lineNbr": 566,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-18T13:54:17Z",
+      "side": 1,
+      "message": "officially it should be: network-topology:node, see example in openapi: https://docs.opendaylight.org/projects/netconf/en/latest/user-guide.html#restconf-openapi",
+      "revId": "fb74daf506844905c8d0443c3d8ba52e28a806fd",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
