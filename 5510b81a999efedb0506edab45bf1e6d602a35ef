@@ -1,0 +1,21 @@
+{
+  "comments": [
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "9a53edb3_cce0a212",
+        "filename": "protocol/netconf-codec/src/main/java/org/opendaylight/netconf/codec/ChunkedFrameDecoder.java",
+        "patchSetId": 9
+      },
+      "lineNbr": 211,
+      "author": {
+        "id": 8144
+      },
+      "writtenOn": "2026-12-18T08:49:48Z",
+      "side": 1,
+      "message": "This check comes too late. In DATA the decoder first waits until the whole new chunk (up to maxChunkSize, 16 MiB by default and configurable) is in the cumulation, then in.readBytes() copies it, and only then is the copy dropped here. The total message size is already known when the chunk header is complete.\n\nPlease move the check to HEADER_LENGTH_OTHER, where \u0027\\n\u0027 ends the header (before state \u003d State.DATA). chunkSize is a long, so\n\n    if (chunk.writerIndex() + chunkSize \u003e Integer.MAX_VALUE) {\n        ...\n        throw new TooLongFrameException(...);\n    }\n\ncannot overflow. This covers the first chunk and every later one, because FOOTER_THREE also continues in HEADER_LENGTH_OTHER. The decoder then fails fast without buffering or copying the chunk, newChunk.release() is not needed and aggregateChunks() stays as it was.\n\nThe tests also get simpler: the second write only needs the header \"\\n#1073741824\\n\", so only the first chunk needs the readBytes() override trick.",
+      "revId": "5510b81a999efedb0506edab45bf1e6d602a35ef",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    }
+  ]
+}
