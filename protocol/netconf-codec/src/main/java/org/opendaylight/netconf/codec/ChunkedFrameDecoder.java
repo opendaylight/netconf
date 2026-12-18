@@ -82,8 +82,7 @@ public final class ChunkedFrameDecoder extends FrameDecoder {
     }
 
     @Override
-    protected void decode(final ChannelHandlerContext ctx, final ByteBuf in, final List<Object> out)
-            throws CorruptedFrameException, TooLongFrameException {
+    protected void decode(final ChannelHandlerContext ctx, final ByteBuf in, final List<Object> out) {
         if (state == State.FAILED) {
             // A framing error was reported already. Drop all input until the channel is closed.
             in.skipBytes(in.readableBytes());
@@ -104,10 +103,10 @@ public final class ChunkedFrameDecoder extends FrameDecoder {
      * Decode the chunked frames in the input and add each complete message to {@code out}.
      *
      * @throws CorruptedFrameException if the input does not match RFC 6242 chunked framing
-     * @throws TooLongFrameException if a chunk is larger than the maximum chunk size
+     * @throws TooLongFrameException if a chunk is larger than the maximum chunk size, or the message would be
+     *         larger than {@link Integer#MAX_VALUE} bytes
      */
-    private void tryDecode(final ByteBuf in, final List<Object> out)
-            throws CorruptedFrameException, TooLongFrameException {
+    private void tryDecode(final ByteBuf in, final List<Object> out) {
         while (in.isReadable()) {
             switch (state) {
                 case null -> throw new NullPointerException();
