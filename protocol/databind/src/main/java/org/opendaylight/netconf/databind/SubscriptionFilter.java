@@ -52,6 +52,11 @@ public sealed interface SubscriptionFilter {
         public static final NodeIdentifier STREAM_FILTER_NAME =
             NodeIdentifier.create(QName.create(ByReference.QNAME, "stream-filter-name").intern());
 
+        /**
+         * Default constructor.
+         *
+         * @param filterName filter name
+         */
         public Reference {
             requireNonNull(filterName);
         }
@@ -134,6 +139,11 @@ public sealed interface SubscriptionFilter {
          */
         public static final NodeIdentifier STREAM_SUBTREE_FILTER = NodeIdentifier.create(StreamSubtreeFilter.QNAME);
 
+        /**
+         * Default constructor.
+         *
+         * @param document the subtree filter
+         */
         public SubtreeDefinition {
             requireNonNull(document);
         }
@@ -163,6 +173,11 @@ public sealed interface SubscriptionFilter {
          */
         public static final NodeIdentifier STREAM_XPATH_FILTER = NodeIdentifier.create(StreamXpathFilter.QNAME);
 
+        /**
+         * Default constructor.
+         *
+         * @param xpath the XPath filter expression
+         */
         public XPathDefinition {
             requireNonNull(xpath);
         }
