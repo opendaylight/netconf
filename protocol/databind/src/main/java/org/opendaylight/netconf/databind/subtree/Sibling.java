@@ -15,9 +15,7 @@ import org.eclipse.jdt.annotation.NonNullByDefault;
 @NonNullByDefault
 public sealed interface Sibling permits ContainmentNode, ContentMatchNode, SelectionNode {
     /**
-     * Return the {@link NamespaceSelection} of this sibling.
-     *
-     * @return the namespace selection
+     * {@return the {@link NamespaceSelection} of this sibling}
      */
     NamespaceSelection selection();
 }

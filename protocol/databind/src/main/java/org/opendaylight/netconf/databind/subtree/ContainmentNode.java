@@ -30,11 +30,20 @@ public final class ContainmentNode implements Sibling, SiblingSet {
             this.selection = requireNonNull(selection);
         }
 
+        /**
+         * Add a sibling.
+         *
+         * @param sibling the sibling to add
+         * @return this instance
+         */
         public Builder add(final Sibling sibling) {
             addSibling(sibling);
             return this;
         }
 
+        /**
+         * {@return a {@link ContainmentNode} initializes from this builder}
+         */
         public ContainmentNode build() {
             return new ContainmentNode(this);
         }
@@ -52,6 +61,11 @@ public final class ContainmentNode implements Sibling, SiblingSet {
         selections = builder.siblings(SelectionNode.class);
     }
 
+    /**
+     * {@return a new builder with specified {@link NamespaceSelection}}
+     *
+     * @param selection the {@link NamespaceSelection}
+     */
     public static Builder builder(final NamespaceSelection selection) {
         return new Builder(selection);
     }
