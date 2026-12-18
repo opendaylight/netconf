@@ -16,6 +16,24 @@
       "message": "add:\nhttps://github.com/aio-libs/aiohttp/releases/tag/v3.14.0\nup to\nhttps://github.com/aio-libs/aiohttp/releases/tag/v3.14.5",
       "revId": "e593e51c68484d4e7a3b366d30cfbcab75cfa756",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
+        "uuid": "875ad765_13c7bc65",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 1
+      },
+      "lineNbr": 16,
+      "author": {
+        "id": 8907
+      },
+      "writtenOn": "2026-12-18T10:53:32Z",
+      "side": 1,
+      "message": "I added links to all the releases from 3.14.0 up to 3.14.5 to the commit message. Did you want every release listed, or just 3.14.0 and 3.14.5?",
+      "parentUuid": "b2526a67_f393610f",
+      "revId": "e593e51c68484d4e7a3b366d30cfbcab75cfa756",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
