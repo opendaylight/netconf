@@ -16,6 +16,24 @@
       "message": "[Major] \u0027bounded buffering\u0027 overstates what the series provides. RequestBodyInputStream has no backpressure: the dispatcher keeps reading while a slow or queued consumer (e.g. a request waiting in RestconfSession.blockedRequests) holds data. Buffering per connection is bounded only by maxRequestBodySize, the same peak as aggregation, as the RequestBodyInputStream Javadoc itself says.\n\nPlease reword this, and track autoRead/read()-based backpressure as a follow-up JIRA referenced from the class Javadoc.",
       "revId": "9b586784c78904ae9ff96d3b30a0738605ab1439",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "031e6a91_153fc551",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 10
+      },
+      "lineNbr": 15,
+      "author": {
+        "id": 9173
+      },
+      "writtenOn": "2026-12-21T10:18:06Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "e1914883_a12862e2",
+      "revId": "9b586784c78904ae9ff96d3b30a0738605ab1439",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
   ]
 }
