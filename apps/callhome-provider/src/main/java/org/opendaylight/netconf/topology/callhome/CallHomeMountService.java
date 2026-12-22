@@ -25,7 +25,6 @@ import javax.inject.Singleton;
 import org.eclipse.jdt.annotation.NonNull;
 import org.eclipse.jdt.annotation.Nullable;
 import org.opendaylight.mdsal.binding.api.DataBroker;
-import org.opendaylight.mdsal.binding.api.DataObjectModification.WithDataAfter;
 import org.opendaylight.mdsal.binding.api.DataTreeModification;
 import org.opendaylight.mdsal.common.api.LogicalDatastoreType;
 import org.opendaylight.mdsal.dom.api.DOMMountPointService;
@@ -74,7 +73,6 @@ import org.opendaylight.yang.gen.v1.urn.opendaylight.netconf.node.topology.rev25
 import org.opendaylight.yang.gen.v1.urn.opendaylight.netconf.node.topology.rev251205.netconf.node.augment.NetconfNodeBuilder;
 import org.opendaylight.yang.gen.v1.urn.opendaylight.params.xml.ns.yang.netconf.callhome.server.rev260605.NetconfCallhomeServer;
 import org.opendaylight.yang.gen.v1.urn.opendaylight.params.xml.ns.yang.netconf.callhome.server.rev260605.netconf.callhome.server.AllowedDevices;
-import org.opendaylight.yang.gen.v1.urn.opendaylight.params.xml.ns.yang.netconf.callhome.server.rev260605.netconf.callhome.server.Global;
 import org.opendaylight.yang.gen.v1.urn.opendaylight.params.xml.ns.yang.netconf.callhome.server.rev260605.netconf.callhome.server.allowed.devices.Device;
 import org.opendaylight.yang.gen.v1.urn.opendaylight.params.xml.ns.yang.netconf.callhome.server.rev260605.netconf.callhome.server.global.Endpoints;
 import org.opendaylight.yang.gen.v1.urn.tbd.params.xml.ns.yang.network.topology.rev131021.NodeId;
@@ -145,15 +143,6 @@ public final class CallHomeMountService implements AutoCloseable {
 
     @ObjectClassDefinition
     public @interface Configuration {
-        @AttributeDefinition(description = "Host address used for Call-Home server.")
-        String host() default "0.0.0.0";
-
-        @AttributeDefinition(description = "Port used for Call-Home SSH server.", min = "1", max = "65535")
-        int ssh$_$port() default 4334;
-
-        @AttributeDefinition(description = "Port used for Call-Home TLS server.", min = "1", max = "65535")
-        int tls$_$port() default 4335;
-
         @AttributeDefinition(description = "Connection timeout for Call-Home server.")
         int connection$_$timeout$_$millis() default 10_000;
 
@@ -224,13 +213,13 @@ public final class CallHomeMountService implements AutoCloseable {
     }
 
     private static final Logger LOG = LoggerFactory.getLogger(CallHomeMountService.class);
+    // Properties that used to configure the listen address and ports, which now live in the datastore
+    private static final List<String> REMOVED_PROPERTIES = List.of("host", "ssh-port", "tls-port");
     private static final Pattern COMMA_WITH_WHITESPACE = Pattern.compile(",\\s*");
     private static final Protocol TLS_PROTOCOL = new ProtocolBuilder().setName(Protocol.Name.TLS).build();
     private static final DataObjectReference<Device> DEVICE_IDENTIFIER = DataObjectReference
         .builder(NetconfCallhomeServer.class).child(AllowedDevices.class)
         .child(Device.class).build();
-    private static final DataObjectReference<Endpoints> ENDPOINTS_IDENTIFIER = DataObjectReference
-        .builder(NetconfCallhomeServer.class).child(Global.class).child(Endpoints.class).build();
 
     private final Map<String, NetconfLayer> netconfLayerMapping = new ConcurrentHashMap<>();
     private final CallHomeTopology topology;
@@ -238,11 +227,20 @@ public final class CallHomeMountService implements AutoCloseable {
     private final Registration allowedDevicesReg;
     private final Registration endpointsReg;
 
-    // Re-read on every incoming connection and refreshed in-place by onEndpointsChanged, hence volatile.
+    // Read on every incoming connection and replaced by onEndpointsChanged, hence volatile. Each session takes the
+    // value current when it is created, so a change applies to new sessions only.
     private volatile SshTransportParameters sshTransportParameters;
 
-    @Activate
     @Inject
+    public CallHomeMountService(final NetconfTimer timer, final NetconfTopologySchemaAssembler schemaAssembler,
+            final SchemaResourceManager schemaRepositoryProvider, final BaseNetconfSchemaProvider baseSchemaProvider,
+            final DataBroker dataBroker, final DOMMountPointService mountService,
+            final DeviceActionFactory deviceActionFactory, final Configuration config) {
+        this(NetconfNodeUtils.DEFAULT_TOPOLOGY_NAME, timer, schemaAssembler, schemaRepositoryProvider,
+            baseSchemaProvider, dataBroker, mountService, deviceActionFactory, config);
+    }
+
+    @Activate
     public CallHomeMountService(
             @Reference final NetconfTimer timer,
             @Reference final NetconfTopologySchemaAssembler schemaAssembler,
@@ -250,9 +248,11 @@ public final class CallHomeMountService implements AutoCloseable {
             @Reference final BaseNetconfSchemaProvider baseSchemaProvider,
             @Reference final DataBroker dataBroker,
             @Reference final DOMMountPointService mountService,
-            @Reference final DeviceActionFactory deviceActionFactory, final Configuration config) {
-        this(NetconfNodeUtils.DEFAULT_TOPOLOGY_NAME, timer, schemaAssembler, schemaRepositoryProvider,
-            baseSchemaProvider, dataBroker, mountService, deviceActionFactory, config);
+            @Reference final DeviceActionFactory deviceActionFactory, final Configuration config,
+            final Map<String, ?> properties) {
+        this(timer, schemaAssembler, schemaRepositoryProvider, baseSchemaProvider, dataBroker, mountService,
+            deviceActionFactory, config);
+        warnRemovedProperties(properties);
     }
 
     public CallHomeMountService(final String topologyId, final NetconfTimer timer,
@@ -261,12 +261,15 @@ public final class CallHomeMountService implements AutoCloseable {
             final DOMMountPointService mountService, final DeviceActionFactory deviceActionFactory,
             final Configuration config) {
         this.config = config;
-        sshTransportParameters = buildSshTransportParameters(CallHomeListenEndpoints.readSshTransportParams(dataBroker),
-            config);
+        // Placeholder until the endpoints listener delivers the initial state, which it does even when it is empty
+        sshTransportParameters = buildSshTransportParameters(null, config);
         allowedDevicesReg = dataBroker.registerTreeChangeListener(LogicalDatastoreType.CONFIGURATION, DEVICE_IDENTIFIER,
             this::onAllowedDevicesChanged);
-        endpointsReg = dataBroker.registerTreeChangeListener(LogicalDatastoreType.CONFIGURATION, ENDPOINTS_IDENTIFIER,
-            this::onEndpointsChanged);
+        endpointsReg = dataBroker.registerDataListener(LogicalDatastoreType.CONFIGURATION,
+            CallHomeListenEndpoints.ENDPOINTS, this::onEndpointsChanged);
+        // Asynchronous, does not block activation. The listeners here and in the SSH/TLS providers pick the seeded
+        // endpoints up as an ordinary change, whenever it commits.
+        CallHomeListenDefaults.seed(dataBroker);
         final var clientConfBuilderFactory = createClientConfigurationBuilderFactory();
         final var clientFactory = createClientFactory();
         topology = new CallHomeTopology(topologyId, clientFactory, timer, schemaAssembler,
@@ -285,6 +288,16 @@ public final class CallHomeMountService implements AutoCloseable {
         endpointsReg = () -> {
             // do nothing
         };
+    }
+
+    @VisibleForTesting
+    static void warnRemovedProperties(final Map<String, ?> properties) {
+        for (var key : REMOVED_PROPERTIES) {
+            if (properties.containsKey(key)) {
+                LOG.warn("Call-Home configuration property '{}' is no longer supported and is ignored. Configure the "
+                    + "listen endpoints at /netconf-callhome-server/global/endpoints instead.", key);
+            }
+        }
     }
 
     @VisibleForTesting
@@ -403,24 +416,22 @@ public final class CallHomeMountService implements AutoCloseable {
     }
 
     /**
-     * Refreshes the SSH transport algorithms from the listen endpoints whenever
-     * {@code /netconf-callhome-server/global/endpoints} changes.
+     * Recomputes the SSH transport algorithms whenever {@code /netconf-callhome-server/global/endpoints} changes,
+     * including its initial state.
      *
-     * <p>The listen socket (host/port) is bound once at activation and intentionally not rebound here; only the
-     * per-connection SSH algorithms are reloaded, so the next device that dials in negotiates with the updated
-     * parameters.
+     * <p>The new algorithm lists apply only to Call Home SSH sessions created after the change. Established sessions
+     * keep the algorithms they negotiated: they are neither renegotiated nor disconnected. This differs from
+     * netconf-topology, which reconnects its devices when their SSH transport parameters change. The listen socket
+     * (host/port) is handled by {@link IetfZeroTouchCallHomeServerProvider} and {@link NetconfCallHomeTlsService}.
+     *
+     * @param endpoints the {@code endpoints} container, or {@code null} when it is absent or was deleted, in which
+     *     case the default algorithms are used
      */
     @VisibleForTesting
-    void onEndpointsChanged(final List<DataTreeModification<Endpoints>> changes) {
-        // The notification already carries the new state, so use it instead of re-reading the datastore. Apply the
-        // latest modification's after-state; a deletion (no after-state) falls back to the static OSGi configuration.
-        Endpoints endpoints = null;
-        for (var change : changes) {
-            endpoints = change.getRootNode() instanceof WithDataAfter<Endpoints> present ? present.dataAfter() : null;
-        }
+    void onEndpointsChanged(final @Nullable Endpoints endpoints) {
         sshTransportParameters = buildSshTransportParameters(CallHomeListenEndpoints.extractSshTransportParams(
             endpoints), config);
-        LOG.info("Reloaded Call Home SSH transport parameters from listen endpoints");
+        LOG.debug("Recomputed Call Home SSH transport parameters for new sessions");
     }
 
     @PreDestroy

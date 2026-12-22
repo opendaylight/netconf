@@ -209,7 +209,7 @@ class CallHomeMountServiceTest {
         doReturn(SOCKET_ADDRESS).when(sshSession).getRemoteAddress();
 
         // a datastore notification triggers recomputation of the SSH algorithms
-        service.onEndpointsChanged(List.of());
+        service.onEndpointsChanged(null);
 
         assertNotNull(service.createSshSessionContextManager().createContext(ID1, sshSession, sshAlg));
         assertEquals(2, sshTransportParametersOf(node1).getEncryption().getEncryptionAlg().size());
@@ -259,21 +259,6 @@ class CallHomeMountServiceTest {
     private static CallHomeMountService.Configuration config(final String keyExchange, final String macs,
             final String encryption, final String hostKeys) {
         return new CallHomeMountService.Configuration() {
-            @Override
-            public String host() {
-                return "0.0.0.0";
-            }
-
-            @Override
-            public int ssh$_$port() {
-                return 4334;
-            }
-
-            @Override
-            public int tls$_$port() {
-                return 4335;
-            }
-
             @Override
             public int connection$_$timeout$_$millis() {
                 return 10_000;

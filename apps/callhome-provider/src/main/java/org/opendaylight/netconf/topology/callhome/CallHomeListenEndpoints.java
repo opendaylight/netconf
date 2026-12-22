@@ -8,11 +8,8 @@
 package org.opendaylight.netconf.topology.callhome;
 
 import java.net.InetSocketAddress;
-import java.util.concurrent.ExecutionException;
 import org.eclipse.jdt.annotation.NonNullByDefault;
 import org.eclipse.jdt.annotation.Nullable;
-import org.opendaylight.mdsal.binding.api.DataBroker;
-import org.opendaylight.mdsal.common.api.LogicalDatastoreType;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.inet.types.rev130715.IetfInetUtil;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.netconf.client.rev251204.netconf.client.listen.stack.grouping.transport.Ssh;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.netconf.client.rev251204.netconf.client.listen.stack.grouping.transport.Tls;
@@ -30,10 +27,8 @@ import org.slf4j.LoggerFactory;
  * {@code netconf-client-listen-stack-grouping} exposed under
  * {@code /netconf-callhome-server/global/endpoints}.
  *
- * <p>This is a minimal, startup-time integration: the configuration datastore is read once and the
- * first endpoint matching the requested transport is used to override the OSGi-provided settings.
- * When no matching endpoint is configured (or the datastore is not yet populated at activation time)
- * callers fall back to their static OSGi configuration.
+ * <p>The datastore is never read here: callers register a {@link org.opendaylight.mdsal.binding.api.DataListener}
+ * on {@link #ENDPOINTS} and pass each delivered state, the initial one included, to the {@code extract*} methods.
  *
  * <p>Only the first matching endpoint is used because OpenDaylight currently opens a single listen
  * socket per transport (one SSH server and one TLS server). The datastore models a list of endpoints
@@ -43,9 +38,10 @@ import org.slf4j.LoggerFactory;
  */
 @NonNullByDefault
 final class CallHomeListenEndpoints {
-    private static final Logger LOG = LoggerFactory.getLogger(CallHomeListenEndpoints.class);
-    private static final DataObjectIdentifier<Endpoints> ENDPOINTS_II = DataObjectIdentifier
+    static final DataObjectIdentifier<Endpoints> ENDPOINTS = DataObjectIdentifier
         .builder(NetconfCallhomeServer.class).child(Global.class).child(Endpoints.class).build();
+
+    private static final Logger LOG = LoggerFactory.getLogger(CallHomeListenEndpoints.class);
 
     private CallHomeListenEndpoints() {
         // Hidden on purpose.
@@ -53,26 +49,20 @@ final class CallHomeListenEndpoints {
 
     /**
      * {@return the SSH Call Home listener bind address, or {@code null} when no SSH endpoint is configured}
+     *
+     * @param endpoints the {@code endpoints} container, or {@code null} when it is absent
      */
-    static @Nullable InetSocketAddress readSshBind(final DataBroker broker) {
-        return readBind(broker, true);
+    static @Nullable InetSocketAddress extractSshBind(final @Nullable Endpoints endpoints) {
+        return extractBind(endpoints, true);
     }
 
     /**
      * {@return the TLS Call Home listener bind address, or {@code null} when no TLS endpoint is configured}
-     */
-    static @Nullable InetSocketAddress readTlsBind(final DataBroker broker) {
-        return readBind(broker, false);
-    }
-
-    /**
-     * Resolves the SSH transport parameters of the first configured SSH endpoint by reading the datastore.
      *
-     * @return the host-key/key-exchange/encryption/MAC algorithms of the first configured SSH endpoint, or
-     *     {@code null} when none is configured
+     * @param endpoints the {@code endpoints} container, or {@code null} when it is absent
      */
-    static @Nullable TransportParamsGrouping readSshTransportParams(final DataBroker broker) {
-        return extractSshTransportParams(readEndpoints(broker));
+    static @Nullable InetSocketAddress extractTlsBind(final @Nullable Endpoints endpoints) {
+        return extractBind(endpoints, false);
     }
 
     /**
@@ -89,7 +79,7 @@ final class CallHomeListenEndpoints {
                     final var params = sshCase.getSsh().getSshClientParameters();
                     final var transportParams = params == null ? null : params.getTransportParams();
                     if (transportParams != null) {
-                        LOG.info("Using Call Home SSH transport parameters from datastore endpoint '{}'",
+                        LOG.debug("Using Call Home SSH transport parameters from datastore endpoint '{}'",
                             endpoint.getName());
                         return transportParams;
                     }
@@ -99,8 +89,7 @@ final class CallHomeListenEndpoints {
         return null;
     }
 
-    private static @Nullable InetSocketAddress readBind(final DataBroker broker, final boolean ssh) {
-        final var endpoints = readEndpoints(broker);
+    private static @Nullable InetSocketAddress extractBind(final @Nullable Endpoints endpoints, final boolean ssh) {
         if (endpoints == null) {
             return null;
         }
@@ -145,23 +134,9 @@ final class CallHomeListenEndpoints {
             final var address = localAddress == null ? null : IetfInetUtil.inetAddressFor(localAddress);
             final var port = bind.getLocalPort().getValue().toJava();
             final var bindAddress = new InetSocketAddress(address, port);
-            LOG.info("Using Call Home {} listener bind from datastore endpoints", protocol);
-            LOG.debug("Endpoint '{}' bind resolved to {}", endpoint.getName(), bindAddress);
+            LOG.debug("Call Home {} endpoint '{}' bind resolved to {}", protocol, endpoint.getName(), bindAddress);
             return bindAddress;
         }
         return null;
-    }
-
-    private static @Nullable Endpoints readEndpoints(final DataBroker broker) {
-        try (var tx = broker.newReadOnlyTransaction()) {
-            return tx.read(LogicalDatastoreType.CONFIGURATION, ENDPOINTS_II).get().orElse(null);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            LOG.warn("Interrupted while reading Call Home listen endpoints, falling back to static configuration", e);
-            return null;
-        } catch (ExecutionException e) {
-            LOG.warn("Unable to read Call Home listen endpoints, falling back to static configuration", e);
-            return null;
-        }
     }
 }

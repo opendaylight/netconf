@@ -7,27 +7,32 @@
  */
 package org.opendaylight.netconf.topology.callhome;
 
-import java.net.InetAddress;
-import java.net.UnknownHostException;
 import java.util.Optional;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import org.opendaylight.mdsal.binding.api.DataBroker;
+import org.opendaylight.mdsal.common.api.LogicalDatastoreType;
 import org.opendaylight.netconf.client.NetconfClientSessionNegotiatorFactory;
 import org.opendaylight.netconf.common.NetconfTimer;
+import org.opendaylight.yangtools.concepts.Registration;
 import org.osgi.service.component.annotations.Activate;
 import org.osgi.service.component.annotations.Component;
 import org.osgi.service.component.annotations.Deactivate;
 import org.osgi.service.component.annotations.Reference;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
+/**
+ * Runs the Call Home TLS listen server.
+ *
+ * <p>The listen address comes from {@code /netconf-callhome-server/global/endpoints} in the configuration datastore,
+ * which {@link CallHomeMountService} seeds with the defaults when it is absent. A {@link CallHomeListenerReconciler}
+ * registered on that container receives the initial state and every later change through the same path, and
+ * restarts the server whenever the TLS bind changes. There is no separate read of the datastore at activation.
+ */
 @Component(service = { }, configurationPid = "org.opendaylight.netconf.topology.callhome")
 @Singleton
 public class NetconfCallHomeTlsService implements AutoCloseable {
-    private static final Logger LOG = LoggerFactory.getLogger(NetconfCallHomeTlsService.class);
-
-    private final CallHomeTlsServer server;
+    private final CallHomeListenerReconciler<CallHomeTlsServer> reconciler;
+    private final Registration reg;
 
     @Activate
     @Inject
@@ -35,39 +40,31 @@ public class NetconfCallHomeTlsService implements AutoCloseable {
             @Reference final CallHomeMountService mountService, @Reference final CallHomeTlsAuthProvider authProvider,
             @Reference final CallHomeStatusRecorder statusRecorder, @Reference final DataBroker dataBroker,
             final CallHomeMountService.Configuration configuration) {
-
-        try {
-            // Prefer the bind configuration from the standard IETF listen endpoints (if present in the
-            // datastore at activation time), otherwise fall back to the static OSGi configuration.
-            final var bind = CallHomeListenEndpoints.readTlsBind(dataBroker);
-            final var bindAddress = bind == null ? null : bind.getAddress();
-            final var address = bindAddress != null ? bindAddress : InetAddress.getByName(configuration.host());
-            final var port = bind != null ? bind.getPort() : configuration.tls$_$port();
-
-            LOG.info("Starting Call-Home TLS server at {}:{}", address, port);
-            server = CallHomeTlsServer.builder()
-                .withAddress(address)
-                .withPort(port)
+        reconciler = new CallHomeListenerReconciler<>("TLS", CallHomeListenDefaults.DEFAULT_TLS_BIND,
+            CallHomeListenEndpoints::extractTlsBind,
+            bind -> CallHomeTlsServer.builder()
+                .withAddress(bind.getAddress())
+                .withPort(bind.getPort())
                 .withTimeout(configuration.connection$_$timeout$_$millis())
                 .withMaxConnections(configuration.max$_$connections())
                 .withAuthProvider(authProvider)
                 .withStatusRecorder(statusRecorder)
+                // A fresh context manager per server: closing a server closes its manager
                 .withSessionContextManager(
                     mountService.createTlsSessionContextManager(authProvider, statusRecorder))
                 .withNegotiationFactory(new NetconfClientSessionNegotiatorFactory(timer, Optional.empty(),
                     configuration.connection$_$timeout$_$millis(),
                     NetconfClientSessionNegotiatorFactory.DEFAULT_CLIENT_CAPABILITIES))
-                .build();
-        } catch (UnknownHostException e) {
-            throw new IllegalArgumentException("invalid host", e);
-        }
-        LOG.info("Call-Home TLS server started successfully");
+                .build());
+        reg = dataBroker.registerDataListener(LogicalDatastoreType.CONFIGURATION, CallHomeListenEndpoints.ENDPOINTS,
+            reconciler);
     }
 
     @Deactivate
     @Override
-    public void close() throws Exception {
-        server.close();
-        LOG.info("Call-Home TLS server stopped");
+    public void close() {
+        // Stop the notifications first, so that no new server is started after the current one is closed
+        reg.close();
+        reconciler.close();
     }
 }

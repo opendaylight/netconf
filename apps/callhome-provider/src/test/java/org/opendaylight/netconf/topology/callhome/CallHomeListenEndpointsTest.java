@@ -55,60 +55,59 @@ class CallHomeListenEndpointsTest {
     }
 
     /**
-     * Reading the SSH bind returns the configured endpoint's address and port.
+     * Extracting the SSH bind returns the configured endpoint's address and port.
      */
     @Test
-    void readSshBindReturnsConfiguredBind() throws Exception {
-        writeEndpoints(endpoints(sshEndpoint(localBind("127.0.0.1", 4444), null)));
-
-        final var bind = CallHomeListenEndpoints.readSshBind(dataBroker);
+    void extractSshBindReturnsConfiguredBind() {
+        final var bind = CallHomeListenEndpoints.extractSshBind(
+            endpoints(sshEndpoint(localBind("127.0.0.1", 4444), null)));
         assertNotNull(bind);
         assertEquals(4444, bind.getPort());
         assertEquals("127.0.0.1", bind.getAddress().getHostAddress());
     }
 
     /**
-     * Reading the TLS bind returns the configured endpoint's address and port.
+     * Extracting the TLS bind returns the configured endpoint's address and port.
      */
     @Test
-    void readTlsBindReturnsConfiguredBind() throws Exception {
-        writeEndpoints(endpoints(tlsEndpoint(localBind("127.0.0.2", 4445))));
+    void extractTlsBindReturnsConfiguredBind() {
+        final var endpoints = endpoints(tlsEndpoint(localBind("127.0.0.2", 4445)));
 
-        final var bind = CallHomeListenEndpoints.readTlsBind(dataBroker);
+        final var bind = CallHomeListenEndpoints.extractTlsBind(endpoints);
         assertNotNull(bind);
         assertEquals(4445, bind.getPort());
         assertEquals("127.0.0.2", bind.getAddress().getHostAddress());
         // no SSH endpoint configured
-        assertNull(CallHomeListenEndpoints.readSshBind(dataBroker));
+        assertNull(CallHomeListenEndpoints.extractSshBind(endpoints));
     }
 
     /**
-     * Each reader selects the endpoint whose transport matches.
+     * Each extractor selects the endpoint whose transport matches.
      */
     @Test
-    void readBindSelectsEndpointMatchingTransport() throws Exception {
-        writeEndpoints(endpoints(
+    void extractBindSelectsEndpointMatchingTransport() {
+        final var endpoints = endpoints(
             sshEndpoint(localBind("127.0.0.1", 4444), null),
-            tlsEndpoint(localBind("127.0.0.2", 4445))));
+            tlsEndpoint(localBind("127.0.0.2", 4445)));
 
-        assertEquals(4444, CallHomeListenEndpoints.readSshBind(dataBroker).getPort());
-        assertEquals(4445, CallHomeListenEndpoints.readTlsBind(dataBroker).getPort());
+        assertEquals(4444, CallHomeListenEndpoints.extractSshBind(endpoints).getPort());
+        assertEquals(4445, CallHomeListenEndpoints.extractTlsBind(endpoints).getPort());
     }
 
     /**
      * The TLS bind is {@code null} when only an SSH endpoint is configured.
      */
     @Test
-    void readTlsBindNullWhenOnlySshConfigured() throws Exception {
-        writeEndpoints(endpoints(sshEndpoint(localBind("127.0.0.1", 4444), null)));
-        assertNull(CallHomeListenEndpoints.readTlsBind(dataBroker));
+    void extractTlsBindNullWhenOnlySshConfigured() {
+        assertNull(CallHomeListenEndpoints.extractTlsBind(
+            endpoints(sshEndpoint(localBind("127.0.0.1", 4444), null))));
     }
 
     /**
-     * The SSH bind is {@code null} when the endpoint has no TCP server parameters.
+     * The datastore rejects an SSH endpoint without TCP server parameters.
      */
     @Test
-    void readSshBindNullWhenNoLocalBind() throws Exception {
+    void sshEndpointWithoutLocalBindIsRejected() {
         // SSH endpoint present but without tcp-server-parameters
         final var ee = assertThrows(ExecutionException.class, () -> writeEndpoints(endpoints(sshEndpoint(null, null))));
         final var tcfe = assertInstanceOf(TransactionCommitFailedException.class, ee.getCause());
@@ -126,14 +125,13 @@ class CallHomeListenEndpointsTest {
      * The SSH transport parameters are returned when configured on the endpoint.
      */
     @Test
-    void readSshTransportParamsReturnsParams() throws Exception {
-        writeEndpoints(endpoints(sshEndpoint(localBind("127.0.0.1", 4444), new SshClientParametersBuilder()
-            .setTransportParams(new TransportParamsBuilder()
-                .setEncryption(new EncryptionBuilder().build())
-                .build())
-            .build())));
-
-        final var params = CallHomeListenEndpoints.readSshTransportParams(dataBroker);
+    void extractSshTransportParamsReturnsParams() {
+        final var params = CallHomeListenEndpoints.extractSshTransportParams(endpoints(sshEndpoint(
+            localBind("127.0.0.1", 4444), new SshClientParametersBuilder()
+                .setTransportParams(new TransportParamsBuilder()
+                    .setEncryption(new EncryptionBuilder().build())
+                    .build())
+                .build())));
         assertNotNull(params);
         assertNotNull(params.getEncryption());
     }
@@ -142,19 +140,19 @@ class CallHomeListenEndpointsTest {
      * The SSH transport parameters are {@code null} when not configured.
      */
     @Test
-    void readSshTransportParamsNullWhenNotConfigured() throws Exception {
-        writeEndpoints(endpoints(sshEndpoint(localBind("127.0.0.1", 4444), null)));
-        assertNull(CallHomeListenEndpoints.readSshTransportParams(dataBroker));
+    void extractSshTransportParamsNullWhenNotConfigured() {
+        assertNull(CallHomeListenEndpoints.extractSshTransportParams(
+            endpoints(sshEndpoint(localBind("127.0.0.1", 4444), null))));
     }
 
     /**
-     * All readers return {@code null} when the endpoints container is absent.
+     * All extractors return {@code null} when the endpoints container is absent.
      */
     @Test
-    void readReturnsNullWhenEndpointsAbsent() {
-        assertNull(CallHomeListenEndpoints.readSshBind(dataBroker));
-        assertNull(CallHomeListenEndpoints.readTlsBind(dataBroker));
-        assertNull(CallHomeListenEndpoints.readSshTransportParams(dataBroker));
+    void extractReturnsNullWhenEndpointsAbsent() {
+        assertNull(CallHomeListenEndpoints.extractSshBind(null));
+        assertNull(CallHomeListenEndpoints.extractTlsBind(null));
+        assertNull(CallHomeListenEndpoints.extractSshTransportParams(null));
     }
 
     private void writeEndpoints(final Endpoints endpoints) throws Exception {
