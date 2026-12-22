@@ -18,6 +18,24 @@
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
     {
+      "unresolved": false,
+      "key": {
+        "uuid": "fd160534_0afdf943",
+        "filename": "/COMMIT_MSG",
+        "patchSetId": 6
+      },
+      "lineNbr": 14,
+      "author": {
+        "id": 9435
+      },
+      "writtenOn": "2026-12-22T12:18:50Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "02d66875_a72bc458",
+      "revId": "fb74daf506844905c8d0443c3d8ba52e28a806fd",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
       "unresolved": true,
       "key": {
         "uuid": "089f51ae_49d33ec6",
@@ -31,6 +49,24 @@
       "writtenOn": "2026-12-18T13:54:17Z",
       "side": 1,
       "message": "single merge edit",
+      "revId": "fb74daf506844905c8d0443c3d8ba52e28a806fd",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ec870cf5_0e321287",
+        "filename": "docs/user-guide.rst",
+        "patchSetId": 6
+      },
+      "lineNbr": 460,
+      "author": {
+        "id": 9435
+      },
+      "writtenOn": "2026-12-22T12:18:50Z",
+      "side": 1,
+      "message": "Done",
+      "parentUuid": "089f51ae_49d33ec6",
       "revId": "fb74daf506844905c8d0443c3d8ba52e28a806fd",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     },
@@ -54,6 +90,24 @@
     {
       "unresolved": true,
       "key": {
+        "uuid": "ec3def18_976106a2",
+        "filename": "docs/user-guide.rst",
+        "patchSetId": 6
+      },
+      "lineNbr": 536,
+      "author": {
+        "id": 9435
+      },
+      "writtenOn": "2026-12-22T12:18:50Z",
+      "side": 1,
+      "message": "The plain PATCH XML request (and the others too) works for me. I ran it on the latest master with odl-restconf-nb, odl-netconf-topology, and testtool from both Postman and the generated OpenAPI UI, and both succeeded and changed the password. I also tested it with both application/xml and application/yang-data+xml as Content-Type. Could you share the status code and response body you got?",
+      "parentUuid": "4f3e6fdf_c4f2a1b7",
+      "revId": "fb74daf506844905c8d0443c3d8ba52e28a806fd",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": true,
+      "key": {
         "uuid": "63588216_3807d43f",
         "filename": "docs/user-guide.rst",
         "patchSetId": 6
@@ -65,6 +119,24 @@
       "writtenOn": "2026-12-18T13:54:17Z",
       "side": 1,
       "message": "officially it should be: network-topology:node, see example in openapi: https://docs.opendaylight.org/projects/netconf/en/latest/user-guide.html#restconf-openapi",
+      "revId": "fb74daf506844905c8d0443c3d8ba52e28a806fd",
+      "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
+    },
+    {
+      "unresolved": false,
+      "key": {
+        "uuid": "ec20508d_99141d8d",
+        "filename": "docs/user-guide.rst",
+        "patchSetId": 6
+      },
+      "lineNbr": 566,
+      "author": {
+        "id": 9435
+      },
+      "writtenOn": "2026-12-22T12:18:50Z",
+      "side": 1,
+      "message": "Also added netconf-node-topology: prefix for netconf-node and updated yang-patch example and changed headers in plain PATCH request example to application/yang-data+json/xml instead of application/json/xml",
+      "parentUuid": "63588216_3807d43f",
       "revId": "fb74daf506844905c8d0443c3d8ba52e28a806fd",
       "serverId": "7fc14799-209e-464c-9743-7a06c2c21a81"
     }
