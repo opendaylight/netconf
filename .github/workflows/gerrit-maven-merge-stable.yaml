@@ -45,7 +45,7 @@ jobs:
       group: gerrit-maven-merge-${{ matrix.GERRIT_BRANCH }}
       cancel-in-progress: false
     # yamllint disable-line rule:line-length
-    uses: lfit/releng-reusable-workflows/.github/workflows/compose-maven-merge.yaml@7160acea1ed87afafe3f863f27f6bfd374e9ce19 # v0.12.0
+    uses: lfit/releng-reusable-workflows/.github/workflows/compose-maven-merge.yaml@9ac4c7573b04aed4389533c157d6d92c1f789b39 # v0.13.1
     # "secrets: inherit" does not cross organisations, and this workflow
     # lives in the lfit org, so the secrets have to be passed by name.
     secrets:
