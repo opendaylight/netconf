@@ -7,6 +7,8 @@
  */
 package org.opendaylight.restconf.server.spi;
 
+import org.eclipse.jdt.annotation.Nullable;
+
 /**
  * A RESTCONF notification event stream. Created by {@link Registry#createLegacyStream}.
  *
@@ -19,6 +21,11 @@ public final class LegacyRestconfStream<T> extends RestconfStream<T> {
     public LegacyRestconfStream(final AbstractRestconfStreamRegistry registry, final Source<T> source,
             final String name) {
         super(registry, source, name);
+    }
+
+    @Override
+    @Nullable Subscribers<T> emptySubscribers() {
+        return null;
     }
 
     @Override

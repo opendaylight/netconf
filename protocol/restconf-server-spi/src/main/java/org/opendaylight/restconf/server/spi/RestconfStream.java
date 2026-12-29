@@ -19,6 +19,7 @@ import java.lang.invoke.VarHandle;
 import java.net.URI;
 import java.time.Instant;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import javax.xml.xpath.XPathExpressionException;
 import org.eclipse.jdt.annotation.NonNull;
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -291,6 +292,7 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
     // Accessed via SUBSCRIBERS, 'null' indicates we have been shut down
     @SuppressFBWarnings(value = "URF_UNREAD_FIELD", justification = "https://github.com/spotbugs/spotbugs/issues/2749")
     private volatile Subscribers<T> subscribers = Subscribers.empty();
+    private final AtomicBoolean sourceStarted = new AtomicBoolean();
 
     private Registration registration;
 
@@ -411,7 +413,8 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
         final var toRemove = requireNonNull(subscriber);
         var observed = acquireSubscribers();
         while (observed != null) {
-            final var next = observed.remove(toRemove);
+            final var removed = observed.remove(toRemove);
+            final var next = removed != null ? removed : emptySubscribers();
             final var witness = (Subscribers<T>) SUBSCRIBERS_VH.compareAndExchangeRelease(this, observed, next);
             if (witness == observed) {
                 LOG.debug("Subscriber {} is removed", subscriber);
@@ -427,6 +430,10 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
         }
     }
 
+    @Nullable Subscribers<T> emptySubscribers() {
+        return Subscribers.empty();
+    }
+
     @Deprecated(since = "9.0.0", forRemoval = true)
     void onLastSubscriber() {
         //no-op
@@ -437,6 +444,9 @@ public sealed class RestconfStream<T> permits LegacyRestconfStream {
     }
 
     private void startSource() {
+        if (!sourceStarted.compareAndSet(false, true)) {
+            return;
+        }
         // We have not started the stream yet, make sure that happens. This is a bit more involved, as the source may
         // immediately issue endOfStream(), which in turn invokes terminate(). But at that point start() has not return
         // and therefore registration is still null -- and thus we need to see if we are still on-line.
