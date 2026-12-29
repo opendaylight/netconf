@@ -1,0 +1,614 @@
+= LLD 1: Configuration controlled from Kubernetes
+:toc: macro
+:toclevels: 3
+:sectnums:
+
+[cols="1,3"]
+|===
+| Document | LLD 1 of 3, under the link:netconf-topology-1node-transient-k8s-hld.adoc[HLD]
+| Status | Draft, for review
+| Objective | Kubernetes-side control over the application's configuration properties (HLD objective 1)
+| Scope | `usecase/netconf-topology-1node-transient` (Dagger + Spring Boot `Binder` prototype)
+| Decisions implemented | HLD D1 (configuration engine), D2 (configuration delivery and change policy)
+| Out of scope | Secrets beyond the configuration channel (LLD 2), logging and probes (LLD 3), container image
+                 build pipeline, Helm chart, hot reload
+|===
+
+toc::[]
+
+== Overview
+
+The prototype binds its `@ConfigurationProperties` records with Spring Boot's `Binder`, but it loads a single
+`application.yaml` by hand and doesn't use Spring Boot's externalized-configuration engine. This LLD replaces
+that loader with one `ConfigurableEnvironment` per process, built at startup by Spring Boot's ConfigData API
+(`ConfigDataEnvironmentPostProcessor.applyTo`) without a `SpringApplication`, and puts it in the Dagger graph.
+
+Kubernetes then controls configuration only through standard Spring Boot channels: a ConfigMap mounted at
+`/etc/odl/config/`, a Secret mounted as YAML at `/etc/odl/config-secret/` or as a config tree at
+`/etc/odl/secrets/`, env vars, and container `args`. Configuration is immutable for the lifetime of a pod.
+The reasons for these choices, and the alternatives that were rejected, are in HLD D1 and D2.
+
+== Current state (verified)
+
+Code: `SpringbootConfigLoader`, `ConfigLoader`, `SpringbootConfigLoaderModule`, and the 7 call sites in
+`MdsalDomBrokerModule`, `InMemoryDataStoreModule` (x2), `DOMDataBrokerModule`, `RestconfNettyEndpointModule`, and
+`AAAShiroWebEnvironmentModule` (x2).
+
+`getConfig(type, prefix, Path.of("application.yaml"))` does the following on *every call*:
+
+. it resolves `application.yaml` against the *current working directory* and falls back to the classpath copy
+  embedded in the JAR (the two are never merged),
+. it parses the file into a fresh `new StandardEnvironment()`, using `addFirst`, so the file sits *above* the
+  `systemProperties` and `systemEnvironment` sources that `StandardEnvironment` adds by default,
+. it binds with `new Binder(ConfigurationPropertySources.from(...))`, which has no placeholder resolver.
+
+The following findings were reproduced against spring-boot 4.1.2 / spring-core 7.0.10 (the versions in the
+pom). Each one was checked with a small harness that copies the loader logic.
+
+[cols="1,4,3"]
+|===
+| # | Finding | Kubernetes impact
+
+| F1
+| Env var `ODL_NETCONF_PROTOTYPE_RFC8040CONFIGURATION_BINDPORT=9999` is *ignored* while `bind-port: 8182` is in
+  the YAML (result: 8182). It is only honored when the key is absent from the YAML. `-D` system properties
+  behave the same way.
+| `env:` in a Deployment silently does nothing for every key the shipped `application.yaml` defines, which is
+  all of them.
+
+| F2
+| Placeholders are not resolved: `api-root-path: "${ROOT_FROM_ENV}"` binds the literal string `${ROOT_FROM_ENV}`.
+| Downward API values (pod name, namespace, pod IP) can't be referenced from the YAML.
+
+| F3
+| Only one file, at a fixed relative path (`./application.yaml`). There is no layering, no profiles, and no
+  directory location. The README says "next to the JAR", but the path is really resolved against the CWD.
+| A ConfigMap has to replace the whole file through a `subPath` mount, which never gets updates and shadows
+  the image file. Partial overlays aren't possible.
+
+| F4
+| No secret channel. Shiro user definitions (`admin=admin,admin`) and keystore passwords sit in the same
+  file as tuning knobs.
+| Secrets end up in ConfigMaps.
+
+| F5
+| The file is re-read and re-parsed for every `getConfig` call, and each call site hard-codes the path and the
+  prefix string. The prefix duplicates the value in the record's `@ConfigurationProperties` annotation, which
+  `Binder` ignores.
+| Configuration drift between call sites. Prefix typos aren't caught by the compiler.
+
+| F6
+| Unknown or misspelled keys are silently ignored.
+| A typo in a ConfigMap is never noticed.
+
+| F7
+| `Main` has no `String[] args` (it uses an instance `void main()`).
+| Container `args:` can't carry `--key=value` overrides.
+|===
+
+== Requirements
+
+R1:: Every bound property can be set from Kubernetes without rebuilding the image: through a ConfigMap
+     (structured YAML), an env var (scalar), or a Secret (sensitive values).
+R2:: The precedence order is deterministic, documented, and identical to Spring Boot's documented order,
+     so operators can use the Spring Boot docs as-is.
+R3:: Partial overlays: the image ships complete defaults, and Kubernetes supplies only the deltas.
+R4:: Secrets never have to appear in a ConfigMap, an env var or a log.
+R5:: Fail fast at startup on a malformed or unknown configuration, and on a missing *required* mount.
+R6:: Backward compatible for standalone use: `java -jar ...` with `./application.yaml` keeps working.
+R7:: No Kubernetes API access from the pod (no RBAC, no client library, no watch).
+R8:: Debuggable: `kubectl logs` shows the effective configuration and where each value came from, with
+     secrets redacted.
+
+The alternatives (a full `SpringApplication`, Spring Cloud Kubernetes Config, hand-rolled layering, and
+entrypoint templating) are assessed in HLD D1.
+
+== Detailed design
+
+=== Component overview
+
+----
+Main.main(String[] args)
+  └─ DaggerRestconfNetconfFactory.factory().create(LaunchArguments.of(args))
+       └─ SpringbootConfigLoaderModule
+            ├─ @Provides @Singleton ConfigurableEnvironment  ← OdlEnvironmentFactory.create(args)
+            └─ @Provides @Singleton ConfigLoader             ← new SpringbootConfigLoader(environment)
+                 ▲
+                 │ getConfig(RFC8040Configuration.class)  (prefix taken from @ConfigurationProperties)
+       MdsalDomBrokerModule, InMemoryDataStoreModule, DOMDataBrokerModule,
+       RestconfNettyEndpointModule, AAAShiroWebEnvironmentModule
+----
+
+=== `LaunchArguments` (new)
+
+[source,java]
+----
+package org.opendaylight.netconf.dagger.springboot.config;
+
+/** Process command-line arguments, bound into the Dagger graph. */
+@NonNullByDefault
+public record LaunchArguments(List<String> args) {
+    public LaunchArguments { args = List.copyOf(args); }
+    public static LaunchArguments of(String... args) { return new LaunchArguments(List.of(args)); }
+    public static LaunchArguments none() { return new LaunchArguments(List.of()); }
+}
+----
+
+=== `OdlEnvironmentFactory` (new)
+
+This is the only place that knows how the environment is assembled.
+
+[source,java]
+----
+package org.opendaylight.netconf.dagger.springboot.config;
+
+@NonNullByDefault
+public final class OdlEnvironmentFactory {
+    private OdlEnvironmentFactory() { }
+
+    public static ConfigurableEnvironment create(final List<String> args) {
+        return create(args, null, null);
+    }
+
+    /** Test seam: lets unit tests supply a fake OS environment and system properties. */
+    static ConfigurableEnvironment create(final List<String> args,
+            final @Nullable Map<String, Object> systemEnv, final @Nullable Map<String, Object> systemProps) {
+        final var env = new StandardEnvironment() {
+            @Override
+            public Map<String, Object> getSystemEnvironment() {
+                return systemEnv != null ? systemEnv : super.getSystemEnvironment();
+            }
+
+            @Override
+            public Map<String, Object> getSystemProperties() {
+                return systemProps != null ? systemProps : super.getSystemProperties();
+            }
+        };
+        if (!args.isEmpty()) {
+            // Highest precedence; must exist *before* ConfigData runs so that
+            // --spring.config.location / --spring.profiles.active work.
+            env.getPropertySources().addFirst(new SimpleCommandLinePropertySource(args.toArray(String[]::new)));
+        }
+        // Spring Boot's own externalized-configuration engine: application[-profile].yaml|properties from
+        // classpath:/, classpath:/config/, file:./, file:./config/, file:./config/*/, spring.config.location,
+        // spring.config.additional-location, spring.config.import (file:, classpath:, configtree:, env:),
+        // spring.profiles.active / include / group, optional: prefixes, on-not-found handling.
+        ConfigDataEnvironmentPostProcessor.applyTo(env);
+        // Adds the "configurationProperties" adapter, which enables relaxed binding and origin tracking.
+        ConfigurationPropertySources.attach(env);
+        return env;
+    }
+}
+----
+
+Notes:
+
+* `applyTo(env)` uses a `DefaultResourceLoader` and a throw-away `DefaultBootstrapContext`, which is enough
+  here. The 4-argument overload is available if we ever need to pass profiles programmatically.
+* `SPRING_APPLICATION_JSON` and `random.*` are *not* enabled. They are separate `EnvironmentPostProcessor`s,
+  and we keep the surface small. Adding them later is one line each.
+* Logging: ConfigData logs through commons-logging (`DeferredLogFactory`), which ends up in SLF4J/logback.
+
+=== `ConfigLoader` / `SpringbootConfigLoader` (changed)
+
+[source,java]
+----
+@NonNullByDefault
+public interface ConfigLoader {
+    /** Binds {@code type} at the prefix declared by its {@code @ConfigurationProperties} annotation. */
+    <T> T getConfig(Class<T> type);
+
+    /** Binds {@code type} at an explicit prefix. */
+    <T> T getConfig(Class<T> type, String prefix);
+}
+
+@Singleton
+@NonNullByDefault
+public final class SpringbootConfigLoader implements ConfigLoader {
+    private final ConfigurableEnvironment environment;
+    private final Binder binder;
+    private final boolean failOnUnknown;
+    private final Set<String> boundPrefixes = ConcurrentHashMap.newKeySet();
+
+    public SpringbootConfigLoader(final ConfigurableEnvironment environment) {
+        this.environment = requireNonNull(environment);
+        this.binder = Binder.get(environment);          // includes the placeholder resolver (fixes F2)
+        this.failOnUnknown = binder.bind("odl.config.fail-on-unknown-properties", Boolean.class).orElse(true);
+    }
+
+    @Override
+    public <T> T getConfig(final Class<T> type) {
+        final var ann = type.getAnnotation(ConfigurationProperties.class);
+        if (ann == null) {
+            throw new IllegalArgumentException(type + " is not annotated with @ConfigurationProperties");
+        }
+        return getConfig(type, ann.prefix().isEmpty() ? ann.value() : ann.prefix());
+    }
+
+    @Override
+    public <T> T getConfig(final Class<T> type, final String prefix) {
+        boundPrefixes.add(prefix);
+        final BindHandler handler = failOnUnknown
+            ? new NoUnboundElementsBindHandler(BindHandler.DEFAULT)   // fixes F6 inside a known section
+            : BindHandler.DEFAULT;
+        // bindOrCreate: an absent section yields the @DefaultValue-populated instance instead of failing.
+        return binder.bindOrCreate(prefix, Bindable.of(type), handler);
+    }
+
+    /** Called once after the graph is built: rejects unknown sections and reports the effective config. */
+    public void verifyAndReport() { /* see the section on validation and the effective-configuration report */ }
+}
+----
+
+[IMPORTANT]
+====
+Behaviour change: today a missing section throws `IllegalStateException("Configuration property not found ...")`.
+`bindOrCreate` returns the defaults instead, which is the Spring Boot norm and what R3 requires. The only
+section without complete defaults is `shiro-configuration`, whose maps would be empty. That section gets an
+explicit required-value check, because an empty Shiro config would mean "no authentication".
+====
+
+=== Call-site changes
+
+Each module drops `Path.of("application.yaml")` and the duplicated prefix string:
+
+[source,java]
+----
+// before
+configLoader.getConfig(RFC8040Configuration.class, "odl.netconf.prototype.rfc8040-configuration",
+    Path.of("application.yaml"));
+// after
+configLoader.getConfig(RFC8040Configuration.class);
+----
+
+`InMemoryDataStoreModule` binds `InMemoryDatastoreProperties` twice, once for each datastore. Binding is now
+cheap because nothing is re-parsed, so this can stay as it is.
+
+=== Dagger wiring and `Main`
+
+[source,java]
+----
+@Module
+public interface SpringbootConfigLoaderModule {
+    @Provides @Singleton
+    static ConfigurableEnvironment environment(final LaunchArguments args) {
+        return OdlEnvironmentFactory.create(args.args());
+    }
+
+    @Provides @Singleton
+    static SpringbootConfigLoader springbootConfigLoader(final ConfigurableEnvironment environment) {
+        return new SpringbootConfigLoader(environment);
+    }
+
+    @Binds ConfigLoader configLoader(SpringbootConfigLoader impl);
+}
+
+@Component(modules = { ... unchanged ... })
+public interface RestconfNetconfFactory extends AutoCloseableComponent {
+    NettyEndpoint nettyEndpoint();
+    NetconfTopologyImpl netconfTopologyImpl();
+    SpringbootConfigLoader configLoader();
+
+    @Component.Factory
+    interface Factory {
+        RestconfNetconfFactory create(@BindsInstance LaunchArguments args);
+    }
+}
+
+public final class Main {
+    public static void main(final String[] args) {
+        final var factory = DaggerRestconfNetconfFactory.factory().create(LaunchArguments.of(args));
+        Runtime.getRuntime().addShutdownHook(new Thread(factory::close));
+        factory.nettyEndpoint();
+        factory.netconfTopologyImpl();
+        factory.configLoader().verifyAndReport();
+    }
+}
+----
+
+A static `main(String[])` also removes the `--enable-preview` requirement documented in the README
+(instance main methods were a preview feature before JDK 25). Test components (`MdsalDomBrokerTestFactory`,
+`RestconfNettyEndpointTest`) switch from `create()` to `factory().create(LaunchArguments.none())`.
+
+=== Precedence (highest wins)
+
+This is Spring Boot's documented order, restricted to the sources we enable, plus the paths of our container
+contract:
+
+[cols="1,3,3"]
+|===
+| # | Source | Kubernetes mechanism
+
+| 1 | Command-line `--odl.netconf...=value` | container `args:`
+| 2 | Java system properties `-Dodl.netconf...=value` | `JAVA_TOOL_OPTIONS` env
+| 3 | OS environment, relaxed names (`ODL_NETCONF_PROTOTYPE_...`) | `env:`, `envFrom:` (ConfigMap/Secret), Downward API
+| 4 | Config trees from `spring.config.import=configtree:...` | Secret volume at `/etc/odl/secrets/`
+| 5 | `application-{profile}.yaml` in the additional locations, later location wins | ConfigMap / Secret volume
+| 6 | `application.yaml` in the additional locations, later location wins | ConfigMap `/etc/odl/config/`, then Secret `/etc/odl/config-secret/`
+| 7 | `./config/application*.yaml`, `./application*.yaml` (CWD) | standalone use (R6)
+| 8 | `classpath:application*.yaml` (shipped in the JAR) | image defaults
+| 9 | `@DefaultValue` on the record components | code defaults
+|===
+
+Profile-specific files override non-profile files across *all* locations (Spring Boot rule).
+`SPRING_PROFILES_ACTIVE` selects the profiles, for example `k8s` or `lab`.
+
+Verified results: env beats YAML (port 9999 over 8182). A config tree supplies a password absent from the
+YAML. `SPRING_PROFILES_ACTIVE=k8s` makes `application-k8s.yaml` override `application.yaml`. A config tree
+with the real kubelet layout (`..data` symlink and timestamped directory) yields only the real keys. A
+non-`optional:` missing location fails with `ConfigDataResourceNotFoundException` (R5).
+
+=== Property naming and mapping rules
+
+The canonical form is kebab-case, as in the YAML: `odl.netconf.prototype.rfc8040-configuration.bind-port`.
+
+[cols="1,3"]
+|===
+| Channel | Rule and example
+
+| YAML / properties
+| `odl.netconf.prototype.rfc8040-configuration.bind-port: 8182`
+
+| Env var
+| Upper-case, `.` becomes `_`, `-` is *removed*, list index `[n]` becomes `\_n_`. +
+  `ODL_NETCONF_PROTOTYPE_RFC8040CONFIGURATION_BINDPORT=8182` +
+  `ODL_NETCONF_PROTOTYPE_AAACERTSERVICECONFIG_CTLKEYSTORE_CIPHERSUITES_0_=TLS_AES_256_GCM_SHA384`
+
+| Config tree file
+| The file name is the property name. Kubernetes Secret keys allow `[-._a-zA-Z0-9]`, so use the flat dotted
+  form: +
+  `odl.netconf.prototype.aaa-cert-service-config.ctl-keystore.store-password`
+
+| CLI
+| `--odl.netconf.prototype.rfc8040-configuration.bind-port=8182`
+|===
+
+*Limitation: map keys with special characters.* The Shiro `main` and `urls` maps use keys such as
+`textRealm.userDefinitions` and `/**/v1/**`. These keys can't be expressed as env vars, and they aren't valid
+Secret key names. They must come from YAML: the ConfigMap for `urls` and the non-secret `main` entries, and
+the Secret-mounted `/etc/odl/config-secret/application.yaml` for `textRealm.userDefinitions`. Bracket
+notation (`main[textRealm.userDefinitions]`) does work in a config tree, but only if a Secret volume
+`items[].path` maps the key to that file name. That is supported but discouraged, because it's hard to read.
+
+A generated reference table (property, type, default, env-var name) is produced from
+`META-INF/spring-configuration-metadata.json`. `spring-boot-configuration-processor` is already configured as
+an annotation processor in the pom.
+
+=== Secrets
+
+* *Scalars* (keystore passwords, future device credentials): a Secret mounted at `/etc/odl/secrets/` with
+  flat dotted key names, consumed through `configtree:`. This works unchanged with External Secrets Operator
+  and the Secrets Store CSI driver, because both produce one file per key.
+* *Structured* values (Shiro user definitions): a Secret with one key, `application.yaml`, mounted at
+  `/etc/odl/config-secret/`. That location is listed *after* the ConfigMap location, so its values override.
+* Secrets via env vars (`secretKeyRef`) also work, but are discouraged: env vars leak through
+  `/proc/<pid>/environ`, crash dumps and `kubectl describe`.
+* The shipped `application.yaml` keeps `admin=admin` only as an image default. The Kubernetes overlay always
+  supplies its own value. LLD 2 (SEC-4.3) moves the default credentials into a `dev` profile, so that an
+  image started without the Secret fails the required-value check.
+
+=== Validation and the effective-configuration report (R5, R8)
+
+`verifyAndReport()` runs once, after the graph is built:
+
+. *Unknown sections*: enumerate all property names under `odl.netconf.prototype.` from every
+  `IterableConfigurationPropertySource`. Fail if the third segment isn't in `boundPrefixes`. This catches
+  section-level typos, such as `rfc8040-configration`. Typos *inside* a section are already caught at bind
+  time by `NoUnboundElementsBindHandler`.
+. *Required values*: `shiro-configuration.main` and `shiro-configuration.urls` must be non-empty.
+. *Report*: at INFO, one line per bound leaf property, in the form
+  `odl.netconf.prototype.rfc8040-configuration.bind-port = 8182  [System Environment Property "ODL_NETCONF_..."]`.
+  The origin comes from `ConfigurationProperty.getOrigin()`. A value is redacted (`******`) when the last
+  key segment matches `(?i).*(password|secret|token|credential|key|userdefinitions).*`, or when it comes from
+  a config tree or from `/etc/odl/config-secret/`.
+. Failure: log the `BindException` or validation message and exit with status 1 *before* the Netty
+  endpoint binds. Kubernetes then shows `CrashLoopBackOff` with a readable reason in
+  `kubectl logs --previous`.
+
+Strict mode can be switched off with `odl.config.fail-on-unknown-properties=false`, as an escape hatch.
+
+*Kubernetes gotcha:* the kubelet injects Docker-link env vars (`<SVC>_PORT=tcp://...`,
+`<SVC>_SERVICE_HOST`) for every Service in the namespace. A Service named `odl-netconf-prototype-...` would
+create `ODL_NETCONF_PROTOTYPE_*` vars, which strict mode would reject. The Deployment therefore sets
+`enableServiceLinks: false`. That is good practice anyway.
+
+=== Change and reload semantics
+
+Configuration is read once. The Dagger singletons (Netty bind address and port, datastore executors, Shiro
+INI) can't be re-initialised in place. The contract is therefore *immutable configuration per pod*:
+
+* Kustomize: `configMapGenerator` / `secretGenerator` (hash-suffixed names). Any change produces a new pod
+  template, which triggers a rollout.
+* Helm (follow-up): a `checksum/config` pod annotation.
+* Never use `subPath` mounts for config, because they don't update and they shadow image files. Mount
+  directories instead.
+* Hot reload (watching `..data`) is explicitly a non-goal. It may come back later for a small whitelist of
+  safe-to-change properties, such as log levels.
+
+Because this deployment is transient (in-memory datastore), every restart loses the mounted-device state.
+The rollout strategy (`Recreate` or `RollingUpdate` with `maxSurge: 0`) is an open question in the HLD.
+
+=== Container image contract
+
+This LLD relies on the following items of the consolidated image contract in the HLD: the JAR path and
+exec-form entry point, `WORKDIR /opt/odl/work`, and the two configuration env defaults:
+
+* `SPRING_CONFIG_ADDITIONAL_LOCATION=optional:file:/etc/odl/config/,optional:file:/etc/odl/config-secret/`
+* `SPRING_CONFIG_IMPORT=optional:configtree:/etc/odl/secrets/`
+
+All locations are `optional:`, so the same image runs under `docker run` with no mounts and gets the
+classpath defaults. A deployment that *requires* its ConfigMap overrides the env var with a location without
+`optional:`, which makes a missing mount fail fast.
+
+=== Kubernetes manifests (reference)
+
+These live in `usecase/netconf-topology-1node-transient/k8s/` as a Kustomize base. The excerpts below show
+only the configuration parts; the HLD has the consolidated Deployment.
+
+[source,yaml]
+----
+# kustomization.yaml
+resources: [deployment.yaml, service.yaml]
+configMapGenerator:
+  - name: odl-config
+    files: [config/application.yaml]          # deltas only
+secretGenerator:
+  - name: odl-config-secret
+    files: [application.yaml=secret/shiro.yaml]
+  - name: odl-secrets
+    files:
+      - odl.netconf.prototype.aaa-cert-service-config.ctl-keystore.store-password=secret/ctl-store-password
+      - odl.netconf.prototype.aaa-cert-service-config.trust-keystore.store-password=secret/trust-store-password
+----
+
+[source,yaml]
+----
+# deployment.yaml (excerpt)
+spec:
+  replicas: 1
+  template:
+    spec:
+      enableServiceLinks: false
+      securityContext: { runAsNonRoot: true, runAsUser: 65532, fsGroup: 65532 }
+      containers:
+        - name: netconf
+          image: <registry>/netconf-topology-1node-transient:<tag>
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              value: k8s
+            - name: SPRING_CONFIG_ADDITIONAL_LOCATION        # no "optional:" -> required ConfigMap
+              value: file:/etc/odl/config/,optional:file:/etc/odl/config-secret/
+            - name: ODL_NETCONF_PROTOTYPE_RFC8040CONFIGURATION_BINDPORT
+              value: "8182"
+            - name: POD_NAME                                 # usable as ${POD_NAME} in YAML
+              valueFrom: { fieldRef: { fieldPath: metadata.name } }
+          ports: [{ name: restconf, containerPort: 8182 }]
+          securityContext: { readOnlyRootFilesystem: true, allowPrivilegeEscalation: false }
+          volumeMounts:
+            - { name: config,        mountPath: /etc/odl/config,        readOnly: true }
+            - { name: config-secret, mountPath: /etc/odl/config-secret, readOnly: true }
+            - { name: secrets,       mountPath: /etc/odl/secrets,       readOnly: true }
+            - { name: work,          mountPath: /opt/odl/work }
+      volumes:
+        - { name: config,        configMap: { name: odl-config } }
+        - { name: config-secret, secret:    { secretName: odl-config-secret, defaultMode: 0400 } }
+        - { name: secrets,       secret:    { secretName: odl-secrets,       defaultMode: 0400 } }
+        - { name: work,          emptyDir: {} }
+----
+
+=== Logging
+
+Logging configuration (`logging.level.*`, structured output) is covered by LLD 3, which initialises Spring
+Boot's `LoggingSystem` from the environment built here (`LoggingBootstrap`, OBS-1).
+
+== Compatibility and migration
+
+* Standalone: `./application.yaml` and `./config/application.yaml` are still picked up (Spring default
+  locations). Now they are *merged* over the JAR copy instead of replacing it. A file that held a full copy of
+  the defaults behaves the same.
+* Env vars and `-D` properties now *override* the YAML (F1). This is the intended fix. Anyone relying on the
+  old inverted order would have needed a stray env var that matched an ODL key, which is unlikely.
+* A missing section now yields defaults instead of throwing. Shiro is guarded explicitly.
+* Unknown keys now fail startup by default (an escape hatch exists).
+* `ConfigLoader.getConfig(Class, String, Path)` is removed. It is internal to this module, and all 7 callers
+  are updated in the same change.
+
+== Test plan
+
+[cols="1,4"]
+|===
+| Level | Cases
+
+| Unit (`OdlEnvironmentFactoryTest`, using the fake env/sysprops seam and `@TempDir`)
+a|
+* env var overrides YAML (the F1 regression test); sysprop overrides env; CLI arg overrides sysprop
+* additional-location directory merged over the classpath file; the later location wins
+* `configtree:` with a simulated kubelet layout (`..data` symlink) yields only the real keys
+* profile file overrides the base file
+* `${POD_NAME}` placeholder resolved from env
+* missing non-optional location throws `ConfigDataResourceNotFoundException`; missing `optional:` doesn't
+
+| Unit (`SpringbootConfigLoaderTest`, existing; adapted)
+a|
+* existing YAML and `.properties` cases, now loaded through `--spring.config.location=classpath:/config.yaml`
+* `getConfig(Class)` derives the prefix from the annotation; a non-annotated class is rejected
+* unknown key inside a section fails; unknown section fails in `verifyAndReport()`; strict mode off tolerates both
+* the report redacts sensitive keys and config-tree values
+
+| Component (existing `RestconfNettyEndpointTest`, `MdsalDomBrokerTest`)
+| Pass unchanged apart from the factory call. Add one case that starts with `--odl...bind-port=<free port>`
+  and asserts the endpoint listens there.
+
+| Packaging
+| Assert that the `-executable.jar` contains `META-INF/spring.factories` with the `ConfigDataLocationResolver`
+  entries. The assembly unpacks every dependency into one JAR. Today only `spring-boot` ships that file, but a
+  future dependency that also ships one would silently break ConfigData (merge risk).
+
+| Cluster smoke (optional, script under `k8s/test/`, not part of the Maven build)
+| `kind` cluster: apply the overlay, wait for `Ready`, check that `kubectl logs` shows the env-var origin for
+  `bind-port`, `curl` RESTCONF with the Secret-supplied credentials, edit the ConfigMap, and assert that a
+  rollout happens.
+|===
+
+== Implementation plan
+
+The work is split into reviewable changes. Each one builds and passes tests on its own.
+
+[cols="1,4,3,1"]
+|===
+| # | Work item | Files | Size
+
+4+| *CFG-1: adopt the Spring Boot ConfigData environment (fixes F1, F2, F3, F5, F7)*
+| CFG-1.1 | Add `LaunchArguments` and `OdlEnvironmentFactory` | `springboot/config/` | S
+| CFG-1.2 | Refactor `ConfigLoader` and `SpringbootConfigLoader` (constructor-injected environment, `Binder.get`, `bindOrCreate`, annotation-derived prefix) | `springboot/config/` | S
+| CFG-1.3 | `SpringbootConfigLoaderModule` provides the environment and loader; `RestconfNetconfFactory` gets a `@Component.Factory` | `SpringbootConfigLoaderModule`, `RestconfNetconfFactory` | S
+| CFG-1.4 | Static `main(String[])`, shutdown hook on the factory | `Main` | XS
+| CFG-1.5 | Update the 7 call sites; delete `Path` imports and prefix literals | 5 modules | XS
+| CFG-1.6 | Tests: new `OdlEnvironmentFactoryTest`; adapt `SpringbootConfigLoaderTest`, the test components and `RestconfNettyEndpointTest` | `src/test` | M
+| CFG-1.7 | README: config locations, precedence, env-var naming; drop `--enable-preview` | `README.adoc` | XS
+
+4+| *CFG-2: fail-fast and diagnostics (R5, R8)*
+| CFG-2.1 | `NoUnboundElementsBindHandler`, `odl.config.fail-on-unknown-properties` | `SpringbootConfigLoader` | S
+| CFG-2.2 | `verifyAndReport()`: unknown sections, Shiro required values, origin report with redaction | `SpringbootConfigLoader`, `Main` | M
+| CFG-2.3 | Exit code 1 with a clear message on configuration errors, before the endpoint binds | `Main` | XS
+| CFG-2.4 | Packaging test for `META-INF/spring.factories` in the executable JAR | `src/test` or `maven-invoker`/`verify`-phase check | S
+
+4+| *CFG-3: Kubernetes reference deployment (R1, R3, R4)*
+| CFG-3.1 | Kustomize base: Deployment, Service, generators, example deltas and secrets | `usecase/netconf-topology-1node-transient/k8s/` | S
+| CFG-3.2 | Image: `Dockerfile` (or Jib config) implementing the HLD image contract | module root | S
+| CFG-3.3 | Generated property reference (env-var names) from `spring-configuration-metadata.json` | `k8s/README` or the docs build | S
+| CFG-3.4 | Optional `kind` smoke script | `k8s/test/` | M
+|===
+
+Suggested order: CFG-1, then CFG-2, then CFG-3. CFG-3 can start in parallel against the HLD contract.
+CFG-1 is the only change that alters runtime behaviour. Its main risk is the precedence change, and the
+regression test in CFG-1.6 covers it. The former optional logging item moved to LLD 3 (OBS-1).
+
+== Open questions
+
+. *Property namespace*: `odl.netconf.prototype.*` ends up in env-var names
+  (`ODL_NETCONF_PROTOTYPE_...`). If the prototype graduates, renaming the namespace later breaks every
+  overlay. Should we settle on the final prefix now?
+
+The cross-cutting questions raised while writing this LLD (rollout strategy for a transient node, writable
+paths for `aaa-cert`, Helm versus Kustomize) are tracked in the HLD. The default-credentials question is
+answered in LLD 2 (SEC-4.3).
+
+== Appendix: verification harness
+
+The findings and the "verified" claims above come from a standalone harness run against
+`spring-boot-4.1.2.jar`, `spring-core/-context/-beans/-expression-7.0.10.jar` and `snakeyaml-2.7.jar`, with no
+`ApplicationContext`. Observed results:
+
+----
+CURRENT    rfc=Rfc[bindPort=8182, ...]          # env BINDPORT=9999 ignored          (F1)
+CURRENT    apiRootPath=${ROOT_FROM_ENV}        # placeholder not resolved           (F2)
+CONFIGDATA sources=[configurationProperties, systemProperties, systemEnvironment,
+                    Config tree './ct2', Config tree './secrets', Config resource 'file [cm/application.yaml]']
+CONFIGDATA rfc=Rfc[bindPort=9999, ...]          # env wins
+CONFIGDATA aaa=...storePassword=s3cr3t...       # nested + flat config trees
+CONFIGDATA rfc=...apiRootPath=rc-k8s            # SPRING_PROFILES_ACTIVE=k8s
+CONFIGDATA shiro={textRealm.userDefinitions=admin=Pa55,admin}   # bracketed key via config tree
+CONFIGDATA aaa=...storePassword=from-k8s-layout # kubelet ..data symlink layout
+ConfigDataResourceNotFoundException ... 'configtree:./nope/' cannot be found   # fail fast
+----

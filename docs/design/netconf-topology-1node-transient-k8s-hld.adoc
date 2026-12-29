@@ -1,0 +1,617 @@
+= HLD: Kubernetes deployment of netconf-topology-1node-transient
+:toc: macro
+:toclevels: 2
+:sectnums:
+
+[cols="1,3"]
+|===
+| Document | High-level design. The low-level designs are listed in the document map.
+| Status | Draft, for review
+| Scope | Running the `usecase/netconf-topology-1node-transient` executable JAR as a Kubernetes workload
+| Goal | A deployment that a Kubernetes platform team can operate with the tools and conventions they already
+         use, with no ODL-specific operational machinery
+| Out of scope | Clustering and multiple replicas, a Helm chart, the image build pipeline, hot reload of
+                 configuration, distributed tracing
+|===
+
+toc::[]
+
+== Document map
+
+[cols="1,3,2"]
+|===
+| Document | Content | Implementation IDs
+
+| This HLD
+| Objectives, principles, architecture, the key decisions with their alternatives, the cross-cutting contracts
+  (image, filesystem, ports, security model), deployment view, roadmap, risks and open questions
+| –
+
+| link:netconf-topology-1node-transient-k8s-lld-1-configuration.adoc[LLD 1: configuration]
+| `OdlEnvironmentFactory`, `SpringbootConfigLoader`, Dagger wiring, precedence and naming rules, validation and
+  the effective-configuration report
+| CFG-1 to CFG-3
+
+| link:netconf-topology-1node-transient-k8s-lld-2-secrets.adoc[LLD 2: secrets]
+| `SecretDirectory`, `DirectoryPlaintextStorage`, the `login-pw-plaintext-storage` YANG case,
+  `NetconfNodeHandler` changes, `DirectoryNetconfKeystoreService`, RESTCONF TLS
+| SEC-1 to SEC-6
+
+| link:netconf-topology-1node-transient-k8s-lld-3-observability.adoc[LLD 3: observability]
+| `LoggingBootstrap`, `TelemetryModule` and the metric catalogue, JMX rules, health endpoints, the JFR
+  recording, listener SPIs
+| OBS-1 to OBS-6
+|===
+
+The LLDs contain the verified current-state findings, the detailed requirements, the code-level design, the
+test plans and the work-item tables. This document doesn't repeat them.
+
+== Objectives
+
+[cols="1,2,3"]
+|===
+| # | Objective | Outcome
+
+| 1
+| *Configuration*: Kubernetes-side control over the Spring Boot configuration properties
+| Every property can be set from a ConfigMap, a Secret, an env var or container `args`, with Spring Boot's
+  documented precedence. Mistakes fail the pod at startup with a readable reason.
+
+| 2
+| *Secrets*: all secret-keeping moves to Kubernetes
+| ODL stores no secret, encrypts nothing at rest and holds no mutable secret state. Device credentials,
+  including those used by `netconf-topology` when it creates `netconf-client` instances, come from Kubernetes
+  through a read-only `PlaintextStorage`.
+
+| 3
+| *Observability*: logs, metrics, JMX, Codahale and JFR
+| Logs on stdout in a structured format, metrics through OpenTelemetry, health probes, JMX on demand, and a
+  continuous JFR recording by default. Routing to backends is the cluster's job.
+|===
+
+== Context
+
+The prototype is a single-node, transient ODL: a Dagger component (`RestconfNetconfFactory`) that wires the
+MD-SAL in-memory datastore, `netconf-topology`, the RESTCONF server on Netty, and AAA with Shiro. It isn't a
+`SpringApplication`; it uses only Spring Boot's `Binder` and YAML loader to bind `@ConfigurationProperties`
+records. It is shipped as one fat executable JAR.
+
+"Transient" matters for every objective. The datastore is in memory, so a pod restart loses all mounted
+devices, and the pod has no state worth backing up. That makes the pod a good fit for an immutable,
+replace-on-change model, but it also means a restart has a cost: every device reconnects.
+
+The starting point, in short (the LLDs list the verified findings):
+
+* configuration is one `application.yaml` read by hand; env vars can't override it (LLD 1, F1 to F7),
+* secrets live in the datastore, in `PlaintextLocalFileStorage` files and in JKS keystores; in the prototype a
+  device password can be read back over RESTCONF (LLD 2, S1 to S7),
+* there is no logging configuration, no ODL MBean is registered, JFR's default settings leak env vars, and
+  there is no health endpoint (LLD 3, O1 to O6).
+
+== Design principles
+
+P1. Reuse solved problems:: Each objective maps to a mechanism that already exists and is documented
+    elsewhere: Spring Boot externalized configuration, Kubernetes Secrets and their volume semantics, Spring
+    Boot's `LoggingSystem`, OpenTelemetry, JFR. ODL adds wiring, not frameworks. Operators can use the
+    upstream documentation as-is.
+P2. Immutable pod:: Configuration and the code that reads it are fixed for the lifetime of a pod. A change is a
+    rollout. The only exception is secret rotation for device credentials, which works without a restart.
+P3. Files are the interface:: Everything Kubernetes gives the pod arrives as mounted files or env vars. The pod
+    never calls the Kubernetes API or etcd, needs no RBAC permissions and doesn't mount a ServiceAccount token.
+P4. Read-only root filesystem:: ODL writes only to one `emptyDir` (`/opt/odl/work`). It writes no secrets
+    anywhere.
+P5. The cluster routes, ODL emits:: ODL writes logs to stdout and offers metrics over a standard protocol.
+    Where they go is configured in the cluster, not in the image.
+P6. Upstream stays neutral:: Generic ODL modules (`netconf-topology`, `netconf-client-mdsal`,
+    `restconf-server`, `keystore`) gain only small, Kubernetes-agnostic and telemetry-library-free
+    extensions: optional references, a new YANG case, listener SPIs. Everything specific to Kubernetes or
+    OpenTelemetry lives in the use-case module. Karaf deployments keep working unchanged.
+P7. Fail fast, fail closed:: A malformed configuration, an unknown property, a missing required mount or an
+    unreadable TLS key stops startup. The exception is a device credential that hasn't propagated yet: it is
+    retried, because Secret propagation is eventually consistent.
+P8. Works standalone:: The same JAR and image run with `java -jar` or `docker run` and no mounts, using the
+    defaults shipped in the JAR. Kubernetes overlays only add deltas.
+
+== Architecture overview
+
+----
+ Cluster                                                     Pod (single replica, readOnlyRootFilesystem)
+ ───────                                                     ─────────────────────────────────────────────
+ ConfigMap odl-config ───────────────── /etc/odl/config/ ──┐
+ Secret odl-config-secret ────────── /etc/odl/config-secret/┤    OdlEnvironmentFactory (Spring ConfigData)
+ Secret odl-secrets (config tree) ───── /etc/odl/secrets/ ──┤ ──► ConfigurableEnvironment ──► ConfigLoader
+ Deployment env / args ─────────────────────────────────────┘            │                   (all modules)
+                                                                         └─► LoggingBootstrap (stdout)
+ Secret device-credentials ───── /etc/odl/device-credentials/ ──► SecretDirectory ──► DirectoryPlaintextStorage
+ Secrets ssh-auth / tls, CA ──── /etc/odl/netconf-keystore/ ───► SecretDirectory ──► DirectoryNetconfKeystoreService
+   (ESO, CSI driver or plain Secrets)                                        │
+ cert-manager Certificate ────── /etc/odl/tls/ ───► RESTCONF TLS             ▼
+                                                          netconf-topology ──► netconf-client ──► devices
+ Service ──────────────────────────────── :8182 RESTCONF (Shiro)
+ kubelet probes ───────────────────────── :8081 /startupz /readyz /livez (no auth, not in the Service)
+ OTel Collector ◄──── OTLP push ───────── TelemetryModule (OTel SDK: runtime, JMX bridge, odl.* metrics)
+ Prometheus (alternative) ── scrape ───── :9464 /metrics
+ Log agent DaemonSet ◄── tails ────────── stdout (ECS JSON)
+ kubectl exec / cp / port-forward ─────── jcmd: JFR.dump, ManagementAgent.start   /opt/odl/work (emptyDir)
+----
+
+== Key decisions
+
+Each decision lists the alternatives that were assessed. The LLDs specify how the chosen option is built.
+
+=== D1: configuration engine (objective 1)
+
+*Decision:* build one `ConfigurableEnvironment` per process at startup with Spring Boot's ConfigData API,
+standalone (`ConfigDataEnvironmentPostProcessor.applyTo`), and bind every module from it through the Dagger
+graph.
+
+[cols="2,4,1"]
+|===
+| Alternative | Assessment | Verdict
+
+| A. Spring Boot ConfigData, standalone
+| Full Spring Boot externalized-config semantics: locations, imports, `configtree:`, profiles, relaxed env
+  binding, placeholders, origin tracking. Needs no `ApplicationContext` or bean container, and pulls in no new
+  dependencies (it ships in `spring-boot.jar`, which is already on the classpath). Verified working in
+  isolation.
+| *Chosen*
+
+| B. Turn `Main` into a `SpringApplication` (`WebApplicationType.NONE`)
+| Same config engine plus `logging.*` handling for free, but it starts an `ApplicationContext` next to
+  Dagger: two DI containers, extra startup cost, and Spring auto-configuration surprises. That runs against
+  the point of the Dagger prototype.
+| Rejected
+
+| C. Spring Cloud Kubernetes Config
+| Reads ConfigMaps and Secrets through the K8s API, with reload. Needs an `ApplicationContext`, RBAC for
+  `get/watch configmaps,secrets`, and a K8s client. Its refresh-scope reload doesn't apply to Dagger
+  singletons.
+| Rejected (P3)
+
+| D. Hand-rolled layering in `SpringbootConfigLoader`
+| Re-implements, badly, what A does: location ordering, profile files, config trees, `optional:`.
+| Rejected (P1)
+
+| E. Entrypoint templating (`envsubst` or similar)
+| Needs a shell in the image, offers no typing or validation, mangles secrets into files, and has no
+  precedence model.
+| Rejected
+|===
+
+=== D2: configuration delivery and change policy (objective 1)
+
+*Decision:*
+
+* structured, non-secret configuration comes from a ConfigMap mounted as a directory; the image ships complete
+  defaults and the ConfigMap carries only deltas,
+* secret scalars come from a Secret mounted as a config tree (one file per property), and secret structured
+  values (Shiro users) from a Secret holding an `application.yaml`,
+* env vars are for per-Deployment overrides and Downward API values; container `args` are an emergency
+  override,
+* configuration is immutable per pod: Kustomize generators produce hash-suffixed ConfigMap and Secret names,
+  so any change rolls the pod,
+* unknown properties fail startup (with an escape hatch), and the effective configuration is logged once with
+  its origins and with secrets redacted.
+
+Hot reload is rejected for now: the Dagger singletons (Netty bind address, datastore executors, Shiro INI)
+can't be re-initialised in place, and the transient datastore makes a partial reload hard to reason about.
+
+=== D3: secret delivery (objective 2)
+
+*Decision:* every secret reaches the pod as files in a mounted volume. ODL reads them with one shared,
+read-only directory reader that understands the kubelet's atomic-update layout and reloads on change.
+
+The user story suggested "probably etcd somehow?". Kubernetes Secrets already are etcd: the API server stores
+them there and, with an `EncryptionConfiguration`, encrypts them first. The supported way for a workload to
+use them is *Secret object → kubelet → tmpfs volume → files in the pod*. The same file interface also covers
+external managers: the Secrets Store CSI Driver mounts them directly (no Secret object, no etcd copy), the
+External Secrets Operator syncs them into Secrets, and the Vault Agent injector writes them into a shared
+volume. One implementation in ODL serves all of them.
+
+[cols="2,4,1"]
+|===
+| Alternative | Assessment | Verdict
+
+| A. Mounted files (`DirectoryPlaintextStorage`)
+| No RBAC and no client library. Covers Secrets, CSI, ESO and Vault Agent with one implementation, and is
+  testable with a temp directory. Updates propagate within about a minute. Adding a *new Secret object* means
+  changing the pod spec; adding *keys to an existing Secret* doesn't.
+| *Chosen*
+
+| B. Kubernetes API watch (Secrets selected by label)
+| Immediate updates, and new Secret objects need no pod-spec change. But the pod needs `list/watch secrets`,
+  which RBAC can't restrict by label, so the pod could read every Secret in the namespace. It also adds a
+  heavy client and API-server load. It would still fit behind the same `PlaintextStorage` interface.
+| Deferred (SEC-6)
+
+| C. Direct etcd, or a dedicated etcd
+| etcd is the control plane's private store: managed clusters don't expose it, and access bypasses RBAC,
+  admission and audit. With encryption at rest, ODL would read ciphertext. A *separate* etcd brings back the
+  mutable state, backups and encryption we want to remove.
+| Rejected
+
+| D. Keep `PlaintextLocalFileStorage` on a persistent volume, master key from a Secret
+| ODL still owns the encryption format, the mutation path and the backups, and a transient deployment gains a
+  persistent volume.
+| Rejected for Kubernetes (stays for Karaf)
+
+| E. Env vars per device
+| Doesn't scale, never updates, and leaks through `/proc` and `kubectl describe`.
+| Rejected
+|===
+
+=== D4: device credential model (objective 2)
+
+*Decision:* nodes hold *references*, never values.
+
+* A new `credentials` case, `login-pw-plaintext-storage`, carries a `credential-id`. The password is the
+  storage key `<credential-id>.password`, the username is the node leaf or `<credential-id>.username`.
+* `key-auth` stays as it is, but its keys come from a directory-backed `NetconfKeystoreService` (SSH keys,
+  TLS client identities, trust anchors), laid out with the standard Kubernetes Secret type key names so that
+  `kubectl create secret ssh-auth|tls` and cert-manager output can be projected without renaming.
+* Credentials are resolved on *every* connection attempt, so a rotated Secret takes effect at the next
+  reconnect. A credential that is missing is retried with the normal backoff, not treated as a terminal
+  failure.
+* In the prototype, a policy gate rejects `login-pw` and `login-pw-unencrypted`, so no password can be written
+  into the datastore and read back over RESTCONF.
+
+=== D5: encryption at rest (objective 2)
+
+*Decision:* encryption at rest is a *platform* responsibility. The cluster encrypts Secrets in etcd (ideally
+with the KMS v2 provider), or holds no copy at all when the CSI driver is used. Secret volumes are tmpfs, so
+node disks never hold them. ODL keeps the identity `AAAEncryptionService` (`NoEncryptionServiceModule`):
+with D4's policy gate nothing that needs encrypting reaches the datastore, so identity is correct rather than
+insecure.
+
+=== D6: logs (objective 3)
+
+*Decision:* stdout only, one JSON object per line (ECS by default) in Kubernetes, plain text standalone.
+Spring Boot's `LoggingSystem` is driven standalone from the D1 environment, so `LOGGING_LEVEL_*` and
+`LOGGING_STRUCTURED_FORMAT_CONSOLE` work as Spring Boot documents them. A node-level agent (Fluent Bit,
+Vector, or the OTel Collector `filelog` receiver) ships the logs.
+
+Rejected: file appenders (the root filesystem is read-only and the kubelet already rotates container logs),
+and network appenders by default (they lose logs during backend outages and put backpressure on application
+threads). The OTel logback appender remains an opt-in for clusters without a node agent.
+
+=== D7: metrics, JMX and Codahale (objective 3)
+
+*Decision:* an OpenTelemetry SDK embedded and wired by Dagger, configured only through `OTEL_*` env vars.
+OTLP push to an in-cluster collector by default, a Prometheus endpoint as an alternative, nothing at all
+standalone. Sources: JVM runtime metrics (partly JFR-backed), a JMX bridge for the existing ODL MXBeans, and
+a small set of new `odl.*` metrics whose cardinality doesn't grow with the number of devices.
+
+JMX stays the in-process contract for ODL's existing statistics, with the same MBeans as Karaf. There is no
+remote JMX port; people attach on demand with `jcmd ManagementAgent.start` and `kubectl port-forward`, so
+access is governed by RBAC on `pods/exec` and `pods/portforward`. Codahale gets no new usage: its only
+consumer is the clustered datastore, which the prototype doesn't use, and it already reports through JMX, so
+the bridge covers it if it ever becomes active.
+
+[cols="2,4,1"]
+|===
+| Alternative | Assessment | Verdict
+
+| A. Embedded OTel SDK (autoconfigure), wired by Dagger
+| Explicit and testable, with no bytecode instrumentation. Pushes OTLP or exposes Prometheus. Provides a JMX
+  bridge and JVM metrics that use JFR streaming. A few MB, no agent.
+| *Chosen*
+
+| B. OTel Java agent (baked in, or injected by the OTel Operator)
+| Zero code, but it auto-instruments everything, Netty included: unpredictable spans and metrics, startup
+  cost, and instrumentation that changes with each agent upgrade.
+| Opt-in only
+
+| C. Prometheus JMX Exporter agent
+| Zero code, the de-facto standard for JMX-heavy Java apps. Pull only, JMX only: no in-code metrics, no OTLP.
+| Fallback
+
+| D. Micrometer with a Prometheus registry
+| A good facade, but it has no generic JMX bridge, and it would be one more facade next to Codahale, JMX and
+  the yangtools trackers.
+| Rejected
+|===
+
+=== D8: JFR (objective 3)
+
+*Decision:* yes, on by default. A continuous, bounded recording (256 MiB or 6 h) with an ODL-specific `.jfc`
+derived from `default.jfc` that *doesn't record env vars or system properties*. The repository lives on the
+`emptyDir`, so the last recording survives a container restart and can be copied out after a crash.
+Recordings are dumped on demand with `jcmd` and aren't exported anywhere. Custom ODL events (connect, RPC,
+commit, secret reload) come in phase 2; they can carry node ids because JFR files aren't time series.
+
+=== D9: health (objective 3)
+
+*Decision:* a separate, unauthenticated management port (8081) with `/startupz`, `/readyz` and `/livez`, off
+the RESTCONF port and away from Shiro, and not exposed through the Service. Device connectivity is never part
+of liveness or readiness: a bad device must not restart the pod or take it out of the Service.
+
+=== D10: tracing (objective 3)
+
+*Decision:* deferred. The valuable trace (RESTCONF request → MD-SAL → NETCONF RPC → device) crosses several
+asynchronous hops and needs deliberate context propagation. The phase 2 listener SPIs are shaped to carry
+spans later. Until then, JFR events and a request id in the MDC cover "why was this request slow".
+
+== Cross-cutting contracts
+
+=== Container image
+
+[cols="2,3,1"]
+|===
+| Item | Value | From
+
+| JAR | `/opt/odl/netconf-topology-1node-transient.jar` (the existing `-executable` assembly) | LLD 1
+| Entry point | `["java", "-jar", "/opt/odl/netconf-topology-1node-transient.jar"]`, exec form, so PID 1 gets SIGTERM and the shutdown hook closes the Dagger component | LLD 1
+| `WORKDIR` | `/opt/odl/work`, the only writable path (an `emptyDir`) | LLD 1
+| User | non-root, UID 65532 | LLD 1
+| `ENV SPRING_CONFIG_ADDITIONAL_LOCATION` | `optional:file:/etc/odl/config/,optional:file:/etc/odl/config-secret/` | LLD 1
+| `ENV SPRING_CONFIG_IMPORT` | `optional:configtree:/etc/odl/secrets/` | LLD 1
+| `ENV LOGGING_STRUCTURED_FORMAT_CONSOLE` | `ecs` | LLD 3
+| `ENV OTEL_METRICS_EXPORTER` | `none` (overlays switch it to `otlp` or `prometheus`) | LLD 3
+| `ENV JAVA_TOOL_OPTIONS` (JVM baseline) | `-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError -XX:-HeapDumpOnOutOfMemoryError` plus the JFR flags (`-XX:StartFlightRecording=...settings=/opt/odl/jfr/odl.jfc...`, `-XX:FlightRecorderOptions=repository=/opt/odl/work/jfr/repo,...`) | LLD 2, LLD 3
+| Image files | `/opt/odl/jfr/odl.jfc`, `/opt/odl/telemetry/jmx-rules.yaml` | LLD 3
+| Runtime modules | `jdk.jfr`, `jdk.jcmd`, `jdk.attach`, `jdk.management`, `jdk.management.jfr`, `jdk.httpserver` | LLD 3
+|===
+
+=== Filesystem layout
+
+[cols="2,2,2,1"]
+|===
+| Path | Source | Content | LLD
+
+| `/opt/odl/` | image (read-only) | JAR, `jfr/odl.jfc`, `telemetry/jmx-rules.yaml` | 1, 3
+| `/opt/odl/work/` | `emptyDir`, `sizeLimit: 1Gi` | JFR repository and dumps; any scratch files | 1, 3
+| `/etc/odl/config/` | ConfigMap `odl-config` | `application.yaml` deltas, optional profile files | 1
+| `/etc/odl/config-secret/` | Secret `odl-config-secret` | `application.yaml` with secret structured values (Shiro users) | 1
+| `/etc/odl/secrets/` | Secret `odl-secrets` | config tree: one file per secret scalar property | 1
+| `/etc/odl/device-credentials/` | Secret(s), projected or CSI | `<credential-id>.password`, `<credential-id>.username` | 2
+| `/etc/odl/netconf-keystore/` | projected volume | `ssh/<key-id>/ssh-privatekey`, `tls/<name>/tls.key\|tls.crt`, `trusted/<name>/ca.crt` | 2
+| `/etc/odl/tls/` | cert-manager Secret `restconf-tls` | RESTCONF server `tls.crt`, `tls.key` | 2
+|===
+
+All mounts are directories. `subPath` is never used, because `subPath` mounts don't receive updates and
+shadow image files.
+
+=== Ports
+
+[cols="1,2,3"]
+|===
+| Port | Purpose | Exposure
+
+| 8182 | RESTCONF (HTTP or HTTPS), Shiro authentication | Service
+| 8081 | management: health probes | pod IP only, kubelet
+| 9464 | Prometheus `/metrics`, only with the Prometheus exporter | pod IP only, `PodMonitor`
+|===
+
+=== Configuration precedence
+
+Highest wins. This is Spring Boot's documented order restricted to the sources we enable (LLD 1 has the full
+table and the env-var naming rules):
+
+. container `args` (`--key=value`),
+. Java system properties,
+. env vars, relaxed names (`ODL_NETCONF_PROTOTYPE_...`),
+. config trees (`/etc/odl/secrets/`),
+. profile-specific `application-{profile}.yaml` from all locations,
+. `application.yaml` from `/etc/odl/config/`, then `/etc/odl/config-secret/`,
+. `./config/` and `./` (standalone use),
+. the copy in the JAR,
+. `@DefaultValue` in code.
+
+=== Change and reload policy
+
+[cols="2,2,3"]
+|===
+| What changes | Effect | Mechanism
+
+| ConfigMap, configuration Secrets, env, args | pod rollout | hash-suffixed names from Kustomize generators
+| Device passwords and keys | next reconnect, no restart | `SecretDirectory` re-snapshot on the kubelet's `..data` swap; credentials resolved per attempt
+| RESTCONF TLS certificate | pod restart (phase 1); hot swap later if `transport-http` gains a hook | reloader controller, or a `SecretDirectory` listener that exits cleanly
+| Log levels | pod rollout; live changes through on-demand JMX | LLD 3 runbook
+| Image | pod rollout | Deployment
+|===
+
+=== Failure semantics
+
+* Startup fails (exit status 1, readable reason in `kubectl logs --previous`) on: malformed YAML, an unknown
+  property, a bind or validation error, empty Shiro configuration, a missing non-`optional:` mount, an
+  unreadable configured TLS key, or a failed initial read of a secret directory.
+* A missing device credential is retried with the node's normal backoff and `max-connection-attempts`.
+* A failed secret re-read keeps the previous snapshot and logs a warning; a metric counts reload failures.
+* A failed metrics export never affects the application; the SDK drops data.
+* Device failures never affect `/livez` or `/readyz`.
+
+=== Security model
+
+[cols="2,3,2"]
+|===
+| Where a secret could be | Protection | Owner
+
+| etcd and its backups | API-server encryption at rest (KMS v2), or no copy at all with the CSI driver | Platform
+| The Secret object | namespace RBAC for people, CI and GitOps; the pod's ServiceAccount has none and no token is mounted | Platform / app team
+| Node | Secret volumes are tmpfs; node root can read them (accepted, as for any workload) | Platform
+| Pod filesystem | read-only mounts, mode `0400`, non-root UID; ODL writes no secret | This design (LLD 2)
+| Process memory | in the heap for the process lifetime; no heap dumps to disk | This design (LLD 2)
+| Northbound API and datastore | references only; inline password types rejected by the policy gate | This design (LLD 2)
+| Configuration report and logs | key names only; values redacted; enforced by tests against log output | This design (LLD 1, LLD 3)
+| JFR recordings | env-var and system-property events disabled in `odl.jfc` | This design (LLD 3)
+| Metrics | no secret or node id in labels by default | This design (LLD 3)
+| Env vars and `-D` | no secrets there by convention: they appear in `kubectl describe`, `/proc` and JFR `JVMInformation` | Operators (documented)
+|===
+
+Pod hardening fields that follow from this: `automountServiceAccountToken: false`, `enableServiceLinks: false`
+(also needed because injected service-link env vars could collide with `ODL_NETCONF_PROTOTYPE_*` under strict
+property checking), `readOnlyRootFilesystem: true`, `runAsNonRoot: true`, `allowPrivilegeEscalation: false`.
+
+== Deployment view
+
+The reference deployment is a Kustomize base in `usecase/netconf-topology-1node-transient/k8s/`, with overlays
+for the variants:
+
+[cols="1,3"]
+|===
+| Path | Content
+
+| `k8s/` (base) | Deployment (1 replica), Service (8182), `configMapGenerator` / `secretGenerator`, projected keystore volume, probes, hardening
+| `k8s/overlays/eso/` | `ExternalSecret` resources (for example from Vault) in place of the generated Secrets
+| `k8s/overlays/csi/` | `SecretProviderClass` and CSI volumes in place of Secret volumes
+| `k8s/observability/` | OTel Collector values fragment, `PodMonitor` (Prometheus variant), `PrometheusRule` samples
+| `k8s/test/` | `kind` smoke script: configuration origins, Secret rotation, RBAC `can-i` checks, JFR survival
+|===
+
+Consolidated Deployment, abbreviated (each LLD shows the parts it owns in full):
+
+[source,yaml]
+----
+spec:
+  replicas: 1
+  template:
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext: { runAsNonRoot: true, runAsUser: 65532, fsGroup: 65532 }
+      containers:
+        - name: netconf
+          image: <registry>/netconf-topology-1node-transient:<tag>
+          env:
+            - { name: SPRING_PROFILES_ACTIVE, value: k8s }
+            - { name: POD_NAME,      valueFrom: { fieldRef: { fieldPath: metadata.name } } }
+            - { name: POD_NAMESPACE, valueFrom: { fieldRef: { fieldPath: metadata.namespace } } }
+            - { name: OTEL_METRICS_EXPORTER,       value: otlp }
+            - { name: OTEL_EXPORTER_OTLP_ENDPOINT, value: http://otel-collector.observability:4317 }
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: service.instance.id=$(POD_NAME),k8s.pod.name=$(POD_NAME),k8s.namespace.name=$(POD_NAMESPACE)
+          ports:
+            - { name: restconf,   containerPort: 8182 }
+            - { name: management, containerPort: 8081 }
+          startupProbe:   { httpGet: { path: /startupz, port: management }, periodSeconds: 5, failureThreshold: 60 }
+          readinessProbe: { httpGet: { path: /readyz,   port: management }, periodSeconds: 10 }
+          livenessProbe:  { httpGet: { path: /livez,    port: management }, periodSeconds: 20, failureThreshold: 3 }
+          securityContext: { readOnlyRootFilesystem: true, allowPrivilegeEscalation: false }
+          volumeMounts:
+            - { name: config,             mountPath: /etc/odl/config,             readOnly: true }
+            - { name: config-secret,      mountPath: /etc/odl/config-secret,      readOnly: true }
+            - { name: secrets,            mountPath: /etc/odl/secrets,            readOnly: true }
+            - { name: device-credentials, mountPath: /etc/odl/device-credentials, readOnly: true }
+            - { name: netconf-keystore,   mountPath: /etc/odl/netconf-keystore,   readOnly: true }
+            - { name: restconf-tls,       mountPath: /etc/odl/tls,                readOnly: true }
+            - { name: work,               mountPath: /opt/odl/work }
+      volumes:
+        - { name: config,             configMap: { name: odl-config } }
+        - { name: config-secret,      secret: { secretName: odl-config-secret,  defaultMode: 0400 } }
+        - { name: secrets,            secret: { secretName: odl-secrets,        defaultMode: 0400 } }
+        - { name: device-credentials, secret: { secretName: device-credentials, defaultMode: 0400 } }
+        - { name: restconf-tls,       secret: { secretName: restconf-tls,       defaultMode: 0400 } }
+        - { name: work,               emptyDir: { sizeLimit: 1Gi } }
+        # netconf-keystore: projected volume, see LLD 2
+----
+
+== Roadmap
+
+=== Dependencies between the work items
+
+----
+CFG-1 ──► CFG-2 ──► CFG-3 ──────────────► SEC-5
+  │                   ▲                     ▲
+  ├──► OBS-1          │                     │
+  │                OBS-2 (probes)           │
+  │                                         │
+  └──────────────────────────► SEC-4 ───────┘
+SEC-1 ──► SEC-2 ──┐              ▲
+      └─► SEC-3 ──┴──────────────┘
+OBS-3 (JFR)   independent
+OBS-4 (metrics) ──► OBS-5 (upstream SPIs) ──► OBS-6 (tracing, deferred)
+SEC-6 (K8s API storage)   deferred
+----
+
+SEC-1 to SEC-3 and OBS-5 are generic ODL changes that can go upstream independently of the use case.
+
+=== Milestones
+
+[cols="1,3,3"]
+|===
+| Milestone | Work items | Result
+
+| M1: deployable pod
+| CFG-1, CFG-2, OBS-1, OBS-2, OBS-3, CFG-3
+| The image runs in a cluster, configured from ConfigMaps, Secrets and env; fails fast on bad configuration;
+  JSON logs on stdout; health probes; JFR on by default.
+
+| M2: no secrets in ODL
+| SEC-1, SEC-2, SEC-3, SEC-4, SEC-5
+| Device credentials and keys come from Kubernetes and rotate without a restart; RESTCONF serves TLS from
+  cert-manager; no password is in the datastore; the pod has no Kubernetes API access.
+
+| M3: metrics
+| OBS-4 (including the overhead gate, OBS-4.6)
+| JVM, MD-SAL and node-status metrics through OTLP or Prometheus; the Karaf MBeans are registered.
+
+| M4: deeper insight
+| OBS-5
+| Per-connection, per-RPC and per-request metrics and JFR events through upstream listener SPIs.
+
+| Deferred
+| SEC-6, OBS-6
+| Kubernetes-API-backed storage, distributed tracing; only on demand.
+|===
+
+M1 and the SEC-1 to SEC-3 part of M2 can proceed in parallel. M3 can start after CFG-1.
+
+== Risks
+
+[cols="3,1,3"]
+|===
+| Risk | Impact | Mitigation
+
+| The precedence change (env now beats YAML) surprises someone relying on the old order
+| Low
+| Regression test (CFG-1.6); release note. Relying on the old order needed a stray env var matching an ODL key.
+
+| A future dependency ships its own `META-INF/spring.factories` or `logback.xml` and silently breaks
+  ConfigData or logging in the fat JAR
+| High
+| Packaging checks in the build (CFG-2.4, OBS-1.3).
+
+| An overlay sets `JAVA_TOOL_OPTIONS` and replaces the image's JVM baseline (JFR, OOM behaviour, no heap
+  dumps)
+| Medium
+| Document that overlays must repeat the baseline; open question 2 below.
+
+| Rebuilding the client configuration per attempt changes behaviour for Karaf too
+| Low
+| It's an improvement (rotated keystore entries are picked up); release note.
+
+| OTel runtime-telemetry, JMX metrics and the Prometheus exporter are `-alpha` artifacts
+| Medium
+| Pin exact versions; the Prometheus JMX Exporter agent is the fallback (D7, alternative C).
+
+| Default-on telemetry costs more than the 2% CPU budget at scale
+| Medium
+| The OBS-4.6 overhead gate with 1,000 simulated devices before `otlp` becomes the overlay default.
+
+| Secret propagation delay (about a minute) is too slow for some workflows
+| Low
+| Missing credentials are retried; SEC-6 (API watch) is the fallback if latency becomes a real problem.
+
+| Every pod restart drops all mounted devices (transient datastore)
+| Medium
+| Restarts only on deliberate changes (configuration, image, RESTCONF certificate); open question 1 below.
+|===
+
+== Open questions
+
+These span more than one LLD. Each LLD also lists its own detailed questions.
+
+. *Rollout strategy* for a transient single node: `Recreate` (a brief outage, no devices connected twice) or
+  `RollingUpdate` with `maxSurge: 0`? How are devices re-registered after a restart, and by whom? This also
+  decides whether a pod restart is acceptable for RESTCONF certificate rotation (LLD 2).
+. *JVM baseline placement*: keep it in `JAVA_TOOL_OPTIONS` (simple, but an overlay that sets the variable
+  replaces it), or move it to `JDK_JAVA_OPTIONS` or the entry point so that `JAVA_TOOL_OPTIONS` stays free
+  for overlays?
+. *`aaa-cert` writes*: does `CertificateManagerService` with `use-config: true` write keystore files? If it
+  does, it must be switched off or replaced by a read-only implementation backed by `/etc/odl/tls/` (LLD 2),
+  and `/opt/odl/work` must stay the working directory (LLD 1).
+. *Packaging*: is Kustomize enough, or does a downstream consumer need a Helm chart?
+. *Property namespace*: `odl.netconf.prototype.*` becomes part of every env-var name in every overlay. Settle
+  the final prefix before the first deployment?
+. *Provisioning workflow* for secrets (GitOps with SOPS or Sealed Secrets, ESO from Vault, or the CSI
+  driver): which overlay is the default?

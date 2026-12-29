@@ -1,0 +1,536 @@
+= LLD 3: Kubernetes-native observability
+:toc: macro
+:toclevels: 3
+:sectnums:
+
+[cols="1,3"]
+|===
+| Document | LLD 3 of 3, under the link:netconf-topology-1node-transient-k8s-hld.adoc[HLD]
+| Status | Draft, for review
+| Objective | Logs, metrics, health, JMX and JFR that behave the way a Kubernetes platform team expects,
+              without ODL running its own observability stack (HLD objective 3)
+| Scope | `usecase/netconf-topology-1node-transient` (wiring, image, manifests). Small, optional SPI hooks in
+          `apps/netconf-topology`, `plugins/netconf-client-mdsal` and `restconf/restconf-server`.
+| Decisions implemented | HLD D6 (logs), D7 (metrics), D8 (JFR), D9 (health), D10 (tracing deferred)
+| Depends on | link:netconf-topology-1node-transient-k8s-lld-1-configuration.adoc[LLD 1] (the Environment),
+               link:netconf-topology-1node-transient-k8s-lld-2-secrets.adoc[LLD 2] (no secrets in env or logs)
+| Out of scope | Distributed tracing (deferred, see below), the choice of backend (Loki, Elastic, Prometheus,
+                 vendor SaaS), alert tuning
+|===
+
+toc::[]
+
+== Overview
+
+[cols="1,4"]
+|===
+| Signal | What this LLD specifies
+
+| Logs | `LoggingBootstrap`: Spring Boot's `LoggingSystem` initialised from the LLD 1 environment; stdout only;
+         ECS JSON in Kubernetes, text standalone; MDC conventions.
+| Metrics | `TelemetryModule`: an embedded OpenTelemetry SDK configured by `OTEL_*`; JVM runtime metrics; a JMX
+            bridge for the existing ODL MXBeans (and Codahale through JMX); new `odl.*` metrics.
+| Health | `ManagementServer` on port 8081 with `/startupz`, `/readyz` and `/livez`.
+| JMX | In-process only; on-demand remote access through `jcmd ManagementAgent.start` and `kubectl port-forward`.
+| JFR | A continuous bounded recording with `odl.jfc` (no env vars or system properties recorded); custom
+        ODL events in phase 2.
+| Traces | Deferred; the phase 2 listener SPIs are shaped to carry spans later.
+|===
+
+The reasons for each choice, and the alternatives, are in HLD D6 to D10.
+
+== Current state (verified)
+
+[cols="1,4,3"]
+|===
+| # | Finding | Consequence
+
+| O1
+| The prototype ships *no logging configuration*. The effective setup is an accident of the classpath:
+  `spring-boot.jar` registers the logback `Configurator` service `RootLogLevelConfigurator`, which sets root to
+  INFO (plain logback would default to DEBUG). The output is unstructured text with multi-line stack traces.
+  Whether this survives the fat-JAR `metaInf-services` merge, and whether some dependency ships its own
+  `logback.xml`, depends on the assembly order.
+| Unstructured logs, and stack traces split across lines by log shippers. The behaviour isn't deterministic.
+
+| O2
+| Spring Boot's `LoggingSystem` (`LogbackLoggingSystem`) works *without* a `SpringApplication`.
+  `LoggingSystem.get(cl).initialize(new LoggingInitializationContext(env), null, null)` plus binding
+  `logging.level` honours `LOGGING_LEVEL_ORG_OPENDAYLIGHT_NETCONF=DEBUG` and
+  `LOGGING_STRUCTURED_FORMAT_CONSOLE` (`ecs`, `logstash` or `gelf`). It emits ECS 8.11 JSON with MDC fields as
+  top-level keys and stack traces in `error.stack_trace`, all on one line. Tested against spring-boot 4.1.2
+  and logback 1.5.18. Using `StructuredLogEncoder` straight from a `logback.xml` fails ("Unable to find
+  Spring Environment in logger context").
+| No new dependency is needed for structured logging.
+
+| O3
+| The netconf repository has *no* JMX, Codahale, Micrometer or OTel code. ODL's statistics come from
+  `controller`: `AbstractMXBean` (`org.opendaylight.controller:type=<type>,Category=<category>,name=<name>`), `CommitStatsMXBean`
+  and `ThreadExecutorStatsMXBean`, registered by `DataBrokerCommitExecutor`. Codahale (`metrics-core`,
+  `metrics-jmx`, `metrics-graphite`) arrives through `sal-clustering-commons`, and its only consumer is
+  `MetricsReporter`, used by `ActorUtils` in the clustered datastore.
+| Every metrics source that matters ends up in JMX.
+
+| O4
+| The prototype's `DOMDataBrokerModule` calls `new ConcurrentDOMDataBroker(datastores, executor)` directly,
+  bypassing `DataBrokerCommitExecutor`. *No ODL MXBean is registered* in the prototype, only the JVM platform
+  beans. (Its `DataBrokerCommitExecutorConfig` already implements `DataBrokerCommitExecutor.Config`.)
+| Commit and executor statistics that Karaf has are missing here.
+
+| O5
+| JFR's `default.jfc` records `jdk.InitialEnvironmentVariable` and `jdk.InitialSystemProperty`. A test env var
+  `FAKE_SECRET=hunter2` appears *verbatim* in the recording. A `.jfc` generated with `jfr configure ...
+  jdk.InitialEnvironmentVariable#enabled=false jdk.InitialSystemProperty#enabled=false` records neither
+  (verified on JDK 21).
+| A JFR file handed to a vendor or attached to a bug would leak the pod's env.
+
+| O6
+| There are no health endpoints. The only HTTP listener is RESTCONF, and Shiro protects `/**` with `authcBasic`.
+| The kubelet can't probe it without credentials.
+|===
+
+== Requirements
+
+R1:: No observability backend is hard-wired. Routing is configured in the cluster, not in the image.
+R2:: The defaults work with zero cluster-side setup (logs on stdout, health probes) and get better when a
+     collector is present (metrics).
+R3:: All tuning goes through standard, documented env vars (`LOGGING_*`, `OTEL_*`, `JAVA_TOOL_OPTIONS`), so
+     the OTel Operator, Helm values or Kustomize can set them.
+R4:: No secret appears in logs, metrics labels, JFR recordings or heap dumps (follows from LLD 2).
+R5:: Overhead under 2% CPU at steady state with everything enabled by default. Bounded memory and disk.
+R6:: The same MBeans as Karaf, so existing dashboards and knowledge carry over.
+R7:: Metric cardinality is bounded, independent of the number of devices, by default.
+
+== Logs
+
+=== Pipeline
+
+----
+ODL (stdout, ECS JSON) → container runtime (/var/log/pods/…, rotated by the kubelet)
+   → node agent DaemonSet (Fluent Bit / Vector / OTel Collector filelog) → Loki / Elastic / OpenSearch / SaaS
+----
+
+We don't use file appenders, because the root filesystem is read-only and the kubelet already handles
+rotation. We don't use network appenders either: they lose logs during backend outages, add backpressure on
+application threads, and duplicate what the platform already does. The OTel logback appender (OTLP logs) is
+available as an *opt-in* for clusters without a node agent, but it's never on by default.
+
+=== `LoggingBootstrap` (new, `org.opendaylight.netconf.dagger.springboot.config`)
+
+[source,java]
+----
+@NonNullByDefault
+public final class LoggingBootstrap {
+    /** Called from OdlEnvironmentFactory.create(), right after ConfigData is applied. */
+    public static void initialize(final ConfigurableEnvironment env) {
+        final var system = LoggingSystem.get(LoggingBootstrap.class.getClassLoader());
+        system.beforeInitialize();
+        // honours logging.config (custom logback.xml from a ConfigMap), logging.structured.format.console,
+        // logging.pattern.console, logging.charset.console, logging.structured.ecs.service.*
+        system.initialize(new LoggingInitializationContext(env), null, null);
+        Binder.get(env).bind("logging.level", Bindable.mapOf(String.class, LogLevel.class))
+            .ifBound(levels -> levels.forEach((name, level) ->
+                system.setLogLevel("root".equalsIgnoreCase(name) ? null : name, level)));
+        Runtime.getRuntime().addShutdownHook(new Thread(system.getShutdownHandler()));   // flush on SIGTERM
+    }
+}
+----
+
+* Bootstrap order: lines logged *before* `initialize` (very few, from ConfigData itself) use the classpath
+  default. To make that default deterministic, ship a minimal `logback.xml` in the JAR with INFO and the same
+  pattern. This fixes O1.
+* The packaging check from LLD 1 (CFG-2.4) also asserts that no `logback.xml` or `logback-test.xml` from a
+  dependency lands in the fat JAR.
+
+=== Defaults
+
+[cols="2,2,2"]
+|===
+| Property | Standalone (`application.yaml`) | Kubernetes image (`ENV`)
+
+| `logging.structured.format.console` | *unset* (text) | `ecs`
+| `logging.level.root` | `INFO` | `INFO`
+| `logging.level.org.opendaylight.netconf` | `INFO` | `INFO`
+| `logging.structured.ecs.service.name` | `netconf-topology-1node-transient` | same
+| `logging.structured.ecs.service.version` | project version (resource filtering) | same
+| `logging.structured.ecs.service.environment` | – | from the overlay (`dev`, `prod`)
+| `logging.structured.ecs.service.node-name` | – | `${POD_NAME}` (Downward API)
+|===
+
+Log levels change through the ConfigMap or env, and take effect on the next rollout (HLD: immutable
+configuration per pod). For live debugging without a restart, raise a level through JMX: logback registers no
+JMX configurator by default, so use `jcmd <pid> ManagementAgent.start` and JConsole, or a debug overlay with
+`logging.config` pointing at a `logback.xml` with `scan="true"`. That's documented in the runbook.
+
+=== Conventions (MDC and messages)
+
+[cols="1,3"]
+|===
+| MDC key | Set where
+
+| `netconf.node.id`, `netconf.topology.id` | `NetconfNodeHandler` around connect, reconnect and session callbacks (optional SPI hook, phase 2). Today the node id only appears inside message text (`RemoteDevice{...}`).
+| `restconf.request.id` | the RESTCONF request pipeline (phase 2)
+| `trace.id`, `span.id` | automatically, once tracing is enabled (OTel logback MDC instrumentation)
+|===
+
+Rules:
+
+* Never log a secret value (LLD 2). Credential keys may be logged.
+* Log node-scoped failures at WARN once per state transition, not once per retry, so that a flapping device
+  can't flood the pipeline.
+* Logs aren't an audit trail. RESTCONF audit logging is a separate story, if it's needed.
+
+== Metrics
+
+The choice of an embedded OTel SDK over the OTel Java agent, the Prometheus JMX Exporter and Micrometer is
+argued in HLD D7.
+
+Upstream modules (`netconf-topology`, `restconf-server`) must *not* depend on any telemetry library. New
+measurement points are ODL-owned listener SPIs with no-op defaults. The OTel adapters live only in the
+use-case module.
+
+=== `TelemetryModule` (new, `org.opendaylight.netconf.dagger.telemetry`)
+
+[source,java]
+----
+@Module
+public interface TelemetryModule {
+    @Provides @Singleton
+    static OpenTelemetry openTelemetry(final ConfigLoader config, final ResourceSupport resources) {
+        final var props = config.getConfig(TelemetryProperties.class);   // odl.netconf.prototype.telemetry
+        if (!props.enabled()) {
+            return OpenTelemetry.noop();
+        }
+        // Reads OTEL_* env/sysprops: exporters, endpoint, resource attributes, export interval, etc.
+        final var sdk = AutoConfiguredOpenTelemetrySdk.builder()
+            .addResourceCustomizer((res, cfg) -> res.merge(OdlResource.detect()))   // service.*, k8s.pod.name from env
+            .setResultAsGlobal()                                                      // for library instrumentation
+            .build()
+            .getOpenTelemetrySdk();
+        resources.register(sdk);                                                      // flush + shutdown on close
+        return sdk;
+    }
+
+    @Provides @Singleton @ElementsIntoSet
+    static Set<AutoCloseable> telemetrySources(final OpenTelemetry otel, final ConfigLoader config,
+            final DataBroker dataBroker, final Set<SecretDirectory> secretDirectories) {
+        final var props = config.getConfig(TelemetryProperties.class);
+        return Set.of(
+            RuntimeMetrics.builder(otel).enableFeature(JfrFeature.LOCK_METRICS)...build(),   // JVM metrics
+            JmxMetricInsight.createService(otel, props.jmxDiscoveryDelay())
+                .startLocal(JmxRules.load("/opt/odl/telemetry/jmx-rules.yaml")),             // ODL MXBeans
+            new NodeStatusMetrics(otel, dataBroker),                                         // phase 1, below
+            new SecretStoreMetrics(otel, secretDirectories));                                // LLD 2 hook
+    }
+}
+----
+
+These are the exact builder names in the current OTel releases (SDK 1.68, instrumentation 2.33.x). They are
+confirmed when the code is implemented: `opentelemetry-runtime-telemetry` and `opentelemetry-jmx-metrics` are
+still published as `-alpha` artifacts, and the plan pins exact versions in `parent`.
+
+=== Metric sources
+
+*1. JVM runtime* (`opentelemetry-runtime-telemetry`): memory pools, GC, threads, classes, CPU and buffer
+pools, following semantic conventions (`jvm.*`). The JFR-backed features (lock contention, CPU, context
+switches, network I/O) use a separate in-process `RecordingStream` with their own settings, independent of
+the continuous recording. Only the features listed in the configuration are enabled.
+
+*2. JMX bridge* (`opentelemetry-jmx-metrics`, YAML rules shipped in the image, overridable via ConfigMap):
+
+[source,yaml]
+----
+rules:
+  # AbstractMXBean naming: org.opendaylight.controller:type=<type>[,Category=<category>],name=<name>
+  - bean: org.opendaylight.controller:type=DOMDataBroker,name=CommitStats,*
+    prefix: odl.mdsal.commit.
+    mapping:
+      TotalCommits: { metric: count, type: counter, unit: "{commit}" }
+      # Longest/Shortest/AverageCommitTime are formatted strings in CommitStatsMXBean: excluded.
+      # Phase 1 exports the nanosecond values from DurationStatisticsTracker directly (source 3 below).
+  - bean: org.opendaylight.controller:type=DOMDataBroker,name=CommitFutureExecutorStats,*
+    prefix: odl.executor.commit_futures.
+    mapping:
+      ActiveThreadCount: { metric: threads.active, type: gauge }
+      CurrentQueueSize:  { metric: queue.size, type: gauge }
+      LargestQueueSize:  { metric: queue.size.max, type: gauge }
+      RejectedTaskCount: { metric: rejected, type: counter }
+  # Codahale via its JmxReporter (only if the clustered datastore is ever used):
+  - bean: org.opendaylight.controller.actor.metric:*
+    prefix: odl.cluster.actor.
+----
+
+The bean names and attributes come from `controller` 14.0.4 and are verified against a running pod in OBS-4.3.
+We don't add `metrics-jmx` to new code, and we don't register a Codahale→OTel bridge.
+
+*3. ODL-specific metrics.* All names use the `odl.` prefix, and node identifiers are *never* used as labels
+by default (R7):
+
+[cols="2,1,2,2,1"]
+|===
+| Metric | Type | Attributes | Source | Phase
+
+| `odl.netconf.nodes` | gauge | `status` = connected / connecting / unable-to-connect | operational DS listener on `topology-netconf` (no upstream change) | 1
+| `odl.netconf.node.status.transitions` | counter | `to` | same | 1
+| `odl.mdsal.commit.duration` | histogram (s) | `outcome` | `DurationStatisticsTracker` passed to `ConcurrentDOMDataBroker`, or a commit hook | 1
+| `odl.secrets.reloads` | counter | `store`, `result` | `SecretDirectory` listener (LLD 2) | 1
+| `odl.secrets.entries` | gauge | `store` | same | 1
+| `odl.netconf.client.connect.attempts` | counter | `protocol`, `result` (success / io-error / auth-failure / missing-credential / timeout) | new `NetconfNodeHandler` listener SPI | 2
+| `odl.netconf.client.connect.duration` | histogram (s) | `protocol`, `result` | same | 2
+| `odl.netconf.client.sessions` | up-down counter | `protocol` | same | 2
+| `odl.netconf.client.rpc.duration` | histogram (s) | `operation` (get, get-config, edit-config, ...), `outcome` | new SPI in `netconf-client-mdsal` | 2
+| `http.server.request.duration` | histogram (s) | `http.request.method`, `http.route` (`/data`, `/operations`, `/streams`, ...), `http.response.status_code` | new SPI in `restconf-server` | 2
+|===
+
+`odl.netconf.prototype.telemetry.per-node-attributes: false` is the default. Setting it to `true` adds
+`netconf.node.id` to the phase 2 connect and RPC metrics, for small deployments only.
+
+*Prototype wiring fix (O4):* construct `DataBrokerCommitExecutor` from the existing
+`DataBrokerCommitExecutorConfig`, and use the `ConcurrentDOMDataBroker(DataBrokerCommitExecutor, DOMStore,
+DOMStore)` constructor, so that the Karaf MXBeans are registered (R6). `DataBrokerCommitExecutor.deactivate()`
+is package-private, so MBean unregistration and executor shutdown at close need either a one-line upstream
+change in `controller` (make it `AutoCloseable`, OBS-5.5) or acceptance as process-lifetime. That's open question 1.
+
+=== Export and Kubernetes integration
+
+* *Default (Kubernetes overlay):* `OTEL_METRICS_EXPORTER=otlp`, `OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector.observability:4317`,
+  `OTEL_METRIC_EXPORT_INTERVAL=30000`, `OTEL_TRACES_EXPORTER=none`, `OTEL_LOGS_EXPORTER=none`.
+  The collector forwards to Prometheus (remote-write), Mimir or a vendor.
+* *Alternative (Prometheus Operator, no collector):* `OTEL_METRICS_EXPORTER=prometheus`, which serves
+  `/metrics` on port 9464, plus a `PodMonitor`. Note that this exporter is `-alpha` upstream.
+* *Standalone and image default:* `OTEL_METRICS_EXPORTER=none`. Nothing tries to connect anywhere (R2).
+* Resource attributes: `service.name`, `service.version`, `service.instance.id=${POD_NAME}`,
+  `k8s.namespace.name`, `k8s.pod.name` (Downward API env via `OTEL_RESOURCE_ATTRIBUTES`).
+
+Example alerts (shipped as a `PrometheusRule` sample, not tuned):
+
+* `odl_netconf_nodes{status="unable-to-connect"} > 0` for 10 minutes,
+* `rate(odl_secrets_reloads_total{result="failure"}[10m]) > 0`,
+* `jvm_memory_used_after_last_gc_bytes / jvm_memory_limit_bytes > 0.85` for 15 minutes,
+* p99 `odl_mdsal_commit_duration_seconds` above the SLO.
+
+== Health probes
+
+A JDK `com.sun.net.httpserver.HttpServer` on `odl.netconf.prototype.management.port` (default 8081). It is
+bound to the pod IP, has no authentication, and is not exposed through the Service:
+
+[cols="1,3,2"]
+|===
+| Path | Healthy when | Probe
+
+| `/startupz` | the Dagger graph is built, `verifyAndReport()` passed (LLD 1), the secret stores loaded (LLD 2), the RESTCONF endpoint is bound | `startupProbe` (failureThreshold × period ≥ the worst-case YANG schema assembly time)
+| `/readyz` | startup is done and not shutting down (the flag flips on SIGTERM, before Netty unbinds) | `readinessProbe`
+| `/livez` | a watchdog task on the shared Netty event loop and the commit executor ran within N seconds (deadlock detection) | `livenessProbe` (conservative)
+|===
+
+Device connectivity is *never* part of liveness or readiness. A bad device must not restart the pod or
+remove it from the Service.
+
+== JMX
+
+* The platform MBean server is in-process only. *No `com.sun.management.jmxremote.port`* in the image:
+  remote JMX over RMI is hard to secure, and a fixed open port is attack surface.
+* On demand, for debugging (runbook):
+
+----
+kubectl exec <pod> -- jcmd 1 ManagementAgent.start \
+    jmxremote.port=9010 jmxremote.rmi.port=9010 jmxremote.host=127.0.0.1 \
+    jmxremote.authenticate=false jmxremote.ssl=false
+kubectl port-forward <pod> 9010:9010      # then JConsole / JMC / VisualVM → localhost:9010
+kubectl exec <pod> -- jcmd 1 ManagementAgent.stop
+----
+
+Binding to `127.0.0.1` with the RMI port equal to the JMX port is what makes `port-forward` work. Access is
+then controlled by Kubernetes RBAC on `pods/exec` and `pods/portforward`, not by JMX passwords.
+
+* This requires `jcmd` (`jdk.jcmd` and `jdk.attach` modules) in the runtime image. That's an image-contract
+  requirement, recorded in the HLD image contract.
+* Cryostat (a JFR/JMX manager for Kubernetes) is possible later. It needs a permanent authenticated JMX
+  endpoint, so it's not part of the default.
+
+== JFR
+
+=== Default recording
+
+Part of the JVM baseline in the image's `JAVA_TOOL_OPTIONS` (HLD image contract):
+
+----
+-XX:StartFlightRecording=name=continuous,settings=/opt/odl/jfr/odl.jfc,disk=true,maxage=6h,maxsize=256m,dumponexit=true,filename=/opt/odl/work/jfr/exit.jfr
+-XX:FlightRecorderOptions=repository=/opt/odl/work/jfr/repo,stackdepth=96
+----
+
+* `odl.jfc` is derived from JDK `default.jfc` (documented overhead about 1%) with
+  `jdk.InitialEnvironmentVariable` and `jdk.InitialSystemProperty` *disabled*, which fixes O5. It's generated
+  at image build time with `jfr configure` and committed, so it can be reviewed. `jdk.JVMInformation` still
+  records the JVM arguments, which is one more reason for LLD 2's "no secrets in `-D` or env".
+* *Bounded:* the ring buffer is capped at 256 MiB or 6 h on the `work` `emptyDir`
+  (`sizeLimit: 1Gi`), which survives container restarts. After a crash or `CrashLoopBackOff`, the last
+  recording is still there for `kubectl cp`. Verify in OBS-3.4 that the JDK's emergency dump on a VM error or OOM
+  lands in the repository.
+* The rest of the JVM baseline is in the HLD image contract: `-XX:MaxRAMPercentage=75`,
+  `-XX:+ExitOnOutOfMemoryError` (let Kubernetes restart the pod), and no heap dump to disk (LLD 2).
+
+=== Getting data out (runbook)
+
+----
+kubectl exec <pod> -- jcmd 1 JFR.dump name=continuous filename=/opt/odl/work/jfr/now.jfr
+kubectl cp <ns>/<pod>:/opt/odl/work/jfr/now.jfr ./now.jfr      # open in JDK Mission Control
+kubectl exec <pod> -- jcmd 1 JFR.start name=profile settings=profile duration=2m filename=/opt/odl/work/jfr/profile.jfr
+----
+
+=== Custom ODL events (phase 2)
+
+JFR events cost essentially nothing when not recorded, and they're ideal for "what happened to device X at
+10:42" questions, without metric cardinality:
+
+* `odl.netconf.Connect` (node id, protocol, result, duration),
+* `odl.netconf.Rpc` (node id, operation, duration, outcome; threshold 50 ms),
+* `odl.mdsal.Commit` (duration, outcome; threshold 20 ms),
+* `odl.secrets.Reload` (store, revision, entries, result).
+
+They're defined in the use-case module and fed from the same listener SPIs as the phase 2 metrics, so there
+are no JFR imports upstream. Node ids are fine here, because JFR files are pulled on demand and not exported.
+
+== Traces (deferred)
+
+The valuable trace (RESTCONF request → MD-SAL → NETCONF RPC on the device → response) crosses several
+asynchronous hops: Netty, `ListenableFuture` chains and mount-point proxies. Context propagation needs
+deliberate work in `restconf-server` and `netconf-client-mdsal`. The listener SPIs in phase 2 are shaped so
+that they can carry spans later (start/end callbacks with a context object). Until then, JFR events plus
+`restconf.request.id` in the MDC cover the "why was this request slow" question.
+
+== Image and manifest additions
+
+This LLD contributes these items to the consolidated HLD image contract: `/opt/odl/jfr/odl.jfc`,
+`/opt/odl/telemetry/jmx-rules.yaml` (override via `odl.netconf.prototype.telemetry.jmx-rules`), the runtime
+modules `jdk.jfr`, `jdk.jcmd`, `jdk.attach`, `jdk.management`, `jdk.management.jfr` and `jdk.httpserver`,
+`ENV LOGGING_STRUCTURED_FORMAT_CONSOLE=ecs`, `ENV OTEL_METRICS_EXPORTER=none`, the JFR flags in the JVM
+baseline, and ports 8081 (management) and 9464 (metrics, Prometheus exporter only).
+
+[source,yaml]
+----
+# deployment.yaml additions (excerpt)
+env:
+  - { name: POD_NAME,      valueFrom: { fieldRef: { fieldPath: metadata.name } } }
+  - { name: POD_NAMESPACE, valueFrom: { fieldRef: { fieldPath: metadata.namespace } } }
+  - { name: OTEL_METRICS_EXPORTER,       value: otlp }
+  - { name: OTEL_EXPORTER_OTLP_ENDPOINT, value: http://otel-collector.observability:4317 }
+  - name: OTEL_RESOURCE_ATTRIBUTES
+    value: service.instance.id=$(POD_NAME),k8s.pod.name=$(POD_NAME),k8s.namespace.name=$(POD_NAMESPACE)
+  - { name: LOGGING_STRUCTURED_ECS_SERVICE_NODE_NAME, value: $(POD_NAME) }
+ports:
+  - { name: restconf,   containerPort: 8182 }
+  - { name: management, containerPort: 8081 }
+startupProbe:   { httpGet: { path: /startupz, port: management }, periodSeconds: 5, failureThreshold: 60 }
+readinessProbe: { httpGet: { path: /readyz,   port: management }, periodSeconds: 10 }
+livenessProbe:  { httpGet: { path: /livez,    port: management }, periodSeconds: 20, failureThreshold: 3 }
+volumes:
+  - name: work
+    emptyDir: { sizeLimit: 1Gi }          # JFR repository + exit dumps
+----
+
+Optional samples under `k8s/observability/`: an OTel Collector `values.yaml` fragment (OTLP in, Prometheus
+remote-write out, `filelog` for this namespace), a `PodMonitor` for the Prometheus exporter variant, and a
+`PrometheusRule` with the alerts above.
+
+== Test plan
+
+[cols="1,4"]
+|===
+| Level | Cases
+
+| `LoggingBootstrap`
+| text by default; `ecs` via env produces valid JSON with one object per line and multi-line exceptions on one
+  line; `LOGGING_LEVEL_*` applies; `logging.config` from a file is used; there is exactly one logback
+  configuration in the executable JAR (packaging check)
+
+| Secret hygiene
+| Start with a canary env var and sysprop. Assert that the canary is absent from stdout, from a `JFR.dump`
+  (`jfr print` over the env and sysprop events) and from `/metrics`.
+
+| `TelemetryModule`
+| `enabled=false` produces a no-op; the `otlp` exporter against an in-test OTLP receiver (or an
+  `InMemoryMetricReader`) gets the expected instruments; the `prometheus` exporter serves the expected
+  names; shutdown flushes
+
+| JMX
+| With the OBS-4.3 wiring, `CommitStats` and `CommitFutureExecutorStats` MBeans exist under the Karaf names. The
+  rules YAML maps them, and an unknown bean doesn't fail startup.
+
+| `NodeStatusMetrics`
+| Drive node statuses in the operational DS and assert the gauge counts and transition counters.
+
+| Health
+| `/startupz` is 503 until the endpoint is bound, then 200; `/readyz` turns 503 on shutdown before the RESTCONF
+  port closes; a blocked event loop makes `/livez` fail within the timeout
+
+| JFR
+| The recording starts with `odl.jfc`; `jcmd JFR.dump` works as the non-root UID; the repository respects
+  `maxsize`; after a forced restart (`kill 1`), the previous files are still in the `emptyDir`
+
+| Overhead (manual, before enabling by default)
+| 30-minute steady-state run with 1,000 simulated devices (`netconf-testtool`), comparing everything on with
+  everything off. Pass criterion: under 2% CPU and under 50 MiB heap (R5).
+|===
+
+== Implementation plan
+
+[cols="1,4,3,1"]
+|===
+| # | Work item | Location | Size
+
+4+| *OBS-1: logging* (depends on CFG-1)
+| OBS-1.1 | `LoggingBootstrap` called from `OdlEnvironmentFactory`; minimal `logback.xml` for bootstrap | `springboot/config/`, `src/main/resources` | S
+| OBS-1.2 | Defaults in `application.yaml`; `ecs` in the image ENV | resources, image | XS
+| OBS-1.3 | Packaging check: a single logback configuration in the fat JAR (extends CFG-2.4) | `src/test` | XS
+| OBS-1.4 | Tests (format, levels, secret canary in logs) | `src/test` | S
+
+4+| *OBS-2: health and JVM baseline*
+| OBS-2.1 | `ManagementServer` (JDK HttpServer): `/startupz`, `/readyz`, `/livez` with watchdogs | new `dagger/management/` | S
+| OBS-2.2 | Readiness flips on shutdown before the endpoint closes (shutdown-hook ordering in `Main`) | `Main`, `ManagementServer` | XS
+| OBS-2.3 | Probes, ports and `emptyDir` sizing in the Kustomize base | `k8s/` | XS
+
+4+| *OBS-3: JFR by default*
+| OBS-3.1 | `odl.jfc` generated with `jfr configure` (env and sysprop events off), committed with a README explaining how to regenerate it | `src/main/jfr/` → image `/opt/odl/jfr/` | XS
+| OBS-3.2 | Image `JAVA_TOOL_OPTIONS` (JFR and JVM baseline); jlink module list | image | XS
+| OBS-3.3 | Runbook: dump, copy, on-demand profile, on-demand JMX | `k8s/README` | XS
+| OBS-3.4 | Tests: secret canary in the recording, repository bounds, survives a restart | `src/test`, kind script | S
+
+4+| *OBS-4: metrics* (OTel SDK)
+| OBS-4.1 | Dependencies (`opentelemetry-sdk-extension-autoconfigure`, `-exporter-otlp` with the JDK sender, `-exporter-prometheus`, `opentelemetry-runtime-telemetry`, `opentelemetry-jmx-metrics`), versions pinned in `parent` | `pom.xml` | XS
+| OBS-4.2 | `TelemetryModule`, `TelemetryProperties`, resource detection | new `dagger/telemetry/` | M
+| OBS-4.3 | Register ODL MXBeans: `DataBrokerCommitExecutor` wiring (O4); JMX rules YAML verified against a live MBean listing | `DOMDataBrokerModule`, `src/main/telemetry/` | S
+| OBS-4.4 | `NodeStatusMetrics` (operational DS listener), `odl.mdsal.commit.duration`, `SecretStoreMetrics` | `dagger/telemetry/` | M
+| OBS-4.5 | Kustomize overlay variants (OTLP or Prometheus), Collector, `PodMonitor` and `PrometheusRule` samples | `k8s/observability/` | S
+| OBS-4.6 | Overhead benchmark with `netconf-testtool` (the gate for keeping things on by default) | `usecase/netconf-test-perf` or a script | M
+
+4+| *OBS-5 (phase 2): upstream listener SPIs* (generic ODL improvements, telemetry-library-free)
+| OBS-5.1 | `NetconfNodeHandler` listener: connect attempt start/end, result, session up/down; MDC `netconf.node.id` | `apps/netconf-topology` | M
+| OBS-5.2 | NETCONF client RPC timing listener | `plugins/netconf-client-mdsal` | M
+| OBS-5.3 | RESTCONF request listener (method, route template, status, duration); `restconf.request.id` MDC | `restconf/restconf-server` | M
+| OBS-5.4 | OTel and JFR adapters for OBS-5.1 to OBS-5.3 in the use-case module | `dagger/telemetry/` | M
+| OBS-5.5 | Upstream: `DataBrokerCommitExecutor implements AutoCloseable` | `controller` (separate project) | XS
+
+4+| *OBS-6 (deferred): tracing* over the OBS-5 hooks
+|===
+
+Order: OBS-1 and OBS-2 first (cheap, and an immediate operational win), then OBS-3, then OBS-4, then OBS-5.
+OBS-1 to OBS-3 add no dependencies. OBS-4 adds the OTel SDK and must pass the OBS-4.6 overhead gate before
+`otlp` becomes the overlay default.
+
+== Open questions
+
+. *`DataBrokerCommitExecutor` lifecycle:* do we accept process-lifetime MBeans and executor in the prototype,
+  or do we push the small `controller` change (OBS-5.5) first?
+. *OTel `-alpha` artifacts:* `opentelemetry-runtime-telemetry`, `opentelemetry-jmx-metrics` and the
+  Prometheus exporter are still published as `-alpha`. Is that acceptable for a prototype, or should the
+  Prometheus JMX Exporter agent (HLD D7, alternative C) be the fallback for JMX until they stabilise?
+. *Log schema:* ECS is the proposed default. Do the target platforms use something else (Logstash, GELF,
+  OTel log data model)? Spring supports all three with one env var, so this is a default, not a code change.
+. *Per-device observability:* is it enough to get per-device status through RESTCONF operational, JFR events
+  and logs, with aggregate metrics only? Or is there a hard requirement for per-device time series? That
+  would argue for a separate, opt-in exporter with bounded cardinality.
+. *JFR default retention:* is 6 h / 256 MiB right? Are recordings allowed to leave the cluster (they contain
+  class names, thread names, and file and socket paths, but no payloads)?
+. *Live log-level changes without restart:* is the on-demand JMX path enough, or do we want an authenticated
+  `/loggers` endpoint on the management port (Spring Actuator-style)?
