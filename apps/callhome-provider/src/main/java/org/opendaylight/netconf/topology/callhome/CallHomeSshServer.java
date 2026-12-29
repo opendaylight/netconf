@@ -55,6 +55,7 @@ public final class CallHomeSshServer implements AutoCloseable {
     private final CallHomeSshAuthProvider authProvider;
     private final CallHomeStatusRecorder statusRecorder;
     private final CallHomeSshSessionContextManager contextManager;
+    private final @Nullable SSHTransportStackFactory ownedTransportStackFactory;
     private final SSHClient client;
 
     @VisibleForTesting
@@ -64,9 +65,21 @@ public final class CallHomeSshServer implements AutoCloseable {
             final CallHomeSshSessionContextManager contextManager,
             final CallHomeSshAuthProvider authProvider,
             final CallHomeStatusRecorder statusRecorder) {
+        this(tcpServerParams, timeoutMillis, transportStackFactory, null, negotiatorFactory, contextManager,
+            authProvider, statusRecorder);
+    }
+
+    private CallHomeSshServer(final TcpServerGrouping tcpServerParams, final long timeoutMillis,
+            final SSHTransportStackFactory transportStackFactory,
+            final @Nullable SSHTransportStackFactory ownedTransportStackFactory,
+            final NetconfClientSessionNegotiatorFactory negotiatorFactory,
+            final CallHomeSshSessionContextManager contextManager,
+            final CallHomeSshAuthProvider authProvider,
+            final CallHomeStatusRecorder statusRecorder) {
         this.authProvider = requireNonNull(authProvider);
         this.statusRecorder = requireNonNull(statusRecorder);
         this.contextManager = requireNonNull(contextManager);
+        this.ownedTransportStackFactory = ownedTransportStackFactory;
 
         // netconf layer
         final var transportChannelListener =
@@ -161,10 +174,21 @@ public final class CallHomeSshServer implements AutoCloseable {
             mappedAlgs.encryption(), mappedAlgs.mac());
     }
 
+    @VisibleForTesting
+    @Nullable SSHTransportStackFactory ownedTransportStackFactory() {
+        return ownedTransportStackFactory;
+    }
+
     @Override
     public void close() throws Exception {
-        contextManager.close();
-        client.shutdown().get();
+        try {
+            contextManager.close();
+            client.shutdown().get();
+        } finally {
+            if (ownedTransportStackFactory != null) {
+                ownedTransportStackFactory.close();
+            }
+        }
     }
 
     public static Builder builder() {
@@ -186,12 +210,28 @@ public final class CallHomeSshServer implements AutoCloseable {
         }
 
         public @NonNull CallHomeSshServer build() {
-            return new CallHomeSshServer(
-                toServerParams(address, port), timeoutMillis,
-                transportStackFactory == null ? defaultTransportStackFactory() : transportStackFactory,
-                negotiationFactory,
-                contextManager == null ? new CallHomeSshSessionContextManager() : contextManager,
-                authProvider, statusRecorder);
+            final SSHTransportStackFactory ownedFactory;
+            final SSHTransportStackFactory factory;
+            if (transportStackFactory == null) {
+                ownedFactory = defaultTransportStackFactory();
+                factory = ownedFactory;
+            } else {
+                ownedFactory = null;
+                factory = transportStackFactory;
+            }
+            boolean started = false;
+            try {
+                final var server = new CallHomeSshServer(
+                    toServerParams(address, port), timeoutMillis, factory, ownedFactory, negotiationFactory,
+                    contextManager == null ? new CallHomeSshSessionContextManager() : contextManager,
+                    authProvider, statusRecorder);
+                started = true;
+                return server;
+            } finally {
+                if (!started && ownedFactory != null) {
+                    ownedFactory.close();
+                }
+            }
         }
 
         public Builder withAuthProvider(final CallHomeSshAuthProvider newAuthProvider) {

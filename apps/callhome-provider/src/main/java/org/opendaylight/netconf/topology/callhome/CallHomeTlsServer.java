@@ -9,12 +9,14 @@ package org.opendaylight.netconf.topology.callhome;
 
 import static java.util.Objects.requireNonNull;
 
+import com.google.common.annotations.VisibleForTesting;
 import io.netty.channel.ChannelOption;
 import java.net.InetAddress;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import org.eclipse.jdt.annotation.NonNull;
+import org.eclipse.jdt.annotation.Nullable;
 import org.opendaylight.netconf.client.NetconfClientSessionNegotiatorFactory;
 import org.opendaylight.netconf.transport.api.UnsupportedConfigurationException;
 import org.opendaylight.netconf.transport.tcp.BootstrapFactory;
@@ -33,16 +35,19 @@ public final class CallHomeTlsServer implements AutoCloseable {
     private static final Integer DEFAULT_MAX_CONNECTIONS = 64;
 
     private final CallHomeTlsSessionContextManager contextManager;
+    private final @Nullable BootstrapFactory ownedBootstrapFactory;
     private final TLSClient client;
 
     private CallHomeTlsServer(final TcpServerGrouping tcpServerParams,
             final BootstrapFactory bootstrapFactory,
+            final @Nullable BootstrapFactory ownedBootstrapFactory,
             final Integer maxConnections, final Integer timeoutMillis,
             final NetconfClientSessionNegotiatorFactory negotiationFactory,
             final CallHomeTlsSessionContextManager contextManager,
             final CallHomeTlsAuthProvider authProvider,
             final CallHomeStatusRecorder statusRecorder) {
         this.contextManager = requireNonNull(contextManager);
+        this.ownedBootstrapFactory = ownedBootstrapFactory;
         final var bootstrap = bootstrapFactory.newServerBootstrap()
             .childOption(ChannelOption.SO_KEEPALIVE, true)
             .childOption(ChannelOption.SO_BACKLOG, requireNonNull(maxConnections))
@@ -57,10 +62,21 @@ public final class CallHomeTlsServer implements AutoCloseable {
         }
     }
 
+    @VisibleForTesting
+    @Nullable BootstrapFactory ownedBootstrapFactory() {
+        return ownedBootstrapFactory;
+    }
+
     @Override
     public void close() throws Exception {
-        contextManager.close();
-        client.shutdown().get();
+        try {
+            contextManager.close();
+            client.shutdown().get();
+        } finally {
+            if (ownedBootstrapFactory != null) {
+                ownedBootstrapFactory.close();
+            }
+        }
     }
 
     public static Builder builder() {
@@ -85,12 +101,29 @@ public final class CallHomeTlsServer implements AutoCloseable {
 
         public @NonNull CallHomeTlsServer build() {
             timeoutMillis = timeoutMillis == null ? DEFAULT_TIMEOUT_MILLIS : timeoutMillis;
-            return new CallHomeTlsServer(
-                toServerParams(address, port),
-                bootstrapFactory == null ? defaultBootstrapFactory() : bootstrapFactory,
-                maxConnections == null ? DEFAULT_MAX_CONNECTIONS : maxConnections,
-                timeoutMillis == null ? DEFAULT_TIMEOUT_MILLIS : timeoutMillis,
-                negotiationFactory, contextManager, authProvider, statusRecorder);
+            final BootstrapFactory ownedFactory;
+            final BootstrapFactory factory;
+            if (bootstrapFactory == null) {
+                ownedFactory = defaultBootstrapFactory();
+                factory = ownedFactory;
+            } else {
+                ownedFactory = null;
+                factory = bootstrapFactory;
+            }
+            boolean started = false;
+            try {
+                final var server = new CallHomeTlsServer(
+                    toServerParams(address, port), factory, ownedFactory,
+                    maxConnections == null ? DEFAULT_MAX_CONNECTIONS : maxConnections,
+                    timeoutMillis,
+                    negotiationFactory, contextManager, authProvider, statusRecorder);
+                started = true;
+                return server;
+            } finally {
+                if (!started && ownedFactory != null) {
+                    ownedFactory.close();
+                }
+            }
         }
 
         public Builder withSessionContextManager(final CallHomeTlsSessionContextManager newContextManager) {
