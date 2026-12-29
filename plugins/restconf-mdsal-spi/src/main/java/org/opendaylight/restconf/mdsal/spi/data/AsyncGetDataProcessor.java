@@ -84,7 +84,7 @@ public final class AsyncGetDataProcessor {
             if (defaultsMode == null) {
                 return Optional.ofNullable(configDataNode);
             }
-            return Optional.of(prepareDataByParamWithDef(configDataNode, path, defaultsMode.mode()));
+            return Optional.ofNullable(prepareDataByParamWithDef(configDataNode, path, defaultsMode.mode()));
         }, MoreExecutors.directExecutor());
     }
 
@@ -123,18 +123,21 @@ public final class AsyncGetDataProcessor {
                 return Optional.ofNullable(mergeConfigAndSTateDataIfNeeded(stateDataNode, configDataNode));
             }
             final var configParsedDataNode = prepareDataByParamWithDef(configDataNode, path, defaultsMode.mode());
-            return Optional.of(mergeConfigAndSTateDataIfNeeded(stateDataNode, configParsedDataNode));
+            return Optional.ofNullable(mergeConfigAndSTateDataIfNeeded(stateDataNode, configParsedDataNode));
         }, MoreExecutors.directExecutor());
     }
 
-    private static NormalizedNode prepareDataByParamWithDef(final NormalizedNode readData, final Data path,
-            final WithDefaultsMode defaultsMode) throws RequestException {
+    private static @Nullable NormalizedNode prepareDataByParamWithDef(final @Nullable NormalizedNode readData,
+            final Data path, final WithDefaultsMode defaultsMode) throws RequestException {
         final boolean trim = switch (defaultsMode) {
             case Trim -> true;
             case Explicit -> false;
             case ReportAll, ReportAllTagged ->
                 throw new RequestException("Unsupported with-defaults value %s", defaultsMode.getName());
         };
+        if (readData == null) {
+            return null;
+        }
 
         final var ctxNode = path.schema();
         return switch (readData) {
