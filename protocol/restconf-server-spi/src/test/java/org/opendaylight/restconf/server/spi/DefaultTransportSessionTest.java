@@ -12,6 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -67,5 +68,19 @@ class DefaultTransportSessionTest {
         session.close();
         doNothing().when(reg1).close();
         session.registerResource(reg1);
+        verify(reg1).close();
+    }
+
+    @Test
+    void registerAfterCloseWithExistingResources() {
+        session.registerResource(reg1);
+        verifyNoInteractions(reg1);
+        doNothing().when(reg1).close();
+        session.close();
+        verify(reg1).close();
+
+        doNothing().when(reg2).close();
+        session.registerResource(reg2);
+        verify(reg2).close();
     }
 }
