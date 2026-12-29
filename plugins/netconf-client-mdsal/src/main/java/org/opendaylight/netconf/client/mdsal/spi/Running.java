@@ -109,6 +109,7 @@ final class Running extends AbstractDataStore {
     @Override
     public ListenableFuture<? extends DOMRpcResult> cancel() {
         LOG.trace("Execute cancel on device {}", id);
+        nodes.clear();
         return unlock();
     }
 

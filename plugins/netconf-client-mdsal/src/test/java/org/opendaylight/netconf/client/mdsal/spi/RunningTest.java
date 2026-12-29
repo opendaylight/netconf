@@ -175,4 +175,22 @@ class RunningTest {
             eq(false));
         verify(mockNetconfBaseOps).unlockRunning(any());
     }
+
+    @Test
+    void cancelClearsBufferedNodesTest() throws Exception {
+        final var mergeOnlyMap = Map.of(new ConfigNodeKey(EMPTY_PATH, MERGE), Optional.of(EMPTY_NODE));
+        doReturn(EMPTY_RESULT).when(mockNetconfBaseOps).lockRunning(any());
+        doReturn(EMPTY_RESULT).when(mockNetconfBaseOps).unlockRunning(any());
+        doReturn(mockNode).when(mockNetconfBaseOps).createEditConfigStructure(mergeOnlyMap);
+        doReturn(EMPTY_RESULT).when(mockNetconfBaseOps).editConfigRunning(any(NetconfRpcFutureCallback.class),
+            eq(mockNode), eq(false));
+
+        dataStoreService.create(EMPTY_PATH, EMPTY_NODE).get(2, TimeUnit.SECONDS);
+        dataStoreService.cancel().get(2, TimeUnit.SECONDS);
+
+        dataStoreService.merge(EMPTY_PATH, EMPTY_NODE).get(2, TimeUnit.SECONDS);
+        dataStoreService.commit().get(2, TimeUnit.SECONDS);
+
+        verify(mockNetconfBaseOps).createEditConfigStructure(mergeOnlyMap);
+    }
 }
