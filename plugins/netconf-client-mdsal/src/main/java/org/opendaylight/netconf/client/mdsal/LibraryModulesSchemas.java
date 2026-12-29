@@ -14,6 +14,7 @@ import static org.opendaylight.netconf.client.mdsal.impl.NetconfMessageTransform
 import static org.opendaylight.netconf.client.mdsal.impl.NetconfMessageTransformUtil.NETCONF_GET_NODEID;
 import static org.opendaylight.yang.svc.v1.urn.ietf.params.xml.ns.yang.ietf.yang.library.rev190104.YangModuleInfoImpl.qnameOf;
 
+import com.google.common.annotations.VisibleForTesting;
 import com.google.common.base.Strings;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.util.concurrent.FutureCallback;
@@ -284,9 +285,10 @@ public final class LibraryModulesSchemas {
         return create((ContainerNode) modulesStateNode);
     }
 
-    private static boolean guessJsonFromFileName(final String fileName) {
+    @VisibleForTesting
+    static boolean guessJsonFromFileName(final String fileName) {
         final int i = fileName.lastIndexOf('.');
-        return i != 1 && ".json".equalsIgnoreCase(fileName.substring(i));
+        return i != -1 && ".json".equalsIgnoreCase(fileName.substring(i));
     }
 
     private static Optional<NormalizedNode> readJson(final InputStream in) {

@@ -8,6 +8,8 @@
 package org.opendaylight.netconf.client.mdsal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.net.URI;
 import java.util.Map;
@@ -59,5 +61,15 @@ class LibraryModulesSchemasTest {
         assertEquals(Map.of(), libraryModulesSchemas.getAvailableModels());
 
         // TODO test also fail on json and xml parsing. But can we fail not on runtime exceptions?
+    }
+
+    @Test
+    void testGuessJsonFromFileName() {
+        assertFalse(LibraryModulesSchemas.guessJsonFromFileName("/rests/data/ietf-yang-library:modules-state"));
+        assertFalse(LibraryModulesSchemas.guessJsonFromFileName(""));
+        assertFalse(LibraryModulesSchemas.guessJsonFromFileName("foo.xml"));
+        assertTrue(LibraryModulesSchemas.guessJsonFromFileName("a.json"));
+        assertTrue(LibraryModulesSchemas.guessJsonFromFileName("foo.JSON"));
+        assertTrue(LibraryModulesSchemas.guessJsonFromFileName("/path/to/yang-library.json"));
     }
 }
