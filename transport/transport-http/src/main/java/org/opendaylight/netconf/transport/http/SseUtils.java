@@ -113,7 +113,8 @@ public final class SseUtils {
 
                 if (splitIndex >= 0) {
                     final var name = splitIndex == 0 ? "" : line.substring(0, splitIndex);
-                    final var valueIndex = line.charAt(splitIndex + 1) == ' ' ? splitIndex + 2 : splitIndex + 1;
+                    final var valueIndex = splitIndex < maxIndex && line.charAt(splitIndex + 1) == ' '
+                        ? splitIndex + 2 : splitIndex + 1;
                     final var value = valueIndex > maxIndex ? "" : line.substring(valueIndex);
                     return name.isEmpty() && value.isEmpty() ? null : new SseField(name, value);
                 }

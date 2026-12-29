@@ -61,6 +61,18 @@ class SseUtilsTest {
         verify(eventStreamListener, never()).onEventComment("");
     }
 
+    @Test
+    void parseChunksTrailingColon() {
+        final var content = byteBuf(":\r\ndata:\r\nid:\n");
+        SseUtils.processChunks(content, eventStreamListener);
+
+        final var inOrder = inOrder(eventStreamListener);
+        inOrder.verify(eventStreamListener).onEventField("data", "");
+        inOrder.verify(eventStreamListener).onEventField("id", "");
+
+        verify(eventStreamListener, never()).onEventComment("");
+    }
+
     private static ByteBuf byteBuf(final String content) {
         return Unpooled.wrappedBuffer(content.getBytes(StandardCharsets.UTF_8));
     }
