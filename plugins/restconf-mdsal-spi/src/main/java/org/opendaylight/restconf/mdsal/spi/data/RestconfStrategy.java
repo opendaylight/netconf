@@ -197,6 +197,7 @@ public abstract class RestconfStrategy extends AbstractServerDataOperations {
                     tx.replace(path, data);
                     tx.replace(parentPath, readData);
                 } catch (RequestException e) {
+                    tx.cancel();
                     throw e;
                 }
                 yield tx.commit();
@@ -210,6 +211,7 @@ public abstract class RestconfStrategy extends AbstractServerDataOperations {
                     }
                     insertWithPointPut(tx, path, data, verifyNotNull(insert.pointArg()), readData, true);
                 } catch (RequestException e) {
+                    tx.cancel();
                     throw e;
                 }
                 yield tx.commit();
@@ -222,6 +224,7 @@ public abstract class RestconfStrategy extends AbstractServerDataOperations {
                     }
                     insertWithPointPut(tx, path, data, verifyNotNull(insert.pointArg()), readData, false);
                 } catch (RequestException e) {
+                    tx.cancel();
                     throw e;
                 }
                 yield tx.commit();

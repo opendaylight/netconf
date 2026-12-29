@@ -42,10 +42,14 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.opendaylight.mdsal.common.api.CommitInfo;
 import org.opendaylight.mdsal.common.api.LogicalDatastoreType;
+import org.opendaylight.mdsal.common.api.ReadFailedException;
 import org.opendaylight.mdsal.dom.api.DOMDataBroker;
 import org.opendaylight.mdsal.dom.api.DOMDataTreeReadTransaction;
 import org.opendaylight.mdsal.dom.api.DOMDataTreeReadWriteTransaction;
+import org.opendaylight.restconf.api.QueryParameters;
 import org.opendaylight.restconf.api.query.ContentParam;
+import org.opendaylight.restconf.api.query.InsertParam;
+import org.opendaylight.restconf.api.query.PointParam;
 import org.opendaylight.restconf.api.query.WithDefaultsParam;
 import org.opendaylight.restconf.server.api.DataPatchResult;
 import org.opendaylight.restconf.server.api.DataPostResult;
@@ -55,6 +59,7 @@ import org.opendaylight.restconf.server.api.PatchContext;
 import org.opendaylight.restconf.server.api.PatchEntity;
 import org.opendaylight.restconf.server.api.testlib.AbstractServerDataOperationsTest;
 import org.opendaylight.restconf.server.api.testlib.CompletingServerRequest;
+import org.opendaylight.restconf.server.spi.Insert;
 import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.yang.patch.rev170222.yang.patch.yang.patch.Edit.Operation;
 import org.opendaylight.yangtools.databind.DatabindContext;
 import org.opendaylight.yangtools.databind.DatabindPath.Data;
@@ -646,6 +651,30 @@ class MdsalRestconfStrategyTest extends AbstractServerDataOperationsTest {
         modulesStrategy().readData(getServerRequest, ContentParam.ALL, CONT_DATA, WithDefaultsParam.TRIM);
         final var getResult = getServerRequest.getResult().orElseThrow();
         assertEquals(content, getResult);
+    }
+
+    @ParameterizedTest
+    @MethodSource("insertParamsRequiringRead")
+    void putDataWithInsertCancelsTxOnReadFailure(final Insert insert) {
+        doReturn(read).when(dataBroker).newReadOnlyTransaction();
+        doReturn(immediateFalseFluentFuture()).when(read).exists(LogicalDatastoreType.CONFIGURATION, SONG1_PATH);
+        doReturn(readWrite).when(dataBroker).newReadWriteTransaction();
+        doReturn(immediateFailedFluentFuture(new ReadFailedException("read failure")))
+            .when(readWrite).read(LogicalDatastoreType.CONFIGURATION, SONG_LIST_PATH);
+
+        jukeboxDataOperations().putData(dataPutRequest, jukeboxPath(SONG1_PATH), insert, SONG1);
+
+        assertThrows(RequestException.class, dataPutRequest::getResult);
+        verify(readWrite).cancel();
+        verify(readWrite, never()).commit();
+    }
+
+    private static List<Insert> insertParamsRequiringRead() {
+        final var point = PointParam.forUriValue("example-jukebox:jukebox/playlist=0/song=2");
+        return List.of(
+            Insert.of(JUKEBOX_DATABIND, QueryParameters.of(InsertParam.FIRST)),
+            Insert.of(JUKEBOX_DATABIND, QueryParameters.of(InsertParam.BEFORE, point)),
+            Insert.of(JUKEBOX_DATABIND, QueryParameters.of(InsertParam.AFTER, point)));
     }
 
     /**
