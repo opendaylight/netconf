@@ -9,6 +9,7 @@ package org.opendaylight.restconf.server;
 
 import static java.util.Objects.requireNonNull;
 
+import com.google.common.annotations.VisibleForTesting;
 import io.netty.handler.codec.http.HttpHeaders;
 import io.netty.handler.codec.http.HttpRequest;
 import java.security.Principal;
@@ -62,6 +63,7 @@ public final class AAAShiroPrincipalService implements PrincipalService {
             LOG.debug("No {} header present", PRINCIPAL_UUID_HEADER);
             return null;
         }
+        headers.remove(PRINCIPAL_UUID_HEADER);
 
         final UUID uuid;
         try {
@@ -71,6 +73,11 @@ public final class AAAShiroPrincipalService implements PrincipalService {
             return null;
         }
         return principalMap.remove(uuid);
+    }
+
+    @VisibleForTesting
+    int principalMapSize() {
+        return principalMap.size();
     }
 
     @Override

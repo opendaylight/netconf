@@ -11,6 +11,7 @@ import static java.util.Objects.requireNonNull;
 
 import com.google.common.annotations.VisibleForTesting;
 import io.netty.channel.ChannelHandlerContext;
+import io.netty.handler.codec.http.FullHttpRequest;
 import io.netty.handler.codec.http.HttpHeaders;
 import io.netty.handler.codec.http2.Http2Exception;
 import java.net.SocketAddress;
@@ -33,6 +34,7 @@ import org.opendaylight.yangtools.yang.common.Uint32;
 final class ConcurrentRestconfSession extends ConcurrentHTTPServerSession {
     private final @NonNull DefaultTransportSession transportSession;
     private final @NonNull EndpointRoot root;
+    private boolean currentPrepared;
 
     @NonNullByDefault
     ConcurrentRestconfSession(final HTTPScheme scheme, final SocketAddress remoteAddress, final EndpointRoot root,
@@ -67,8 +69,24 @@ final class ConcurrentRestconfSession extends ConcurrentHTTPServerSession {
     }
 
     @Override
+    protected void channelRead0(final ChannelHandlerContext ctx, final FullHttpRequest msg) {
+        final var outerPrepared = currentPrepared;
+        currentPrepared = false;
+        try {
+            super.channelRead0(ctx, msg);
+        } finally {
+            final var wasPrepared = currentPrepared;
+            currentPrepared = outerPrepared;
+            if (!wasPrepared) {
+                root.discardPrincipal(msg.headers());
+            }
+        }
+    }
+
+    @Override
     protected PreparedRequest prepareRequest(final ImplementedMethod method, final URI targetUri,
             final HttpHeaders headers) {
+        currentPrepared = true;
         return root.prepare(transportSession, method, targetUri, headers);
     }
 

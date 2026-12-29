@@ -97,6 +97,7 @@ final class EndpointRoot {
     @NonNullByDefault
     PreparedRequest prepare(final TransportSession session, final ImplementedMethod method, final URI targetUri,
             final HttpHeaders headers) {
+        final var principal = principalService.acquirePrincipal(headers);
         final var peeler = new SegmentPeeler(targetUri);
         if (!peeler.hasNext()) {
             // We only support OPTIONS
@@ -110,11 +111,14 @@ final class EndpointRoot {
         }
         final var fixedResource = fixedResources.get(segment);
         if (fixedResource != null) {
-            return fixedResource.prepare(peeler, session, method, targetUri, headers,
-                principalService.acquirePrincipal(headers));
+            return fixedResource.prepare(peeler, session, method, targetUri, headers, principal);
         }
         final var resource = resources.get(segment);
         return resource == null ? EmptyResponse.NOT_FOUND
             : resource.prepare(method, targetUri, headers, peeler, wellKnown);
+    }
+
+    void discardPrincipal(final @NonNull HttpHeaders headers) {
+        principalService.acquirePrincipal(headers);
     }
 }

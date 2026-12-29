@@ -41,6 +41,7 @@ final class RestconfSession extends PipelinedHTTPServerSession {
     private final @NonNull EndpointRoot root;
     // stores requests to be invoked in FIFO pipeline one after one
     private final @NonNull Deque<@NonNull FullHttpRequest> blockedRequests = new ArrayDeque<>();
+    private boolean currentPrepared;
 
     @NonNullByDefault
     RestconfSession(final HTTPScheme scheme, final SocketAddress remoteAddress, final EndpointRoot root,
@@ -70,6 +71,7 @@ final class RestconfSession extends PipelinedHTTPServerSession {
         try {
             super.channelInactive(ctx);
         } finally {
+            discardBlockedPrincipals();
             transportSession.close();
         }
     }
@@ -78,7 +80,7 @@ final class RestconfSession extends PipelinedHTTPServerSession {
     protected void channelRead0(final ChannelHandlerContext ctx, final FullHttpRequest msg) {
         if (blockedRequests.isEmpty()) {
             blockedRequests.offer(msg.retain());
-            super.channelRead0(ctx, msg);
+            dispatchHead(ctx, msg);
         } else {
             blockedRequests.offer(msg.retain());
         }
@@ -96,9 +98,10 @@ final class RestconfSession extends PipelinedHTTPServerSession {
                 }
                 if (future.isSuccess()) {
                     if (!blockedRequests.isEmpty()) {
-                        super.channelRead0(ctx, blockedRequests.peek());
+                        dispatchHead(ctx, blockedRequests.peek());
                     }
                 } else {
+                    discardBlockedPrincipals();
                     ctx.close();
                 }
             });
@@ -123,7 +126,7 @@ final class RestconfSession extends PipelinedHTTPServerSession {
             }
             // start processing the next msg if exists
             if (!blockedRequests.isEmpty()) {
-                super.channelRead0(ctx, blockedRequests.peek());
+                dispatchHead(ctx, blockedRequests.peek());
             }
         });
     }
@@ -131,7 +134,28 @@ final class RestconfSession extends PipelinedHTTPServerSession {
     @Override
     protected PreparedRequest prepareRequest(final ImplementedMethod method, final URI targetUri,
             final HttpHeaders headers) {
+        currentPrepared = true;
         return root.prepare(transportSession, method, targetUri, headers);
+    }
+
+    private void dispatchHead(final ChannelHandlerContext ctx, final FullHttpRequest msg) {
+        final var outerPrepared = currentPrepared;
+        currentPrepared = false;
+        try {
+            super.channelRead0(ctx, msg);
+        } finally {
+            final var wasPrepared = currentPrepared;
+            currentPrepared = outerPrepared;
+            if (!wasPrepared) {
+                root.discardPrincipal(msg.headers());
+            }
+        }
+    }
+
+    private void discardBlockedPrincipals() {
+        for (var req : blockedRequests) {
+            root.discardPrincipal(req.headers());
+        }
     }
 
     @VisibleForTesting
