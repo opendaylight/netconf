@@ -11,15 +11,16 @@ import static java.util.Objects.requireNonNull;
 import static org.opendaylight.mdsal.common.api.LogicalDatastoreType.CONFIGURATION;
 import static org.opendaylight.mdsal.common.api.LogicalDatastoreType.OPERATIONAL;
 
+import com.google.common.annotations.VisibleForTesting;
+import com.google.common.cache.Cache;
+import com.google.common.cache.CacheBuilder;
 import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
 import java.util.Collection;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.StringJoiner;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import org.eclipse.jdt.annotation.NonNullByDefault;
@@ -57,7 +58,13 @@ public final class DataOperationsServiceImpl implements DataOperationsService {
     private static final ListenableFuture<? extends DOMRpcResult> RPC_SUCCESS = Futures.immediateFuture(
         new DefaultDOMRpcResult());
 
-    private final Map<Data, NormalizedNodeContainer<?>> readListCache = new ConcurrentHashMap<>();
+    @VisibleForTesting
+    static final int READ_LIST_CACHE_MAX_SIZE = 256;
+
+    private final Cache<Data, NormalizedNodeContainer<?>> readListCache = CacheBuilder.newBuilder()
+        .maximumSize(READ_LIST_CACHE_MAX_SIZE)
+        .softValues()
+        .build();
     private final DataStoreService dataStoreService;
 
     public DataOperationsServiceImpl(final DataStoreService dataStoreService) {
@@ -171,8 +178,7 @@ public final class DataOperationsServiceImpl implements DataOperationsService {
      */
     private ListenableFuture<Optional<NormalizedNode>> cacheListData(
             final ListenableFuture<Optional<NormalizedNode>> dataRead, final Data path) {
-        final var dataSchemaNode = path.schema().dataSchemaNode();
-        if (dataSchemaNode instanceof ListSchemaNode || dataSchemaNode instanceof LeafListSchemaNode) {
+        if (isListPath(path)) {
             return Futures.whenAllComplete(dataRead).call(() -> {
                 final var resultData = Futures.getDone(dataRead);
                 // If list data are present store them into readListCache.
@@ -212,7 +218,7 @@ public final class DataOperationsServiceImpl implements DataOperationsService {
     }
 
     private ListenableFuture<Optional<NormalizedNode>> getListItemsForRemove(final Data path) {
-        final var cached = readListCache.remove(path);
+        final var cached = readListCache.asMap().remove(path);
         if (cached != null) {
             LOG.debug("Found cached list data {} on path {}", cached, path);
             return Futures.immediateFuture(Optional.of(cached));
@@ -264,6 +270,12 @@ public final class DataOperationsServiceImpl implements DataOperationsService {
     private static boolean isNonEmptyList(final NormalizedNode data) {
         return (data instanceof MapNode || data instanceof LeafSetNode)
             && !((NormalizedNodeContainer<?>) data).body().isEmpty();
+    }
+
+    @VisibleForTesting
+    long readListCacheSize() {
+        readListCache.cleanUp();
+        return readListCache.size();
     }
 
     private static boolean isListPath(final Data path) {
