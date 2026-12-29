@@ -130,6 +130,7 @@ public final class DefaultTransportSession extends AbstractRegistration implemen
             case Resources resources -> {
                 // synchronize with registerResource()
                 synchronized (this) {
+                    state = Closed.INSTANCE;
                     yield resources.registrations;
                 }
             }
