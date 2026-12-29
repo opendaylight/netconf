@@ -59,6 +59,7 @@ public final class CapabilitiesWriter implements AutoCloseable, FutureCallback<E
     private DOMTransactionChain txChain;
     private Registration reg;
 
+    private boolean closed;
     private boolean written;
 
     @Inject
@@ -73,11 +74,14 @@ public final class CapabilitiesWriter implements AutoCloseable, FutureCallback<E
     @Deactivate
     @Override
     public synchronized void close() {
-        if (reg == null) {
+        if (closed) {
             return;
         }
-        reg.close();
-        reg = null;
+        closed = true;
+        if (reg != null) {
+            reg.close();
+            reg = null;
+        }
         deleteRestconfState();
         if (txChain != null) {
             txChain.close();
@@ -97,7 +101,7 @@ public final class CapabilitiesWriter implements AutoCloseable, FutureCallback<E
     }
 
     private synchronized void onModelContextUpdated(final EffectiveModelContext newModelContext) {
-        if (reg != null) {
+        if (closed) {
             LOG.debug("Ignoring model context update");
             return;
         }
