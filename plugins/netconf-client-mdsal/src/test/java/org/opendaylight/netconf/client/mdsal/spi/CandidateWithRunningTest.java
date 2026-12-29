@@ -107,6 +107,32 @@ class CandidateWithRunningTest {
     }
 
     @Test
+    void createAndCommitWithoutLockDatastoreTest() throws ExecutionException, InterruptedException, TimeoutException {
+        final var candidatePreferences = new NetconfSessionPreferences(ImmutableMap.of(
+            CapabilityURN.CANDIDATE, mock(AvailableCapability.CapabilityOrigin.class),
+            CapabilityURN.WRITABLE_RUNNING, mock(AvailableCapability.CapabilityOrigin.class)), ImmutableMap.of(), null);
+        final var testId = new RemoteDeviceId("testId", mock(InetSocketAddress.class));
+        final var unlockedDataStore = AbstractDataStore.of(testId, mockNetconfBaseOps, candidatePreferences, false);
+
+        doReturn(EMPTY_RESULT).when(mockNetconfBaseOps).commit(any());
+        doReturn(mockNode).when(mockNetconfBaseOps).createEditConfigStructure(Optional.of(EMPTY_NODE),
+            Optional.of(CREATE), EMPTY_PATH);
+        doReturn(EMPTY_RESULT).when(mockNetconfBaseOps).editConfigCandidate(any(NetconfRpcFutureCallback.class),
+            eq(mockNode), eq(false));
+
+        unlockedDataStore.create(YangInstanceIdentifier.of(), EMPTY_NODE).get(2, TimeUnit.SECONDS);
+        unlockedDataStore.commit().get(2, TimeUnit.SECONDS);
+
+        verify(mockNetconfBaseOps, never()).lockCandidate(any());
+        verify(mockNetconfBaseOps, never()).lockRunning(any());
+        verify(mockNetconfBaseOps).createEditConfigStructure(Optional.of(EMPTY_NODE), Optional.of(CREATE), EMPTY_PATH);
+        verify(mockNetconfBaseOps).editConfigCandidate(any(NetconfRpcFutureCallback.class), eq(mockNode), eq(false));
+        verify(mockNetconfBaseOps).commit(any());
+        verify(mockNetconfBaseOps, never()).unlockCandidate(any());
+        verify(mockNetconfBaseOps, never()).unlockRunning(any());
+    }
+
+    @Test
     void createAndCommitFailedSerializeAnyXmlNode() {
         doThrow(new IllegalStateException("Unable to serialize edit config content element for path"))
             .when(mockNetconfBaseOps).createEditConfigStructure(Optional.of(EMPTY_NODE),

@@ -78,7 +78,7 @@ final class Candidate extends AbstractDataStore {
 
     @Override
     public ListenableFuture<? extends DOMRpcResult> commit() {
-        if (!lock.get()) {
+        if (lockDatastore && !lock.get()) {
             LOG.error("Can not perform commit when lock is released on device {}", id);
             final var documentedException = new NetconfDocumentedException(
                 "Can not perform commit when lock is released", ErrorType.APPLICATION, ErrorTag.OPERATION_FAILED,
