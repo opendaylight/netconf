@@ -37,7 +37,7 @@ public abstract class EndpointConfiguration {
         this.sseHeartbeatIntervalMillis = requireNonNull(sseHeartbeatIntervalMillis);
 
         final var fragSize = sseMaximumFragmentLength.toJava();
-        if (fragSize != 0 && fragSize < SSE_MAXIMUM_FRAGMENT_LENGTH_MAX) {
+        if (fragSize > SSE_MAXIMUM_FRAGMENT_LENGTH_MAX) {
             throw new IllegalArgumentException(
                 "Maximum fragment length must be disabled (0) or specified by positive value less than 64KiB");
         }
