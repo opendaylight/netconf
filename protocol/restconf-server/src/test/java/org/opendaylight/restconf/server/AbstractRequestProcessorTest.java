@@ -192,4 +192,16 @@ class AbstractRequestProcessorTest {
     int blockedRequestsSize() {
         return session.blockedRequestsSize();
     }
+
+    RestconfSession session() {
+        return session;
+    }
+
+    ChannelHandlerContext ctx() {
+        return ctx;
+    }
+
+    Channel channel() {
+        return channel;
+    }
 }

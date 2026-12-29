@@ -16,6 +16,7 @@ import io.netty.handler.codec.http.FullHttpRequest;
 import io.netty.handler.codec.http.HttpHeaders;
 import io.netty.handler.codec.http.HttpResponse;
 import io.netty.handler.codec.http2.Http2Exception;
+import io.netty.util.ReferenceCountUtil;
 import java.net.SocketAddress;
 import java.net.URI;
 import java.util.ArrayDeque;
@@ -41,6 +42,8 @@ final class RestconfSession extends PipelinedHTTPServerSession {
     private final @NonNull EndpointRoot root;
     // stores requests to be invoked in FIFO pipeline one after one
     private final @NonNull Deque<@NonNull FullHttpRequest> blockedRequests = new ArrayDeque<>();
+    // tracks whether the head of blockedRequests has been passed to super.channelRead0()
+    private boolean headDispatched;
 
     @NonNullByDefault
     RestconfSession(final HTTPScheme scheme, final SocketAddress remoteAddress, final EndpointRoot root,
@@ -70,17 +73,18 @@ final class RestconfSession extends PipelinedHTTPServerSession {
         try {
             super.channelInactive(ctx);
         } finally {
+            releaseBlockedRequests();
             transportSession.close();
         }
     }
 
     @Override
     protected void channelRead0(final ChannelHandlerContext ctx, final FullHttpRequest msg) {
-        if (blockedRequests.isEmpty()) {
-            blockedRequests.offer(msg.retain());
+        final var wasEmpty = blockedRequests.isEmpty();
+        blockedRequests.offer(msg.retain());
+        if (wasEmpty) {
+            headDispatched = true;
             super.channelRead0(ctx, msg);
-        } else {
-            blockedRequests.offer(msg.retain());
         }
     }
 
@@ -92,13 +96,16 @@ final class RestconfSession extends PipelinedHTTPServerSession {
             ctx.executor().execute(() -> {
                 // remove processed msg and push it up the channel
                 if (!blockedRequests.isEmpty()) {
+                    headDispatched = false;
                     ctx.fireChannelRead(blockedRequests.poll());
                 }
                 if (future.isSuccess()) {
                     if (!blockedRequests.isEmpty()) {
+                        headDispatched = true;
                         super.channelRead0(ctx, blockedRequests.peek());
                     }
                 } else {
+                    releaseBlockedRequests();
                     ctx.close();
                 }
             });
@@ -119,13 +126,27 @@ final class RestconfSession extends PipelinedHTTPServerSession {
         ctx.executor().execute(() -> {
             // remove processed msg and push it up the channel
             if (!blockedRequests.isEmpty()) {
+                headDispatched = false;
                 ctx.fireChannelRead(blockedRequests.poll());
             }
             // start processing the next msg if exists
             if (!blockedRequests.isEmpty()) {
+                headDispatched = true;
                 super.channelRead0(ctx, blockedRequests.peek());
             }
         });
+    }
+
+    private void releaseBlockedRequests() {
+        final var first = blockedRequests.poll();
+        if (first != null) {
+            final int decrement = headDispatched ? 1 : 2;
+            headDispatched = false;
+            ReferenceCountUtil.safeRelease(first, decrement);
+        }
+        while (!blockedRequests.isEmpty()) {
+            ReferenceCountUtil.safeRelease(blockedRequests.poll(), 2);
+        }
     }
 
     @Override
