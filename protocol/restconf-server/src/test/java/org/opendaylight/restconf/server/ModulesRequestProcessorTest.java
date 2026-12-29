@@ -23,9 +23,12 @@ import static org.opendaylight.restconf.server.TestUtils.buildRequest;
 import static org.opendaylight.restconf.server.TestUtils.charSource;
 import static org.opendaylight.restconf.server.TestUtils.formattableBody;
 import static org.opendaylight.restconf.server.TestUtils.newOptionsRequest;
+import static org.opendaylight.restconf.server.TestUtils.newRequest;
 
 import com.google.common.io.ByteSource;
 import com.google.common.io.CharSource;
+import io.netty.handler.codec.http.HttpHeaderNames;
+import io.netty.handler.codec.http.HttpHeaderValues;
 import io.netty.handler.codec.http.HttpMethod;
 import io.netty.handler.codec.http.HttpResponseStatus;
 import java.io.IOException;
@@ -81,6 +84,15 @@ class ModulesRequestProcessorTest extends AbstractRequestProcessorTest {
         final var request = buildRequest(HttpMethod.GET, YANG_LIBRARY_VERSION_URI, encoding, null);
         final var response = dispatchWithAlloc(request);
         assertResponse(response, HttpResponseStatus.OK, encoding.responseType, content);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "GET", "HEAD" })
+    void getYangLibraryVersionNotAcceptable(final String method) {
+        final var request = newRequest(HttpMethod.valueOf(method), YANG_LIBRARY_VERSION_URI);
+        request.headers().set(HttpHeaderNames.ACCEPT, HttpHeaderValues.TEXT_PLAIN);
+        final var response = dispatch(request);
+        assertResponse(response, HttpResponseStatus.NOT_ACCEPTABLE);
     }
 
     @ParameterizedTest

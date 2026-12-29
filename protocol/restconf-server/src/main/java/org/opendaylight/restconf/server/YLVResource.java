@@ -42,7 +42,7 @@ final class YLVResource extends AbstractLeafResource {
     private PreparedRequest prepareGet(final TransportSession session, final URI targetUri, final HttpHeaders headers,
             final @Nullable Principal principal, final boolean withContent) {
         final var encoding = chooseOutputEncoding(headers);
-        return encoding == null ? UNSUPPORTED_MEDIA_TYPE_DATA
+        return encoding == null ? NOT_ACCEPTABLE_DATA
             : new PendingYangLibraryVersionGet(invariants, session, targetUri, principal, withContent, encoding);
     }
 }
