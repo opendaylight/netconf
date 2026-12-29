@@ -227,6 +227,6 @@ public final class EXIParameters {
     }
 
     String getSchema() {
-        return schema == EXISchema.NONE ? null : schema.name();
+        return schema == EXISchema.NONE ? null : schema.getOption();
     }
 }
