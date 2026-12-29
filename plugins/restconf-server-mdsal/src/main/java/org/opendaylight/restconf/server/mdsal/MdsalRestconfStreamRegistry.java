@@ -234,6 +234,7 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
     private final DefaultNotificationSource notificationSource;
 
     private DOMTransactionChain txChain;
+    private boolean closed;
 
     @Inject
     @Activate
@@ -272,6 +273,10 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
     @Deactivate
     @Override
     public synchronized void close() {
+        if (closed) {
+            return;
+        }
+        closed = true;
         if (tclReg != null) {
             tclReg.close();
         }
@@ -283,7 +288,10 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
             leaderReg.close();
         }
         updateCounters.shutdownNow();
-        txChain.close();
+        if (txChain != null) {
+            txChain.close();
+            txChain = null;
+        }
     }
 
     private void allocateTxChain() {
@@ -307,11 +315,18 @@ public final class MdsalRestconfStreamRegistry extends AbstractRestconfStreamReg
     }
 
     private synchronized void onTxChainFailed(final Throwable cause) {
+        if (closed) {
+            LOG.debug("Ignoring transaction chain failure after close", cause);
+            return;
+        }
         LOG.warn("Transaction chain failed, creating a new one", cause);
         allocateTxChain();
     }
 
     private synchronized void updateSubscriptionCounters() {
+        if (closed || txChain == null) {
+            return;
+        }
         final var receivers = currentReceivers();
         final var tx = txChain.newWriteOnlyTransaction();
         for (var entry : receivers.entrySet()) {

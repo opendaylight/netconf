@@ -18,6 +18,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.google.common.util.concurrent.FutureCallback;
 import java.time.Instant;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -26,6 +27,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
+import org.mockito.Captor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.opendaylight.mdsal.common.api.CommitInfo;
@@ -49,6 +51,7 @@ import org.opendaylight.yang.gen.v1.urn.ietf.params.xml.ns.yang.ietf.subscribed.
 import org.opendaylight.yangtools.concepts.Registration;
 import org.opendaylight.yangtools.databind.DatabindProvider;
 import org.opendaylight.yangtools.databind.RequestException;
+import org.opendaylight.yangtools.yang.common.Empty;
 import org.opendaylight.yangtools.yang.common.QName;
 import org.opendaylight.yangtools.yang.common.Uint32;
 import org.opendaylight.yangtools.yang.data.api.YangInstanceIdentifier;
@@ -95,6 +98,8 @@ class MdsalRestconfStreamRegistryTest {
     private EffectiveModelContext updatedModelContext;
     @Mock
     private ClusterSingletonServiceProvider cssProvider;
+    @Captor
+    private ArgumentCaptor<FutureCallback<Empty>> txChainCallbackCaptor;
 
     private MdsalRestconfStreamRegistry registry;
 
@@ -203,5 +208,16 @@ class MdsalRestconfStreamRegistryTest {
         assertSame(effectiveModelContext, registry.modelContext());
         registry.onModelContextUpdated(updatedModelContext);
         assertSame(updatedModelContext, registry.modelContext());
+    }
+
+    @Test
+    void txChainFailureAfterCloseDoesNotReallocateChain() {
+        verify(txChain).addCallback(txChainCallbackCaptor.capture());
+
+        registry.close();
+        txChainCallbackCaptor.getValue().onFailure(new RuntimeException("tx failed"));
+
+        verify(dataBroker, times(1)).createMergingTransactionChain();
+        verify(txChain, times(1)).close();
     }
 }
