@@ -134,6 +134,22 @@ class SubtreeFilterPrettyTreeTest {
                         .build())
                     .build())
                 .build()),
+            // Wildcard containment with Exact child and SelectionNode attribute in distinct namespace
+            Arguments.of("""
+                <filter type="subtree">
+                  <top xmlns:a="http://example.com/schema/1.2/config"
+                       xmlns:b="http://example.com/schema/1.2/config2">
+                    <a:interface b:ifName="eth0"/>
+                  </top>
+                </filter>""", SubtreeFilter.builder(databindContext)
+                .add(ContainmentNode.builder(new NamespaceSelection.Wildcard(UnresolvedQName.Unqualified.of("top"),
+                    List.of(TOP_QNAME)))
+                    .add(SelectionNode.builder(new NamespaceSelection.Exact(INTERFACE_QNAME))
+                        .add(new AttributeMatch(new NamespaceSelection.Exact(QName.create(NAMESPACE2, "ifName")),
+                            "eth0"))
+                        .build())
+                    .build())
+                .build()),
             // Characters escaping
             Arguments.of("""
                 <filter type="subtree">

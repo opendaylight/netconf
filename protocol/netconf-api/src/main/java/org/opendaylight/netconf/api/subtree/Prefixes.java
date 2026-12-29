@@ -49,8 +49,12 @@ final class Prefixes {
         for (final var sibling : siblings) {
             if (sibling.selection() instanceof NamespaceSelection.Exact exact) {
                 namespaces.add(exact.namespace());
-                if (sibling instanceof ContainmentNode containment) {
-                    createPrefixes(containment.siblings(), namespaces);
+            }
+            if (sibling instanceof ContainmentNode containment) {
+                createPrefixes(containment.siblings(), namespaces);
+            } else if (sibling instanceof SelectionNode selection) {
+                for (final var attr : selection.attributeMatches()) {
+                    namespaces.add(attr.selection().namespace());
                 }
             }
         }
