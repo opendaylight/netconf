@@ -16,10 +16,12 @@ import com.google.common.collect.ImmutableList.Builder;
 import com.google.gson.JsonParseException;
 import com.google.gson.stream.JsonReader;
 import com.google.gson.stream.JsonToken;
+import com.google.gson.stream.JsonWriter;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.StringReader;
+import java.io.StringWriter;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.atomic.AtomicReference;
 import org.eclipse.jdt.annotation.NonNull;
@@ -203,11 +205,12 @@ public final class JsonPatchBody extends PatchBody {
     }
 
     /**
-     * Parse data defined in value node and saves it to buffer.
+     * Parse data defined in value node and save it to a JSON string buffer.
      *
-     * @param sb Buffer to read value node
      * @param in JsonReader reader
+     * @return buffered JSON object string
      * @throws IOException if operation fails
+     * @throws RequestException if value object is empty
      */
     private static String readValueNode(final @NonNull JsonReader in) throws IOException, RequestException {
         in.beginObject();
@@ -215,86 +218,49 @@ public final class JsonPatchBody extends PatchBody {
             throw new RequestException(ErrorType.APPLICATION, ErrorTag.INVALID_VALUE,
                 "Empty 'value' element is not allowed");
         }
-        final var sb = new StringBuilder().append("{\"").append(in.nextName()).append("\":");
-
-        switch (in.peek()) {
-            case BEGIN_ARRAY -> {
-                in.beginArray();
-                sb.append('[');
-
-                while (in.hasNext()) {
-                    if (in.peek() == JsonToken.STRING) {
-                        sb.append('"').append(in.nextString()).append('"');
-                    } else {
-                        readValueObject(sb, in);
-                    }
-                    if (in.peek() != JsonToken.END_ARRAY) {
-                        sb.append(',');
-                    }
-                }
-
-                in.endArray();
-                sb.append(']');
+        final var sw = new StringWriter();
+        try (var out = new JsonWriter(sw)) {
+            out.beginObject();
+            while (in.hasNext()) {
+                out.name(in.nextName());
+                copyJsonValue(in, out);
             }
-            default -> readValueObject(sb, in);
+            out.endObject();
         }
-
         in.endObject();
-        return sb.append('}').toString();
+        return sw.toString();
     }
 
-    /**
-     * Parse one value object of data and saves it to buffer.
-     *
-     * @param sb Buffer to read value object
-     * @param in JsonReader reader
-     * @throws IOException if operation fails
-     */
-    private static void readValueObject(final @NonNull StringBuilder sb, final @NonNull JsonReader in)
-        throws IOException {
-        // read simple leaf value
-        if (in.peek() == JsonToken.STRING) {
-            sb.append('"').append(in.nextString()).append('"');
-            return;
-        }
-
-        in.beginObject();
-        sb.append('{');
-
-        while (in.hasNext()) {
-            sb.append('"').append(in.nextName()).append("\":");
-
-            switch (in.peek()) {
-                case STRING -> sb.append('"').append(in.nextString()).append('"');
-                case BEGIN_ARRAY -> {
-                    in.beginArray();
-                    sb.append('[');
-
-                    while (in.hasNext()) {
-                        if (in.peek() == JsonToken.STRING) {
-                            sb.append('"').append(in.nextString()).append('"');
-                        } else {
-                            readValueObject(sb, in);
-                        }
-
-                        if (in.peek() != JsonToken.END_ARRAY) {
-                            sb.append(',');
-                        }
-                    }
-
-                    in.endArray();
-                    sb.append(']');
+    private static void copyJsonValue(final @NonNull JsonReader in, final @NonNull JsonWriter out) throws IOException {
+        switch (in.peek()) {
+            case BEGIN_OBJECT -> {
+                in.beginObject();
+                out.beginObject();
+                while (in.hasNext()) {
+                    out.name(in.nextName());
+                    copyJsonValue(in, out);
                 }
-                default -> readValueObject(sb, in);
+                in.endObject();
+                out.endObject();
             }
-
-            if (in.peek() != JsonToken.END_OBJECT) {
-                sb.append(',');
+            case BEGIN_ARRAY -> {
+                in.beginArray();
+                out.beginArray();
+                while (in.hasNext()) {
+                    copyJsonValue(in, out);
+                }
+                in.endArray();
+                out.endArray();
             }
+            case STRING -> out.value(in.nextString());
+            case NUMBER -> out.jsonValue(in.nextString());
+            case BOOLEAN -> out.value(in.nextBoolean());
+            case NULL -> {
+                in.nextNull();
+                out.nullValue();
+            }
+            default -> throw new IOException("Unexpected JSON token " + in.peek());
         }
-
-        in.endObject();
-        sb.append('}');
     }
 
     /**
