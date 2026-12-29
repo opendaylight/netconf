@@ -47,21 +47,22 @@ public final class Get extends AbstractGet {
 
         final YangInstanceIdentifier dataRoot = dataRootOptional.orElseThrow();
 
+        final Optional<NormalizedNode> normalizedNodeOptional;
         final DOMDataTreeReadWriteTransaction rwTx = transactionProvider.createRunningTransaction();
         try {
-            final Optional<NormalizedNode> normalizedNodeOptional = rwTx.read(
-                    LogicalDatastoreType.OPERATIONAL, dataRoot).get();
-            transactionProvider.abortRunningTransaction(rwTx);
-
-            if (normalizedNodeOptional.isEmpty()) {
-                return document.createElement(XmlNetconfConstants.DATA_KEY);
-            }
-
-            return serializeNodeWithParentStructure(document, dataRoot, normalizedNodeOptional.orElseThrow());
+            normalizedNodeOptional = rwTx.read(LogicalDatastoreType.OPERATIONAL, dataRoot).get();
         } catch (final InterruptedException | ExecutionException e) {
             LOG.warn("Unable to read data: {}", dataRoot, e);
             throw new IllegalStateException("Unable to read data " + dataRoot, e);
+        } finally {
+            transactionProvider.abortRunningTransaction(rwTx);
         }
+
+        if (normalizedNodeOptional.isEmpty()) {
+            return document.createElement(XmlNetconfConstants.DATA_KEY);
+        }
+
+        return serializeNodeWithParentStructure(document, dataRoot, normalizedNodeOptional.orElseThrow());
     }
 
     @Override

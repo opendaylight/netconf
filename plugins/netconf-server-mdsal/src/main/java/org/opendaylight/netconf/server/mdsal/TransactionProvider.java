@@ -47,6 +47,8 @@ public final class TransactionProvider implements AutoCloseable {
         }
 
         allOpenReadWriteTransactions.clear();
+        candidateTransaction = null;
+        runningTransaction = null;
     }
 
     public synchronized Optional<DOMDataTreeReadWriteTransaction> getCandidateTransaction() {
@@ -130,10 +132,12 @@ public final class TransactionProvider implements AutoCloseable {
 
     public synchronized void abortRunningTransaction(final DOMDataTreeReadWriteTransaction tx) {
         LOG.debug("Aborting current running Transaction");
-        if (runningTransaction == null) {
-            throw new IllegalStateException("No candidateTransaction found for session " + sessionId.getValue());
+        if (!allOpenReadWriteTransactions.remove(tx)) {
+            throw new IllegalStateException("No running transaction found for session " + sessionId.getValue());
+        }
+        if (runningTransaction == tx) {
+            runningTransaction = null;
         }
         tx.cancel();
-        allOpenReadWriteTransactions.remove(tx);
     }
 }

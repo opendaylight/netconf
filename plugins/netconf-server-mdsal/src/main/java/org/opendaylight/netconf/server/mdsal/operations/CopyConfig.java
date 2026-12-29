@@ -151,12 +151,13 @@ public final class CopyConfig extends AbstractEdit {
         try {
             final Optional<NormalizedNode> normalizedNodeOptional = rwTx.read(
                 LogicalDatastoreType.CONFIGURATION, dataRoot).get();
-            if (sourceDatastore == Datastore.running) {
-                transactionProvider.abortRunningTransaction(rwTx);
-            }
             return (ContainerNode) normalizedNodeOptional.orElseThrow();
         } catch (InterruptedException | ExecutionException e) {
             throw new IllegalStateException("Unable to read data " + dataRoot, e);
+        } finally {
+            if (sourceDatastore == Datastore.running) {
+                transactionProvider.abortRunningTransaction(rwTx);
+            }
         }
     }
 

@@ -52,6 +52,6 @@ final class MdsalNetconfOperationService implements NetconfOperationService {
 
     @Override
     public void close() {
-        // No-op
+        transactionProvider.close();
     }
 }

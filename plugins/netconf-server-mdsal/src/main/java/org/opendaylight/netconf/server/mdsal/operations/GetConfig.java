@@ -63,23 +63,24 @@ public non-sealed class GetConfig extends AbstractGet {
         final var datastore = getConfigExecution.getDatastore()
             .orElseThrow(() -> new IllegalStateException("Source element missing from request"));
 
+        final Optional<NormalizedNode> normalizedNodeOptional;
         final DOMDataTreeReadWriteTransaction rwTx = getTransaction(datastore);
         try {
-            final Optional<NormalizedNode> normalizedNodeOptional = rwTx.read(
-                    LogicalDatastoreType.CONFIGURATION, dataRoot).get();
-            if (datastore == Datastore.running) {
-                transactionProvider.abortRunningTransaction(rwTx);
-            }
-
-            if (normalizedNodeOptional.isEmpty()) {
-                return document.createElement(XmlNetconfConstants.DATA_KEY);
-            }
-
-            return serializeNodeWithParentStructure(document, dataRoot, normalizedNodeOptional.orElseThrow());
+            normalizedNodeOptional = rwTx.read(LogicalDatastoreType.CONFIGURATION, dataRoot).get();
         } catch (final InterruptedException | ExecutionException e) {
             LOG.warn("Unable to read data: {}", dataRoot, e);
             throw new IllegalStateException("Unable to read data " + dataRoot, e);
+        } finally {
+            if (datastore == Datastore.running) {
+                transactionProvider.abortRunningTransaction(rwTx);
+            }
         }
+
+        if (normalizedNodeOptional.isEmpty()) {
+            return document.createElement(XmlNetconfConstants.DATA_KEY);
+        }
+
+        return serializeNodeWithParentStructure(document, dataRoot, normalizedNodeOptional.orElseThrow());
     }
 
     private DOMDataTreeReadWriteTransaction getTransaction(final Datastore datastore) throws DocumentedException {
