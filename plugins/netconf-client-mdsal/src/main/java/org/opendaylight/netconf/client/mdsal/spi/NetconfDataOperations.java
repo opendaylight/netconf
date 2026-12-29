@@ -96,7 +96,7 @@ public final class NetconfDataOperations extends AbstractServerDataOperations {
                 final ApiPath apiPath;
                 try {
                     apiPath = new ApiPathCanonizer(path.databind()).dataToApiPath(
-                        data.body() instanceof MapNode mapData && !mapData.isEmpty()
+                        data instanceof MapNode mapData && !mapData.isEmpty()
                             ? path.instance().node(mapData.body().iterator().next().name()) : path.instance());
                 } catch (RequestException e) {
                     // This should never happen
@@ -140,7 +140,7 @@ public final class NetconfDataOperations extends AbstractServerDataOperations {
                 final ApiPath apiPath;
                 try {
                     apiPath = new ApiPathCanonizer(path.databind()).dataToApiPath(
-                        data.body() instanceof MapNode mapData && !mapData.isEmpty()
+                        data instanceof MapNode mapData && !mapData.isEmpty()
                             ? path.instance().node(mapData.body().iterator().next().name()) : path.instance());
                 } catch (RequestException e) {
                     // This should never happen

@@ -68,6 +68,7 @@ import org.opendaylight.restconf.api.query.DepthParam;
 import org.opendaylight.restconf.api.query.InsertParam;
 import org.opendaylight.restconf.api.query.PointParam;
 import org.opendaylight.restconf.api.query.PrettyPrintParam;
+import org.opendaylight.restconf.server.api.CreateResourceResult;
 import org.opendaylight.restconf.server.api.DataGetParams;
 import org.opendaylight.restconf.server.api.DataPatchResult;
 import org.opendaylight.restconf.server.api.DataPostResult;
@@ -259,7 +260,8 @@ class NetconfDataOperationsTest extends AbstractServerDataOperationsTest {
             .editConfigCandidate(any(NetconfRpcFutureCallback.class), eq(mockNode), eq(false));
 
         netconfData.createData(dataPostRequest, jukeboxPath(PLAYLIST_IID), jukeboxPayload(PLAYLIST));
-        assertNotNull(dataPostRequest.getResult());
+        final var result = assertInstanceOf(CreateResourceResult.class, dataPostRequest.getResult());
+        assertEquals(ApiPath.parse("example-jukebox:jukebox/playlist=name%20of%20band"), result.createdPath());
     }
 
     @Test
@@ -515,7 +517,8 @@ class NetconfDataOperationsTest extends AbstractServerDataOperationsTest {
                     }
                   ]
                 }""")));
-        verify(request, timeout(1000)).onSuccess(any());
+        verify(request, timeout(1000)).onSuccess(
+            new CreateResourceResult(ApiPath.parse("example-jukebox:jukebox/playlist=0/song=3")));
 
         verify(spyDataStoreService).remove(SONG1_PATH);
         verify(spyDataStoreService).remove(SONG2_PATH);
