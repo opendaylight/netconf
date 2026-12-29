@@ -16,6 +16,7 @@ import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
 import io.netty.handler.codec.http.DefaultHttpContent;
 import io.netty.handler.codec.http.FullHttpRequest;
+import java.util.concurrent.atomic.AtomicReference;
 import org.opendaylight.restconf.server.spi.RestconfStream.Sender;
 import org.opendaylight.yangtools.concepts.Registration;
 
@@ -35,10 +36,10 @@ import org.opendaylight.yangtools.concepts.Registration;
 final class ChannelSender extends SimpleChannelInboundHandler<FullHttpRequest> implements Sender {
     private static final ByteBuf EMPTY_LINE = Unpooled.wrappedBuffer(new byte[] { '\r', '\n' }).asReadOnly();
 
+    private final AtomicReference<Registration> registration = new AtomicReference<>();
     private final int sseMaximumFragmentLength;
 
-    private Registration registration;
-    private ChannelHandlerContext context;
+    private volatile ChannelHandlerContext context;
 
     ChannelSender(final int sseMaximumFragmentLength) {
         super(FullHttpRequest.class);
@@ -47,7 +48,7 @@ final class ChannelSender extends SimpleChannelInboundHandler<FullHttpRequest> i
     }
 
     public void enable(final Registration reg) {
-        registration = requireNonNull(reg);
+        registration.set(requireNonNull(reg));
     }
 
     @Override
@@ -57,29 +58,38 @@ final class ChannelSender extends SimpleChannelInboundHandler<FullHttpRequest> i
 
     @Override
     public void sendDataMessage(final String data) {
-        if (!data.isEmpty() && context != null) {
-            chunksOf("data", data, sseMaximumFragmentLength, context.alloc())
-                .forEach(chunk -> context.writeAndFlush(new DefaultHttpContent(chunk)));
-            context.writeAndFlush(new DefaultHttpContent(EMPTY_LINE.retainedSlice()));
+        final var ctx = context;
+        if (!data.isEmpty() && ctx != null) {
+            chunksOf("data", data, sseMaximumFragmentLength, ctx.alloc())
+                .forEach(chunk -> ctx.writeAndFlush(new DefaultHttpContent(chunk)));
+            ctx.writeAndFlush(new DefaultHttpContent(EMPTY_LINE.retainedSlice()));
         }
     }
 
     @Override
     public void endOfStream() {
-        if (registration != null) {
-            registration.close();
-        }
-        if (context != null) {
-            context.close();
+        closeRegistration();
+        final var ctx = context;
+        if (ctx != null) {
+            ctx.close();
         }
     }
 
     @Override
     public void channelInactive(final ChannelHandlerContext ctx) throws Exception {
-        if (context != null) {
-            context.close();
+        closeRegistration();
+        final var localCtx = context;
+        if (localCtx != null) {
+            localCtx.close();
         }
         super.channelInactive(ctx);
+    }
+
+    private void closeRegistration() {
+        final var reg = registration.getAndSet(null);
+        if (reg != null) {
+            reg.close();
+        }
     }
 
     @Override
