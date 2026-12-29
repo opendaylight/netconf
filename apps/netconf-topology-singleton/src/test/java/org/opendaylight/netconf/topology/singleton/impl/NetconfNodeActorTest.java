@@ -235,6 +235,18 @@ class NetconfNodeActorTest extends AbstractBaseSchemasTest {
     }
 
     @Test
+    void testReinitializeMasterStopsPreviousReadTxActor() {
+        final var firstTx = mock(DOMDataTreeReadTransaction.class);
+        final var secondTx = mock(DOMDataTreeReadTransaction.class);
+        doReturn(firstTx, secondTx).when(mockDOMDataBroker).newReadOnlyTransaction();
+
+        initializeMaster(List.of());
+        initializeMaster(List.of());
+
+        verify(firstTx, timeout(5000)).close();
+    }
+
+    @Test
     void testAskForMasterMountPoint() {
 
         // Test with master not setup yet.

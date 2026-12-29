@@ -17,9 +17,11 @@ import org.opendaylight.netconf.topology.singleton.messages.transactions.ReadAct
  */
 public final class ReadTransactionActor extends UntypedAbstractActor {
 
+    private final DOMDataTreeReadTransaction tx;
     private final ReadAdapter readAdapter;
 
     private ReadTransactionActor(final DOMDataTreeReadTransaction tx) {
+        this.tx = tx;
         readAdapter = new ReadAdapter(tx);
     }
 
@@ -31,6 +33,17 @@ public final class ReadTransactionActor extends UntypedAbstractActor {
      */
     static Props props(final DOMDataTreeReadTransaction tx) {
         return Props.create(ReadTransactionActor.class, () -> new ReadTransactionActor(tx));
+    }
+
+    @Override
+    public void postStop() throws Exception {
+        try {
+            super.postStop();
+        } finally {
+            if (tx != null) {
+                tx.close();
+            }
+        }
     }
 
     @Override

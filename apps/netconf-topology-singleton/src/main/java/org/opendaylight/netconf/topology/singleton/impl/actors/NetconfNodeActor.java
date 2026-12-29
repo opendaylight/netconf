@@ -116,6 +116,9 @@ public class NetconfNodeActor extends AbstractUntypedActor {
             sourceIdentifiers = masterActorData.getSourceIndentifiers();
             deviceDataBroker = masterActorData.getDeviceDataBroker();
             dataStoreService = masterActorData.getDataStoreService();
+            if (readTxActor != null) {
+                context().stop(readTxActor);
+            }
             final DOMDataTreeReadTransaction tx = deviceDataBroker.newReadOnlyTransaction();
             readTxActor = context().actorOf(ReadTransactionActor.props(tx));
 

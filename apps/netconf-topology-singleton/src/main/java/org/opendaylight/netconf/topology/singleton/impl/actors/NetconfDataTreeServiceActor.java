@@ -70,22 +70,29 @@ public final class NetconfDataTreeServiceActor extends UntypedAbstractActor {
             dataStoreService.merge(
                 request.getNormalizedNodeMessage().getIdentifier(),
                 request.getNormalizedNodeMessage().getNode());
+            context().stop(self());
         } else if (message instanceof ReplaceEditConfigRequest request) {
             dataStoreService.replace(
                 request.getNormalizedNodeMessage().getIdentifier(),
                 request.getNormalizedNodeMessage().getNode());
+            context().stop(self());
         } else if (message instanceof CreateEditConfigRequest request) {
             dataStoreService.create(
                 request.getNormalizedNodeMessage().getIdentifier(),
                 request.getNormalizedNodeMessage().getNode());
+            context().stop(self());
         } else if (message instanceof DeleteEditConfigRequest request) {
             dataStoreService.delete(request.getPath());
+            context().stop(self());
         } else if (message instanceof RemoveEditConfigRequest request) {
             dataStoreService.remove(request.getPath());
+            context().stop(self());
         } else if (message instanceof CommitRequest) {
             submit(sender(), self());
+            context().stop(self());
         } else if (message instanceof CancelChangesRequest) {
             invokeRpcCall(dataStoreService::cancel, sender(), self());
+            context().stop(self());
         } else if (message instanceof ReceiveTimeout) {
             LOG.warn("Haven't received any message for {} seconds, cancelling transaction and stopping actor",
                 idleTimeout);
@@ -101,7 +108,7 @@ public final class NetconfDataTreeServiceActor extends UntypedAbstractActor {
             @Override
             public void onSuccess(final DOMRpcResult result) {
                 if (result == null) {
-                    requester.tell(new EmptyResultResponse(), getSender());
+                    requester.tell(new EmptyResultResponse(), self);
                     return;
                 }
                 NormalizedNodeMessage nodeMessageResp = null;
@@ -124,7 +131,7 @@ public final class NetconfDataTreeServiceActor extends UntypedAbstractActor {
             @Override
             public void onSuccess(final DOMRpcResult rpcResult) {
                 if (rpcResult == null) {
-                    requester.tell(new EmptyResultResponse(), getSender());
+                    requester.tell(new EmptyResultResponse(), self);
                     return;
                 }
                 NormalizedNodeMessage nodeMessageResp = null;

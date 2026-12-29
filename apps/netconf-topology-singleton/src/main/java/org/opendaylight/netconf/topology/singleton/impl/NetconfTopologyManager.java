@@ -288,11 +288,11 @@ public class NetconfTopologyManager implements DataTreeChangeListener<Node>, Aut
         }
         deleteSshParams();
 
-        contexts.values().forEach(NetconfTopologyManager::close);
         clusterRegistrations.values().forEach(NetconfTopologyManager::close);
+        contexts.values().forEach(NetconfTopologyManager::close);
 
-        contexts.clear();
         clusterRegistrations.clear();
+        contexts.clear();
     }
 
     @SuppressWarnings("checkstyle:IllegalCatch")

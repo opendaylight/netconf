@@ -42,6 +42,7 @@ import org.opendaylight.mdsal.dom.spi.DefaultDOMRpcResult;
 import org.opendaylight.netconf.client.mdsal.spi.DataStoreService;
 import org.opendaylight.netconf.topology.singleton.impl.netconf.NetconfServiceFailedException;
 import org.opendaylight.netconf.topology.singleton.messages.NormalizedNodeMessage;
+import org.opendaylight.netconf.topology.singleton.messages.netconf.CancelChangesRequest;
 import org.opendaylight.netconf.topology.singleton.messages.netconf.CommitRequest;
 import org.opendaylight.netconf.topology.singleton.messages.netconf.CreateEditConfigRequest;
 import org.opendaylight.netconf.topology.singleton.messages.netconf.DeleteEditConfigRequest;
@@ -153,49 +154,79 @@ class NetconfDataTreeServiceActorTest {
 
     @Test
     void testMerge() {
+        final var watcher = new TestProbe(system);
+        watcher.watch(actorRef);
         doReturn(EMPTY_RPC).when(dataStoreService).merge(PATH, NODE);
         final NormalizedNodeMessage node = new NormalizedNodeMessage(PATH, NODE);
         actorRef.tell(new MergeEditConfigRequest(node), probe.ref());
         verify(dataStoreService).merge(PATH, NODE);
+        watcher.expectTerminated(actorRef, TIMEOUT.duration());
     }
 
     @Test
     void testReplace() {
+        final var watcher = new TestProbe(system);
+        watcher.watch(actorRef);
         doReturn(EMPTY_RPC).when(dataStoreService).replace(PATH, NODE);
         final NormalizedNodeMessage node = new NormalizedNodeMessage(PATH, NODE);
         actorRef.tell(new ReplaceEditConfigRequest(node), probe.ref());
         verify(dataStoreService).replace(PATH, NODE);
+        watcher.expectTerminated(actorRef, TIMEOUT.duration());
     }
 
     @Test
     void testCreate() {
+        final var watcher = new TestProbe(system);
+        watcher.watch(actorRef);
         doReturn(EMPTY_RPC).when(dataStoreService).create(PATH, NODE);
         final NormalizedNodeMessage node = new NormalizedNodeMessage(PATH, NODE);
         actorRef.tell(new CreateEditConfigRequest(node), probe.ref());
         verify(dataStoreService).create(PATH, NODE);
+        watcher.expectTerminated(actorRef, TIMEOUT.duration());
     }
 
     @Test
     void testDelete() {
+        final var watcher = new TestProbe(system);
+        watcher.watch(actorRef);
         doReturn(EMPTY_RPC).when(dataStoreService).delete(PATH);
         actorRef.tell(new DeleteEditConfigRequest(PATH), probe.ref());
         verify(dataStoreService).delete(PATH);
+        watcher.expectTerminated(actorRef, TIMEOUT.duration());
     }
 
     @Test
     void testRemove() {
+        final var watcher = new TestProbe(system);
+        watcher.watch(actorRef);
         doReturn(EMPTY_RPC).when(dataStoreService).remove(PATH);
         actorRef.tell(new RemoveEditConfigRequest(PATH), probe.ref());
         verify(dataStoreService).remove(PATH);
+        watcher.expectTerminated(actorRef, TIMEOUT.duration());
     }
 
     @Test
     void testCommit() {
+        final var watcher = new TestProbe(system);
+        watcher.watch(actorRef);
         doReturn(EMPTY_RPC).when(dataStoreService).commit();
         actorRef.tell(new CommitRequest(), probe.ref());
 
         verify(dataStoreService).commit();
         probe.expectMsgClass(InvokeRpcMessageReply.class);
+        watcher.expectTerminated(actorRef, TIMEOUT.duration());
+    }
+
+    @Test
+    void testCancel() {
+        final var watcher = new TestProbe(system);
+        watcher.watch(actorRef);
+        doReturn(EMPTY_RPC).when(dataStoreService).cancel();
+        actorRef.tell(new CancelChangesRequest(), probe.ref());
+
+        verify(dataStoreService).cancel();
+        probe.expectMsgClass(InvokeRpcMessageReply.class);
+        watcher.expectTerminated(actorRef, TIMEOUT.duration());
     }
 
     @Test
