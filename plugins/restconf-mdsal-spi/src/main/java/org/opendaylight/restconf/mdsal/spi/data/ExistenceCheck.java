@@ -69,6 +69,9 @@ final class ExistenceCheck implements FutureCallback<Boolean> {
     static Future<Result> start(final DatabindContext databind, final DOMDataTreeReadOperations tx,
             final LogicalDatastoreType datastore, final YangInstanceIdentifier parentPath, final boolean expected,
             final Collection<? extends @NonNull NormalizedNode> children) {
+        if (children.isEmpty()) {
+            return CompletableFuture.completedFuture(Success.INSTANCE);
+        }
         final var future = new CompletableFuture<Result>();
         final var counter = new AtomicInteger(children.size());
 
